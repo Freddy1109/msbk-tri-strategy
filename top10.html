@@ -223,7 +223,7 @@ function renderListTable(title, badge, rule, cls, items) {
     const cTag = cCount === 3 ? '<span class="tag-mini tag-c3">🔥 三軌共識</span>' : (cCount === 2 ? `<span class="tag-mini">${x.in_lists.join('+')}</span>` : `<span class="tag-mini" style="opacity:.65;">${(x.in_lists||[]).join('')}</span>`);
     return `<tr onclick="window.location.href='index.html?code=${encodeURIComponent(x.code)}'">
       <td><span class="rank-num ${idx < 3 ? 'rank-top' : ''}">${idx + 1}</span></td>
-      <td><strong class="mono">${x.code}</strong> <span style="color:#cbd5e1;margin-left:4px;">${x.name}</span></td>
+      <td><strong class="mono">${x.code}</strong> <span style="color:#cbd5e1;margin-left:4px;">${x.name}</span>${x.is_watchlist ? ' <span class="tag-mini" style="background:rgba(59,130,246,0.18);color:#93c5fd;border-color:rgba(59,130,246,0.4);">⭐自選</span>' : ''}</td>
       <td class="mono"><strong>${x.close}</strong> <span class="${chgCls}" style="font-size:12px;">(${fmtSigned(x.ret_1d,'%')})</span></td>
       <td><span class="score-pill sp-s1 mono">${x.s1}</span></td>
       <td><span class="score-pill sp-s2 mono">${x.s2}</span></td>

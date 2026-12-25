@@ -11,6 +11,7 @@ MSBK 三軌策略獨立研究引擎 (完全獨立專案 msbk-tri-strategy)
 
 import concurrent.futures
 import datetime
+import gzip
 import json
 import math
 import os
@@ -18,6 +19,7 @@ import ssl
 import time
 import urllib.parse
 import urllib.request
+import zlib
 from typing import Any, Dict, List, Optional, Tuple
 
 from universe import TW_UNIVERSE, US_UNIVERSE
@@ -38,14 +40,22 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def _http_get_json(url: str, timeout: int = 10, retries: int = 2) -> Optional[Any]:
+    req_headers = dict(HEADERS)
+    req_headers["Accept-Encoding"] = "gzip, deflate"
     for attempt in range(retries + 1):
         try:
-            req = urllib.request.Request(url, headers=HEADERS)
+            req = urllib.request.Request(url, headers=req_headers)
             with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+                raw = resp.read()
+                enc = (resp.headers.get("Content-Encoding") or "").lower()
+                if enc == "gzip":
+                    raw = gzip.decompress(raw)
+                elif enc == "deflate":
+                    raw = zlib.decompress(raw)
+                return json.loads(raw.decode("utf-8"))
         except Exception:
             if attempt < retries:
-                time.sleep(0.35 * (attempt + 1))
+                time.sleep(0.45 * (attempt + 1))
     return None
 
 
@@ -777,16 +787,51 @@ def analyze_stock(raw_code: str, force: bool = False) -> Dict[str, Any]:
     return out
 
 
-def fetch_tw_full_market_universe(min_lots: int = 500, min_value_twd: float = 30_000_000.0) -> List[Dict[str, Any]]:
+CLOUD_PREFS_URL = os.environ.get("CLOUD_PREFS_URL", "https://ai-report-r46j.vercel.app/api/prefs")
+
+# AI 晨報 22 檔上市櫃核心追蹤股（強制保底納入，即使量縮也不漏掃；4 檔興櫃因無標準日線不納入）
+CORE_AI_TW_WATCHLIST = [
+    ("3081", "聯亞", "TWO"), ("4749", "新應材", "TWO"), ("4989", "榮科", "TW"),
+    ("8431", "匯鑽科", "TWO"), ("2449", "京元電", "TW"), ("6789", "采鈺", "TW"),
+    ("6683", "雍智科技", "TWO"), ("6274", "台燿", "TWO"), ("3711", "日月光投控", "TW"),
+    ("3055", "蔚華科", "TW"), ("2313", "華通", "TW"), ("8358", "金居", "TWO"),
+    ("8021", "尖點", "TW"), ("6442", "光聖", "TW"), ("7712", "博盛半導體", "TWO"),
+    ("4720", "德淵", "TW"), ("6127", "九豪", "TWO"), ("3481", "群創", "TW"),
+    ("2330", "台積電", "TW"), ("3443", "創意", "TW"), ("1303", "南亞", "TW"),
+    ("7792", "安葆", "TWO"), ("0050", "元大台灣50", "TW"), ("00757", "統一FANG+", "TW"),
+]
+
+
+def _fetch_cloud_custom_watchlist() -> Dict[str, List[Dict[str, Any]]]:
+    """唯讀拉取使用者晨報雲端自選股（TW / US），不寫入任何資料，確保自選股永遠強制納入掃描。"""
+    out: Dict[str, List[Dict[str, Any]]] = {"TW": [], "US": []}
+    try:
+        raw = _http_get_json(CLOUD_PREFS_URL, timeout=6, retries=0)
+        custom = ((raw or {}).get("prefs") or {}).get("custom") or {}
+        for m in ("TW", "US"):
+            arr = custom.get(m) or []
+            if isinstance(arr, list):
+                out[m] = [x for x in arr if isinstance(x, dict) and (x.get("symbol") or x.get("code"))]
+    except Exception:
+        pass
+    return out
+
+
+def fetch_tw_full_market_universe(
+    min_lots: int = 500,
+    min_value_twd: float = 30_000_000.0,
+    cloud_tw: Optional[List[Dict[str, Any]]] = None,
+) -> Tuple[List[Dict[str, Any]], set]:
     """
-    動態抓取台灣全市場上市（TWSE）與上櫃（TPEx）活躍個股清單：
-    條件：4 碼普通股，日成交量 >= 500 張 且 日成交金額 >= NT$3,000 萬（外加核心 ETF 0050/00757）。
-    若官方 OpenAPI 暫時維護，自動退回本機 TW_UNIVERSE 備援池，確保排程永不中斷。
+    動態抓取台灣全市場上市（TWSE）與上櫃（TPEx）活躍個股清單，並強制併入：
+    - AI 晨報 22 檔上市櫃核心追蹤股 + 0050/00757
+    - 使用者雲端自選台股（唯讀同步，量縮 < 500 張亦強制納入）
     """
     merged: Dict[str, Dict[str, Any]] = {}
+    watch_codes = {c for c, _, _ in CORE_AI_TW_WATCHLIST}
 
-    # 1. 上市 TWSE STOCK_DAY_ALL
-    twse_raw = _http_get_json("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", timeout=12, retries=1)
+    # 1. 上市 TWSE STOCK_DAY_ALL (gzip + 22s timeout for GitHub Actions overseas runners)
+    twse_raw = _http_get_json("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", timeout=22, retries=2)
     if isinstance(twse_raw, list):
         for r in twse_raw:
             code = str(r.get("Code") or "").strip()
@@ -805,7 +850,7 @@ def fetch_tw_full_market_universe(min_lots: int = 500, min_value_twd: float = 30
                 }
 
     # 2. 上櫃 TPEx tpex_mainboard_quotes
-    tpex_raw = _http_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes", timeout=12, retries=1)
+    tpex_raw = _http_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes", timeout=22, retries=2)
     if isinstance(tpex_raw, list):
         for r in tpex_raw:
             code = str(r.get("SecuritiesCompanyCode") or "").strip()
@@ -823,32 +868,69 @@ def fetch_tw_full_market_universe(min_lots: int = 500, min_value_twd: float = 30
                     "region": "TW", "exchange": "TPEx", "_val": val_twd,
                 }
 
-    # Ensure key flagship ETFs & fallback coverage
-    if len(merged) >= 200:
-        for c, nm, mkt in [("0050", "元大台灣50", "TW"), ("00757", "統一FANG+", "TW")]:
-            merged.setdefault(c, {"code": c, "symbol": f"{c}.{mkt}", "name": nm, "region": "TW", "exchange": "TWSE", "_val": 1e9})
-        # Sort by turnover desc so highest-liquidity leaders always run first
-        return sorted(merged.values(), key=lambda x: x.get("_val", 0), reverse=True)
+    # Fallback if official OpenAPIs are temporarily under maintenance
+    if len(merged) < 200:
+        for c, nm, mkt in TW_UNIVERSE:
+            merged.setdefault(c, {
+                "code": c, "symbol": f"{c}.{mkt}", "name": nm,
+                "region": "TW", "exchange": "TPEx" if mkt == "TWO" else "TWSE", "_val": 1e7,
+            })
 
-    # Fallback to local TW_UNIVERSE
-    return [
-        {"code": c, "symbol": f"{c}.{mkt}", "name": nm, "region": "TW", "exchange": "TPEx" if mkt == "TWO" else "TWSE"}
-        for c, nm, mkt in TW_UNIVERSE
-    ]
+    # Force-include all 22 AI core listed/OTC watchlist stocks + ETFs (even on low-volume days)
+    for c, nm, mkt in CORE_AI_TW_WATCHLIST:
+        merged.setdefault(c, {
+            "code": c, "symbol": f"{c}.{mkt}", "name": nm,
+            "region": "TW", "exchange": "TPEx" if mkt == "TWO" else "TWSE", "_val": 5e8,
+        })
+
+    # Force-include user's cloud custom TW watchlist (read-only)
+    for item in (cloud_tw or []):
+        sym = str(item.get("symbol") or "").strip().upper()
+        code = str(item.get("code") or sym.split(".")[0]).strip()
+        if not code or not code[0].isdigit():
+            continue
+        if item.get("market") == "esb":
+            continue
+        watch_codes.add(code)
+        if code not in merged:
+            if not sym or "." not in sym:
+                mkt = "TWO" if item.get("market") == "otc" else "TW"
+                sym = f"{code}.{mkt}"
+            exch = "TPEx" if sym.endswith(".TWO") else "TWSE"
+            merged[code] = {
+                "code": code, "symbol": sym, "name": str(item.get("name") or code),
+                "region": "TW", "exchange": exch, "_val": 5e8,
+            }
+
+    return sorted(merged.values(), key=lambda x: x.get("_val", 0), reverse=True), watch_codes
 
 
 def scan_market_top10(region: str = "TW", max_stocks: int = 0) -> Dict[str, Any]:
     region = region.upper()
     bench = get_benchmarks(region, force=True)
+    cloud_wl = _fetch_cloud_custom_watchlist()
     if region == "TW":
-        jobs = fetch_tw_full_market_universe()
-        universe_mode = f"全市場動態流動性池（≥500張＆≥3,000萬，共 {len(jobs)} 檔）"
+        jobs, watch_codes = fetch_tw_full_market_universe(cloud_tw=cloud_wl.get("TW"))
+        cloud_cnt = len(cloud_wl.get("TW") or [])
+        universe_mode = f"台股全市場動態池（≥500張＆≥3,000萬＋強制納入 AI 核心與雲端自選 {cloud_cnt} 檔，共 {len(jobs)} 檔）"
     else:
-        jobs = [
-            {"code": code, "symbol": code, "name": name, "region": "US", "exchange": "US"}
+        us_merged: Dict[str, Dict[str, Any]] = {
+            code: {"code": code, "symbol": code, "name": name, "region": "US", "exchange": "US"}
             for code, name in US_UNIVERSE
-        ]
-        universe_mode = f"美股全主流池（S&P 500 + Nasdaq 100 + SOX + AI，共 {len(jobs)} 檔）"
+        }
+        watch_codes = {"NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "AVGO", "TSM", "AMD", "MU"}
+        cloud_us = cloud_wl.get("US") or []
+        for item in cloud_us:
+            code = str(item.get("symbol") or item.get("code") or "").strip().upper()
+            if not code:
+                continue
+            watch_codes.add(code)
+            us_merged.setdefault(code, {
+                "code": code, "symbol": code, "name": str(item.get("name") or code),
+                "region": "US", "exchange": "US",
+            })
+        jobs = sorted(us_merged.values(), key=lambda x: (0 if x["code"] in watch_codes else 1, x["code"]))
+        universe_mode = f"美股全主流池（S&P 500 + Nasdaq 100 + SOX + 雲端自選 {len(cloud_us)} 檔，共 {len(jobs)} 檔）"
 
     if max_stocks and len(jobs) > max_stocks:
         jobs = jobs[:max_stocks]
@@ -873,6 +955,7 @@ def scan_market_top10(region: str = "TW", max_stocks: int = 0) -> Dict[str, Any]
                 "sc_k": ev["strategy2"]["signal_candle"], "obv_state": ev["strategy2"]["obv_state"], "obv_val": ev["strategy2"]["obv_value"],
                 "s3": ev["strategy3"]["score"], "s3_lamp": ev["strategy3"]["lamp"],
                 "above_ma47": bool(ev["mas"]["sma47"] and ev["price"]["close"] >= ev["mas"]["sma47"]),
+                "is_watchlist": ev["code"] in watch_codes,
             }
         except Exception:
             return None
