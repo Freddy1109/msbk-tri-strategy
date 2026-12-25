@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#080d1a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="三軌實驗室" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<title>MSBK 三軌策略實驗室｜單股三軌評分診斷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080d1a;
+    --surface: #111827;
+    --surface2: #162033;
+    --border: #1f2d45;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --s1: #10b981;
+    --s1-bg: rgba(16, 185, 129, 0.12);
+    --s2: #f59e0b;
+    --s2-bg: rgba(245, 158, 11, 0.12);
+    --s3: #8b5cf6;
+    --s3-bg: rgba(139, 92, 246, 0.14);
+    --up: #ef4444;
+    --dn: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    background: radial-gradient(ellipse at top, #101b36 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(8, 13, 26, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1320px; margin: 0 auto; padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    background: linear-gradient(135deg, var(--s1), var(--s3));
+    color: #fff; font-weight: 800; font-size: 13px; padding: 6px 10px; border-radius: 8px;
+    letter-spacing: 0.04em;
+  }
+  .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+  .brand small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+  .nav-tabs { display: flex; gap: 8px; }
+  .nav-tab {
+    text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px;
+    padding: 8px 16px; border-radius: 10px; border: 1px solid transparent; transition: all .18s;
+  }
+  .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .nav-tab.active {
+    color: #fff; background: linear-gradient(135deg, rgba(139,92,246,0.28), rgba(16,185,129,0.22));
+    border-color: rgba(139,92,246,0.5);
+  }
+  main { max-width: 1320px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  /* Search Hero */
+  .search-card {
+    background: linear-gradient(135deg, rgba(17,24,39,0.95), rgba(22,32,51,0.95));
+    border: 1px solid var(--border); border-radius: 18px; padding: 24px;
+    margin-bottom: 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+  }
+  .search-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .search-input {
+    flex: 1; min-width: 240px; padding: 14px 18px; font-size: 16px; font-weight: 600;
+    background: #090f1e; color: #fff; border: 1.5px solid #2a3c5c; border-radius: 12px;
+    outline: none; transition: border-color .18s;
+  }
+  .search-input:focus { border-color: var(--s3); box-shadow: 0 0 0 3px rgba(139,92,246,0.2); }
+  .btn-primary {
+    padding: 14px 26px; font-size: 15px; font-weight: 700; border: none; border-radius: 12px;
+    cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    box-shadow: 0 6px 18px rgba(99,102,241,0.35); transition: transform .15s, opacity .15s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); opacity: 0.95; }
+  .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+  .quick-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .quick-chips span { font-size: 12px; color: var(--muted); margin-right: 4px; }
+  .chip {
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #cbd5e1;
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all .15s;
+  }
+  .chip:hover { background: rgba(139,92,246,0.2); border-color: var(--s3); color: #fff; }
+
+  /* Stock Summary Banner */
+  .stock-banner {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px 24px; margin-bottom: 20px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px;
+  }
+  .stock-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .stock-code { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .stock-name { font-size: 20px; font-weight: 700; color: #e2e8f0; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; border: 1px solid transparent;
+  }
+  .pill-mkt { background: rgba(59,130,246,0.16); color: #93c5fd; border-color: rgba(59,130,246,0.35); }
+  .price-big { font-size: 30px; font-weight: 800; }
+  .up { color: #f87171; }
+  .dn { color: #4ade80; }
+  .metrics-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px;
+    width: 100%; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+  }
+  .m-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .m-box .lbl { font-size: 11px; color: var(--muted); }
+  .m-box .val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+  /* 3-Column Strategy Cards */
+  .tri-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 1040px) { .tri-grid { grid-template-columns: 1fr; } }
+  .s-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    padding: 22px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden;
+  }
+  .s-card.c1 { border-top: 4px solid var(--s1); }
+  .s-card.c2 { border-top: 4px solid var(--s2); }
+  .s-card.c3 {
+    border-top: 4px solid var(--s3);
+    background: linear-gradient(180deg, rgba(139,92,246,0.08) 0%, var(--surface) 38%);
+    box-shadow: 0 0 0 1px rgba(139,92,246,0.28), 0 16px 36px rgba(0,0,0,0.35);
+  }
+  .s-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .s-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 6px; display: inline-block; margin-bottom: 6px; }
+  .c1 .s-tag { background: var(--s1-bg); color: var(--s1); }
+  .c2 .s-tag { background: var(--s2-bg); color: var(--s2); }
+  .c3 .s-tag { background: var(--s3-bg); color: #c4b5fd; }
+  .s-title { font-size: 16px; font-weight: 800; line-height: 1.3; }
+
+  .score-ring {
+    width: 78px; height: 78px; border-radius: 50%; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #0a1020; border: 3px solid var(--border);
+  }
+  .c1 .score-ring { border-color: var(--s1); box-shadow: 0 0 18px rgba(16,185,129,0.22); }
+  .c2 .score-ring { border-color: var(--s2); box-shadow: 0 0 18px rgba(245,158,11,0.22); }
+  .c3 .score-ring { border-color: var(--s3); box-shadow: 0 0 22px rgba(139,92,246,0.32); }
+  .score-num { font-size: 26px; font-weight: 800; line-height: 1; }
+  .score-max { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .lamp-box {
+    padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .lamp-green { background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+  .lamp-yellow { background: rgba(245,158,11,0.16); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+  .lamp-orange { background: rgba(249,115,22,0.16); color: #fdba74; border: 1px solid rgba(249,115,22,0.35); }
+  .lamp-red { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+  .lamp-blue { background: rgba(59,130,246,0.16); color: #93c5fd; border: 1px solid rgba(59,130,246,0.35); }
+  .lamp-gray { background: rgba(148,163,184,0.12); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25); }
+
+  .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kv { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+  .kv .k { font-size: 11px; color: var(--muted); }
+  .kv .v { font-size: 13px; font-weight: 700; margin-top: 2px; }
+
+  .pillars { display: flex; flex-direction: column; gap: 8px; }
+  .p-row { display: flex; flex-direction: column; gap: 3px; }
+  .p-top { display: flex; justify-content: space-between; font-size: 12px; }
+  .p-bar { height: 7px; border-radius: 999px; background: #1e293b; overflow: hidden; }
+  .p-fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+  .c1 .p-fill { background: linear-gradient(90deg, #059669, #34d399); }
+  .c2 .p-fill { background: linear-gradient(90deg, #d97706, #fbbf24); }
+  .c3 .p-fill { background: linear-gradient(90deg, #6366f1, #a78bfa); }
+
+  .reason-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: #cbd5e1; }
+  .reason-list li { background: var(--surface2); border: 1px solid var(--border); padding: 7px 10px; border-radius: 8px; }
+  .rule-box { background: rgba(139,92,246,0.09); border: 1px solid rgba(139,92,246,0.28); border-radius: 10px; padding: 11px 13px; font-size: 12.5px; color: #e2e8f0; }
+  .rule-box strong { color: #c4b5fd; }
+
+  /* Evidence Section */
+  .evidence-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    padding: 26px; margin-top: 12px;
+  }
+  .ev-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+  .ev-header h2 { font-size: 19px; font-weight: 800; }
+  .ev-header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .step-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .step-box h4 { font-size: 13.5px; font-weight: 800; color: #c4b5fd; margin-bottom: 6px; }
+  .step-box p { font-size: 12.5px; color: #cbd5e1; }
+
+  .mkt-switch { display: inline-flex; background: #0a1020; border: 1px solid var(--border); border-radius: 10px; padding: 4px; gap: 4px; }
+  .mkt-btn {
+    border: none; background: transparent; color: var(--muted); padding: 7px 14px; border-radius: 7px;
+    font-size: 13px; font-weight: 700; cursor: pointer; transition: all .15s;
+  }
+  .mkt-btn.active { background: var(--s3); color: #fff; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-size: 11.5px; font-weight: 700; background: rgba(15,23,42,0.7); }
+  th:first-child, td:first-child { text-align: left; }
+  tr.winner-row { background: rgba(139,92,246,0.16); font-weight: 700; }
+  tr.winner-row td { color: #fff; border-top: 1px solid rgba(139,92,246,0.45); border-bottom: 1px solid rgba(139,92,246,0.45); }
+  tr.base-row { background: rgba(16,185,129,0.06); }
+  tr.s2-row { background: rgba(245,158,11,0.06); }
+
+  .status-msg { text-align: center; padding: 36px 20px; color: var(--muted); font-size: 15px; }
+  .err-msg { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; padding: 14px 18px; border-radius: 12px; margin-bottom: 18px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav-inner">
+    <div class="brand">
+      <div class="brand-badge">TRI-LAB</div>
+      <div>
+        <h1>MSBK 三軌策略獨立實驗室</h1>
+        <small>獨立研究報告｜原本策略 × 剛破解 TV 原版 × 10 年實證最佳融合</small>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <a class="nav-tab active" href="index.html">🔍 單股三軌評分診斷</a>
+      <a class="nav-tab" href="top10.html">🏆 台股／美股三軌 Top 10</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="search-card">
+    <form id="searchForm" class="search-row">
+      <input id="tickerInput" class="search-input mono" type="text" placeholder="輸入台股代號（如 6446、3491、2330、00757）或美股代碼（如 NVDA、AAPL、PLTR）..." autocomplete="off" />
+      <button id="searchBtn" class="btn-primary" type="submit">即時三軌評分</button>
+    </form>
+    <div class="quick-chips">
+      <span>快速帶入範例：</span>
+      <button class="chip" onclick="runLookup('6446')">6446 藥華藥</button>
+      <button class="chip" onclick="runLookup('3491')">3491 昇達科</button>
+      <button class="chip" onclick="runLookup('2330')">2330 台積電</button>
+      <button class="chip" onclick="runLookup('6669')">6669 緯穎</button>
+      <button class="chip" onclick="runLookup('NVDA')">NVDA</button>
+      <button class="chip" onclick="runLookup('PLTR')">PLTR</button>
+      <button class="chip" onclick="runLookup('AMZN')">AMZN</button>
+      <button class="chip" onclick="runLookup('NET')">NET</button>
+    </div>
+  </section>
+
+  <div id="errorBox" class="err-msg" style="display:none;"></div>
+  <div id="resultArea">
+    <div class="status-msg">正在載入範例標的 6446 藥華藥 的三軌評分...</div>
+  </div>
+
+  <!-- Strategy 3 Empirical Derivation Section -->
+  <section class="evidence-card" id="evidenceSection">
+    <div class="ev-header">
+      <div>
+        <h2>📊 策略三（雙強融合最佳組合）是如何得到的？</h2>
+        <p id="evSubtitle">載入 10 年台美股實證回測資料中...</p>
+      </div>
+      <div class="mkt-switch">
+        <button class="mkt-btn active" id="btBtnTW" onclick="switchBtMarket('TW')">🇹🇼 台股 10 年（40 檔）</button>
+        <button class="mkt-btn" id="btBtnUS" onclick="switchBtMarket('US')">🇺🇸 美股 10 年（40 檔）</button>
+      </div>
+    </div>
+    <div class="steps-grid" id="evSteps"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>策略組別（10 年同池零前視偏差實測）</th>
+            <th>交易次數</th>
+            <th>勝率</th>
+            <th>獲利因子 PF</th>
+            <th>單筆淨期望</th>
+            <th>年化 CAGR</th>
+            <th>最大回撤 MDD</th>
+            <th>風報比 Calmar</th>
+            <th>100萬期末(萬)</th>
+          </tr>
+        </thead>
+        <tbody id="btTableBody"></tbody>
+      </table>
+    </div>
+    <p id="evNote" style="font-size:11.5px; color:var(--muted); margin-top:12px;"></p>
+  </section>
+</main>
+
+<script>
+let BT_DATA = null;
+let CURRENT_BT_MKT = 'TW';
+
+const STRAT_LABELS = {
+  S1: '策略一｜原本策略（MSBK 自研系統 V3.13）',
+  S2_A: '策略二 A｜剛破解 TV 原版（黃K進／破EMA20嚴格出）',
+  S2_B: '策略二 B｜剛破解 TV 原版（黃K進／黑K波段出）',
+  H1_Blend_YK: '候選融合 H1｜雙分平均 ≥65 ＋ 黃K ＋ MA47 棘輪',
+  H2_DualGate_OBV: '候選融合 H2｜S1≥65 & S2≥60 ＋ OBV 持續多頭',
+  H3_KC_OBV_Blend: '候選融合 H3｜0.45S1+0.55S2 ＋ KC1.5 放寬至 2.3 ATR',
+  H4_ProfitLock: '候選融合 H4｜H1 進場 ＋ 獲利 ≥25% 破 EMA20 鎖利',
+  H5_Consensus_S2Rank: '候選融合 H5｜雙高分共識 ＋ 依 S2 分數優先排序',
+  H6_S1A_YK_KC: '🏆 策略三（冠軍 H6）｜S1 A格 × S2 黃K × 融合≥68 × KC1.5點火 × MA47 棘輪'
+};
+
+function fmtSigned(v, suffix='') {
+  if (v === null || v === undefined || Number.isNaN(v)) return '--';
+  return (v > 0 ? '+' : '') + v + suffix;
+}
+
+function lampClass(code) {
+  return 'lamp-box lamp-' + (code || 'gray');
+}
+
+function renderPillars(pillars) {
+  return '<div class="pillars">' + pillars.map(p => {
+    const pct = Math.max(0, Math.min(100, (p.score / p.max) * 100));
+    return `<div class="p-row">
+      <div class="p-top"><span>${p.name}</span><span class="mono"><strong>${p.score}</strong> / ${p.max}</span></div>
+      <div class="p-bar"><div class="p-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function renderStockResult(d) {
+  const chgCls = d.price.ret_1d >= 0 ? 'up' : 'dn';
+  const s1 = d.strategy1, s2 = d.strategy2, s3 = d.strategy3;
+  const m = d.metrics, mas = d.mas, vp = m.vp || {};
+  const regionBadge = d.region === 'TW' ? `🇹🇼 ${d.exchange}` : `🇺🇸 ${d.exchange}`;
+
+  document.getElementById('resultArea').innerHTML = `
+    <section class="stock-banner">
+      <div>
+        <div class="stock-title">
+          <span class="stock-code mono">${d.code}</span>
+          <span class="stock-name">${d.name}</span>
+          <span class="pill pill-mkt">${regionBadge}</span>
+          <span class="pill" style="background:rgba(255,255,255,0.06);color:#cbd5e1;">日線 ${d.date}</span>
+          <span class="pill" style="background:${m.mkt_ma60_ok ? 'rgba(16,185,129,0.16);color:#6ee7b7' : 'rgba(239,68,68,0.16);color:#fca5a5'}">
+            ${m.b1_label}季線：${m.mkt_ma60_ok ? '順風 (≥MA60)' : '逆風 (&lt;MA60)'}
+          </span>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div class="price-big mono ${chgCls}">${d.price.close}</div>
+        <div class="mono ${chgCls}" style="font-size:14px;font-weight:700;">
+          單日 ${fmtSigned(d.price.ret_1d, '%')} ｜ 5日 ${fmtSigned(d.price.ret_5d, '%')} ｜ 20日 ${fmtSigned(d.price.ret_20d, '%')}
+        </div>
+      </div>
+      <div class="metrics-strip">
+        <div class="m-box"><div class="lbl">20日 RS（對${m.b1_label}／${m.b2_label}）</div><div class="val mono">${fmtSigned(m.rs20_b1)} ／ ${fmtSigned(m.rs20_b2)}</div></div>
+        <div class="m-box"><div class="lbl">距月線 (MA20) / ATR</div><div class="val mono">${fmtSigned(m.dist_ma20_pct,'%')} (${fmtSigned(m.dist_ma20_atr)} ATR)</div></div>
+        <div class="m-box"><div class="lbl">量比 20 / 量比 47</div><div class="val mono">${m.rvol20 ?? '--'}× ／ ${m.rvol47 ?? '--'}×</div></div>
+        <div class="m-box"><div class="lbl">ATR% / ADX(14)</div><div class="val mono">${m.atr_pct ?? '--'}% ／ ${m.adx ?? '--'} (${m.adx_label})</div></div>
+        <div class="m-box"><div class="lbl">分價量 120（VAL/POC/VAH）</div><div class="val mono" style="font-size:13px;">${vp.val ?? '--'} / ${vp.poc ?? '--'} / ${vp.vah ?? '--'}</div></div>
+        <div class="m-box"><div class="lbl">籌碼區間 & KC 1.5 點火</div><div class="val">${vp.zone_label || '--'} ｜ ${m.kc15_ignited ? '🔥 已點火' : '未點火'}</div></div>
+      </div>
+    </section>
+
+    <section class="tri-grid">
+      <!-- Strategy 1 -->
+      <article class="s-card c1">
+        <div class="s-head">
+          <div>
+            <span class="s-tag">策略一｜原本策略</span>
+            <div class="s-title">MSBK 自研系統 V3.13</div>
+          </div>
+          <div class="score-ring">
+            <div class="score-num mono">${s1.score}</div>
+            <div class="score-max">/ 100</div>
+          </div>
+        </div>
+        <div class="${lampClass(s1.lamp_code)}">
+          <span>${s1.lamp}</span>
+          <span class="mono" style="font-size:12px;">矩陣 ${s1.matrix}</span>
+        </div>
+        <div class="kv-grid">
+          <div class="kv"><div class="k">大盤 MA60 鎖</div><div class="v">${s1.gates.mkt_ma60 ? '✅ 順風放行' : '🔒 逆風鎖定'}</div></div>
+          <div class="kv"><div class="k">不追高（≤2.0 ATR）</div><div class="v">${s1.gates.not_overheat ? '✅ 位階健康' : '⚠️ 短線過熱'}</div></div>
+          <div class="kv"><div class="k">KC 1.5 主力點火</div><div class="v">${s1.kc15 ? '🔥 已突破上軌 ' + mas.kc15_up : '未達 ' + (mas.kc15_up ?? '--')}</div></div>
+          <div class="kv"><div class="k">波段防守線 MA47 / -8%</div><div class="v mono">${s1.exits.ma47 ?? '--'} / ${s1.exits.hard_stop_8pct}</div></div>
+        </div>
+        ${renderPillars(s1.pillars)}
+      </article>
+
+      <!-- Strategy 2 -->
+      <article class="s-card c2">
+        <div class="s-head">
+          <div>
+            <span class="s-tag">策略二｜剛破解原則</span>
+            <div class="s-title">TV 原版 V8.1 ＋ Signal Candles</div>
+          </div>
+          <div class="score-ring">
+            <div class="score-num mono">${s2.score}</div>
+            <div class="score-max">/ 100</div>
+          </div>
+        </div>
+        <div class="${lampClass(s2.lamp_code)}">
+          <span>${s2.lamp}</span>
+          <span style="font-size:12px;">V8.1：${s2.v81_k}</span>
+        </div>
+        <div class="kv-grid">
+          <div class="kv"><div class="k">主圖 Signal Candles</div><div class="v">${s2.signal_candle}</div></div>
+          <div class="kv"><div class="k">OBV Z-Score vs 白線</div><div class="v mono">${s2.obv_state} (${fmtSigned(s2.obv_value)})</div></div>
+          <div class="kv"><div class="k">量能判定 / 異常</div><div class="v">${s2.vol_label} ／ ${s2.anomaly}</div></div>
+          <div class="kv"><div class="k">EMA20 / SMA20 / SMA47</div><div class="v mono">${mas.ema20 ?? '--'} / ${mas.sma20 ?? '--'} / ${mas.sma47 ?? '--'}</div></div>
+        </div>
+        ${renderPillars(s2.pillars)}
+        <div style="font-size:11.5px;color:var(--muted);border-top:1px solid var(--border);padding-top:8px;">
+          6 條原版均線：<span class="mono">MA20=${mas.sma20} · MA47=${mas.sma47} · MA60=${mas.sma60} · MA80=${mas.sma80} · MA100=${mas.sma100} · MA120=${mas.sma120}</span>
+        </div>
+      </article>
+
+      <!-- Strategy 3 -->
+      <article class="s-card c3">
+        <div class="s-head">
+          <div>
+            <span class="s-tag">🏆 策略三｜10 年回測最佳組合</span>
+            <div class="s-title">H6 雙強融合冠軍模型</div>
+          </div>
+          <div class="score-ring">
+            <div class="score-num mono">${s3.score}</div>
+            <div class="score-max">/ 100</div>
+          </div>
+        </div>
+        <div class="${lampClass(s3.lamp_code)}">
+          <span>${s3.lamp}</span>
+          <span class="mono" style="font-size:12px;">底分 ${s3.base_blend} ${fmtSigned(s3.bonus)}</span>
+        </div>
+        <div class="kv-grid">
+          <div class="kv"><div class="k">雙軌權重結構</div><div class="v mono">50% 策略一 ＋ 50% 策略二</div></div>
+          <div class="kv"><div class="k">融合協同加減分</div><div class="v mono">${fmtSigned(s3.bonus)} 分</div></div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:#c4b5fd;font-weight:700;margin-bottom:6px;">本檔觸發之加減分明細</div>
+          <ul class="reason-list">${s3.reasons.map(r => `<li>• ${r}</li>`).join('')}</ul>
+        </div>
+        <div class="rule-box">
+          <div><strong>進場共識：</strong>${s3.entry_rule}</div>
+          <div style="margin-top:6px;"><strong>波段出場：</strong>${s3.exit_rule}</div>
+        </div>
+      </article>
+    </section>
+  `;
+}
+
+async function runLookup(code) {
+  const input = document.getElementById('tickerInput');
+  const btn = document.getElementById('searchBtn');
+  const errBox = document.getElementById('errorBox');
+  const q = (code || input.value || '').trim();
+  if (!q) return;
+  input.value = q;
+  errBox.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = '計算中...';
+  document.getElementById('resultArea').innerHTML = `<div class="status-msg">正在即時抓取 <strong class="mono">${q.toUpperCase()}</strong> 日線並同步運算三套策略分數...</div>`;
+
+  // Update URL query without reload
+  const url = new URL(window.location.href);
+  url.searchParams.set('code', q);
+  window.history.replaceState({}, '', url);
+
+  try {
+    const resp = await fetch(`/api/analyze?code=${encodeURIComponent(q)}`);
+    const data = await resp.json();
+    if (!data.ok) {
+      errBox.textContent = data.error || '查詢失敗';
+      errBox.style.display = 'block';
+      document.getElementById('resultArea').innerHTML = '';
+    } else {
+      renderStockResult(data);
+    }
+  } catch (e) {
+    errBox.textContent = '無法連線至伺服器，請稍後再試：' + e.message;
+    errBox.style.display = 'block';
+    document.getElementById('resultArea').innerHTML = '';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '即時三軌評分';
+  }
+}
+
+function renderBacktestTable(mkt) {
+  if (!BT_DATA) return;
+  CURRENT_BT_MKT = mkt;
+  document.getElementById('btBtnTW').classList.toggle('active', mkt === 'TW');
+  document.getElementById('btBtnUS').classList.toggle('active', mkt === 'US');
+  const rows = BT_DATA.tables[mkt] || [];
+  document.getElementById('btTableBody').innerHTML = rows.map(r => {
+    const cls = r.name === 'H6_S1A_YK_KC' ? 'winner-row' : (r.name === 'S1' ? 'base-row' : (r.name.startsWith('S2') ? 's2-row' : ''));
+    return `<tr class="${cls}">
+      <td>${STRAT_LABELS[r.name] || r.name}</td>
+      <td class="mono">${r.trades}</td>
+      <td class="mono">${r.wr.toFixed(1)}%</td>
+      <td class="mono">${r.pf.toFixed(2)}</td>
+      <td class="mono">${fmtSigned(r.exp.toFixed(2), '%')}</td>
+      <td class="mono">${fmtSigned(r.cagr.toFixed(2), '%')}</td>
+      <td class="mono">${r.mdd.toFixed(1)}%</td>
+      <td class="mono">${r.calmar.toFixed(3)}</td>
+      <td class="mono">${r.final_m.toLocaleString()}</td>
+    </tr>`;
+  }).join('');
+}
+
+function switchBtMarket(mkt) { renderBacktestTable(mkt); }
+
+async function loadBacktestEvidence() {
+  try {
+    const resp = await fetch('/api/backtest');
+    BT_DATA = await resp.json();
+    document.getElementById('evSubtitle').textContent = BT_DATA.period;
+    document.getElementById('evNote').textContent = '※ 實證說明：' + BT_DATA.universe_note;
+    document.getElementById('evSteps').innerHTML = (BT_DATA.methodology_steps || []).map(s => `
+      <div class="step-box"><h4>${s.step}</h4><p>${s.detail}</p></div>
+    `).join('');
+    renderBacktestTable('TW');
+  } catch (e) {
+    document.getElementById('evSubtitle').textContent = '無法載入回測實證資料：' + e.message;
+  }
+}
+
+document.getElementById('searchForm').addEventListener('submit', e => {
+  e.preventDefault();
+  runLookup();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  loadBacktestEvidence();
+  const params = new URLSearchParams(window.location.search);
+  const initialCode = params.get('code') || '6446';
+  runLookup(initialCode);
+});
+</script>
+</body>
+</html>

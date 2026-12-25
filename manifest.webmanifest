@@ -1,0 +1,24 @@
+{
+  "name": "MSBK 三軌策略實驗室",
+  "short_name": "三軌實驗室",
+  "description": "完全獨立之台／美股三軌評分診斷與三濾網 Top 10 強勢股實驗室",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080d1a",
+  "theme_color": "#080d1a",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

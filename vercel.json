@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "regions": ["hnd1"],
+  "functions": {
+    "api/app.py": {
+      "maxDuration": 30
+    }
+  }
+}

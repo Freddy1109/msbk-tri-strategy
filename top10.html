@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#080d1a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="三軌實驗室" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<title>MSBK 三軌策略實驗室｜台股／美股三軌 Top 10 強勢股</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080d1a;
+    --surface: #111827;
+    --surface2: #162033;
+    --border: #1f2d45;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --s1: #10b981;
+    --s2: #f59e0b;
+    --s3: #8b5cf6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    background: radial-gradient(ellipse at top, #101b36 0%, var(--bg) 55%);
+    color: var(--text); min-height: 100vh; line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(8, 13, 26, 0.88); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1380px; margin: 0 auto; padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    background: linear-gradient(135deg, var(--s1), var(--s3));
+    color: #fff; font-weight: 800; font-size: 13px; padding: 6px 10px; border-radius: 8px;
+  }
+  .brand h1 { font-size: 17px; font-weight: 800; }
+  .brand small { display: block; font-size: 11px; color: var(--muted); }
+  .nav-tabs { display: flex; gap: 8px; }
+  .nav-tab {
+    text-decoration: none; color: var(--muted); font-weight: 600; font-size: 14px;
+    padding: 8px 16px; border-radius: 10px; border: 1px solid transparent; transition: all .18s;
+  }
+  .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .nav-tab.active {
+    color: #fff; background: linear-gradient(135deg, rgba(139,92,246,0.28), rgba(16,185,129,0.22));
+    border-color: rgba(139,92,246,0.5);
+  }
+  main { max-width: 1380px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  .toolbar {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px 22px; margin-bottom: 20px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+  }
+  .mkt-tabs { display: inline-flex; background: #0a1020; border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 6px; }
+  .mkt-tab {
+    border: none; background: transparent; color: var(--muted); padding: 10px 20px; border-radius: 9px;
+    font-size: 14px; font-weight: 800; cursor: pointer; transition: all .15s;
+  }
+  .mkt-tab.active { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; }
+  .btn-rescan {
+    background: rgba(255,255,255,0.06); border: 1px solid #334155; color: #e2e8f0;
+    padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: all .15s;
+  }
+  .btn-rescan:hover { background: rgba(139,92,246,0.2); border-color: var(--s3); color: #fff; }
+  .btn-rescan:disabled { opacity: 0.5; cursor: wait; }
+
+  .bench-strip {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 13px;
+  }
+  .bench-pill {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 14px; display: flex; align-items: center; gap: 8px;
+  }
+
+  .consensus-box {
+    background: linear-gradient(135deg, rgba(139,92,246,0.14), rgba(16,185,129,0.10));
+    border: 1px solid rgba(139,92,246,0.38); border-radius: 16px;
+    padding: 16px 20px; margin-bottom: 22px;
+  }
+  .consensus-box h3 { font-size: 14.5px; font-weight: 800; color: #ddd6fe; margin-bottom: 10px; }
+  .consensus-chips { display: flex; gap: 10px; flex-wrap: wrap; }
+  .c-chip {
+    text-decoration: none; background: #0f172a; border: 1px solid rgba(139,92,246,0.45);
+    color: #fff; padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 8px; transition: transform .15s;
+  }
+  .c-chip:hover { transform: translateY(-2px); background: rgba(139,92,246,0.25); }
+
+  .filter-section {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    margin-bottom: 22px; overflow: hidden;
+  }
+  .fs-head {
+    padding: 18px 22px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .fs-s1 { border-top: 4px solid var(--s1); }
+  .fs-s2 { border-top: 4px solid var(--s2); }
+  .fs-s3 { border-top: 4px solid var(--s3); box-shadow: 0 0 0 1px rgba(139,92,246,0.28); }
+  .fs-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+  .fs-rule { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .fs-badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 6px; }
+  .fs-s1 .fs-badge { background: rgba(16,185,129,0.16); color: #34d399; }
+  .fs-s2 .fs-badge { background: rgba(245,158,11,0.16); color: #fbbf24; }
+  .fs-s3 .fs-badge { background: rgba(139,92,246,0.2); color: #c4b5fd; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; text-align: right; }
+  th { background: rgba(15,23,42,0.75); color: var(--muted); font-size: 11.5px; font-weight: 700; }
+  th:nth-child(1), td:nth-child(1) { text-align: center; width: 44px; }
+  th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th:nth-child(8), td:nth-child(8), th:nth-child(11), td:nth-child(11) { text-align: left; }
+  tbody tr { cursor: pointer; transition: background .12s; }
+  tbody tr:hover { background: rgba(139,92,246,0.12); }
+
+  .rank-num {
+    display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center;
+    border-radius: 6px; font-weight: 800; font-size: 12px; background: var(--surface2); color: #cbd5e1;
+  }
+  .rank-top { background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; }
+  .score-pill {
+    display: inline-block; min-width: 38px; text-align: center; padding: 3px 7px;
+    border-radius: 7px; font-weight: 800; font-size: 12.5px;
+  }
+  .sp-s1 { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+  .sp-s2 { background: rgba(245,158,11,0.15); color: #fcd34d; }
+  .sp-s3 { background: rgba(139,92,246,0.2); color: #ddd6fe; }
+  .up { color: #f87171; }
+  .dn { color: #4ade80; }
+  .tag-mini {
+    display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+    background: var(--surface2); border: 1px solid var(--border); color: #cbd5e1; margin-right: 4px;
+  }
+  .tag-yk { background: rgba(245,158,11,0.18); color: #fde047; border-color: rgba(245,158,11,0.4); }
+  .tag-kc { background: rgba(239,68,68,0.18); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+  .tag-c3 { background: rgba(139,92,246,0.24); color: #e9d5ff; border-color: rgba(139,92,246,0.5); }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav-inner">
+    <div class="brand">
+      <div class="brand-badge">TRI-LAB</div>
+      <div>
+        <h1>MSBK 三軌策略獨立實驗室</h1>
+        <small>獨立研究報告｜三種濾網全市場掃描 Top 10 強勢股（點選任一列直達三軌診斷）</small>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <a class="nav-tab" href="index.html">🔍 單股三軌評分診斷</a>
+      <a class="nav-tab active" href="top10.html">🏆 台股／美股三軌 Top 10</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="toolbar">
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div class="mkt-tabs">
+        <button class="mkt-tab active" id="tabTW" onclick="switchMarket('TW')">🇹🇼 台股三軌 Top 10</button>
+        <button class="mkt-tab" id="tabUS" onclick="switchMarket('US')">🇺🇸 美股三軌 Top 10</button>
+      </div>
+      <div id="scanMeta" style="font-size:12.5px;color:var(--muted);">載入中...</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div id="benchStrip" class="bench-strip"></div>
+      <button id="rescanBtn" class="btn-rescan" onclick="triggerRescan()">🔄 重掃目前市場</button>
+    </div>
+  </section>
+
+  <section id="consensusBox" class="consensus-box" style="display:none;"></section>
+  <div id="listsContainer"></div>
+</main>
+
+<script>
+let SNAP = null;
+let CUR_MKT = 'TW';
+
+function fmtSigned(v, suf='') {
+  if (v === null || v === undefined || Number.isNaN(v)) return '--';
+  return (v > 0 ? '+' : '') + v + suf;
+}
+
+function renderListTable(title, badge, rule, cls, items) {
+  const rows = (items || []).map((x, idx) => {
+    const chgCls = x.ret_1d >= 0 ? 'up' : 'dn';
+    const rsAvg = (x.rs20_b1 !== null && x.rs20_b2 !== null) ? ((x.rs20_b1 + x.rs20_b2) / 2).toFixed(1) : (x.rs20_b1 ?? '--');
+    const cCount = (x.in_lists || []).length;
+    const cTag = cCount === 3 ? '<span class="tag-mini tag-c3">🔥 三軌共識</span>' : (cCount === 2 ? `<span class="tag-mini">${x.in_lists.join('+')}</span>` : `<span class="tag-mini" style="opacity:.65;">${(x.in_lists||[]).join('')}</span>`);
+    return `<tr onclick="window.location.href='index.html?code=${encodeURIComponent(x.code)}'">
+      <td><span class="rank-num ${idx < 3 ? 'rank-top' : ''}">${idx + 1}</span></td>
+      <td><strong class="mono">${x.code}</strong> <span style="color:#cbd5e1;margin-left:4px;">${x.name}</span></td>
+      <td class="mono"><strong>${x.close}</strong> <span class="${chgCls}" style="font-size:12px;">(${fmtSigned(x.ret_1d,'%')})</span></td>
+      <td><span class="score-pill sp-s1 mono">${x.s1}</span></td>
+      <td><span class="score-pill sp-s2 mono">${x.s2}</span></td>
+      <td><span class="score-pill sp-s3 mono">${x.s3}</span></td>
+      <td class="mono">${fmtSigned(rsAvg,'%')}</td>
+      <td>
+        ${x.v81_k_code === 'yellow' ? '<span class="tag-mini tag-yk">🟡 黃K</span>' : `<span class="tag-mini">${x.v81_k}</span>`}
+        ${x.kc15 ? '<span class="tag-mini tag-kc">🔥 KC1.5</span>' : ''}
+        <span class="tag-mini">${x.obv_state}</span>
+      </td>
+      <td class="mono">${fmtSigned(x.dist_ma20_atr)} ATR</td>
+      <td class="mono">${x.rvol20 ?? '--'}×</td>
+      <td>${cTag}</td>
+    </tr>`;
+  }).join('');
+
+  return `<section class="filter-section ${cls}">
+    <div class="fs-head">
+      <div>
+        <div class="fs-title"><span class="fs-badge">${badge}</span>${title}</div>
+        <div class="fs-rule">${rule}</div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">點擊任一檔 → 開啟單股三軌深度診斷</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>代號 / 名稱</th>
+            <th>收盤 (日漲跌)</th>
+            <th>策略一</th>
+            <th>策略二</th>
+            <th>策略三</th>
+            <th>20日均RS</th>
+            <th>K棒 / KC1.5 / OBV 狀態</th>
+            <th>距MA20</th>
+            <th>量比20</th>
+            <th>跨軌入選</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </section>`;
+}
+
+function renderMarket(mkt) {
+  CUR_MKT = mkt;
+  document.getElementById('tabTW').classList.toggle('active', mkt === 'TW');
+  document.getElementById('tabUS').classList.toggle('active', mkt === 'US');
+  const d = SNAP && SNAP[mkt];
+  if (!d) {
+    document.getElementById('listsContainer').innerHTML = '<div style="text-align:center;padding:48px;color:var(--muted);">尚無此市場掃描資料，請點右上角「重掃目前市場」。</div>';
+    return;
+  }
+
+  document.getElementById('scanMeta').textContent = `已掃描 ${d.scanned} 檔主流股（耗時 ${d.elapsed_sec}s）｜更新：${d.generated_at}`;
+  const b1 = d.bench.b1 || {}, b2 = d.bench.b2 || {};
+  document.getElementById('benchStrip').innerHTML = [b1, b2].filter(b => b.ok).map(b => `
+    <div class="bench-pill">
+      <strong>${b.label}</strong>
+      <span class="mono">${b.close}</span>
+      <span class="mono" style="font-size:12px;color:${b.ret_20d >= 0 ? '#f87171' : '#4ade80'}">20日 ${fmtSigned(b.ret_20d,'%')}</span>
+      <span style="font-size:11px;color:${b.above_ma60 ? '#6ee7b7' : '#fca5a5'}">${b.above_ma60 ? '≥MA60 順風' : '&lt;MA60 逆風'}</span>
+    </div>
+  `).join('');
+
+  // Find multi-strategy consensus stocks
+  const mapAll = {};
+  for (const x of [...d.top10_s3, ...d.top10_s1, ...d.top10_s2]) {
+    mapAll[x.code] = x;
+  }
+  const triList = Object.values(mapAll).filter(x => (x.in_lists || []).length === 3);
+  const biList = Object.values(mapAll).filter(x => (x.in_lists || []).length === 2);
+  const cBox = document.getElementById('consensusBox');
+  if (triList.length || biList.length) {
+    cBox.style.display = 'block';
+    const show = [...triList, ...biList].slice(0, 12);
+    cBox.innerHTML = `
+      <h3>🔥 跨濾網共識強勢股（同時入選 2～3 套濾網 Top 10）</h3>
+      <div class="consensus-chips">
+        ${show.map(x => `<a class="c-chip" href="index.html?code=${encodeURIComponent(x.code)}">
+          <span class="mono">${x.code}</span> ${x.name}
+          <span class="mono" style="font-size:11.5px;color:#c4b5fd;">${x.s1}/${x.s2}/${x.s3}</span>
+          <span style="font-size:11px;color:${x.in_lists.length===3?'#fde047':'#94a3b8'};">${x.in_lists.length===3?'三軌全中':x.in_lists.join('+')}</span>
+        </a>`).join('')}
+      </div>`;
+  } else {
+    cBox.style.display = 'none';
+  }
+
+  document.getElementById('listsContainer').innerHTML = [
+    renderListTable(
+      '策略三｜雙強融合最佳組合 Top 10（10 年台美股實證冠軍 H6）',
+      'FILTER 3 · 最佳融合',
+      '篩選順序：S1 達 A 格 × S2 亮出「黃K 多方」× 距 MA20 ≤ 2.2 ATR → KC 1.5 點火優先 → OBV Z-Score 持續多頭優先 → 融合分數高 → 貼月線',
+      'fs-s3', d.top10_s3
+    ),
+    renderListTable(
+      '策略一｜原本策略 Top 10（MSBK 自研系統 V3.13）',
+      'FILTER 1 · 原本策略',
+      '篩選順序：A 格確認 ＋ 評分 ≥ 70 ＋ 距 MA20 ≤ 2.0 ATR → KC 1.5 點火優先 → 站穩 MA47 → 評分高且距月線最近',
+      'fs-s1', d.top10_s1
+    ),
+    renderListTable(
+      '策略二｜剛破解原則 Top 10（TradingView 原版 V8.1 ＋ Signal Candles）',
+      'FILTER 2 · 剛破解版',
+      '篩選順序：V8.1「黃K 多方」(C>EMA20 & SMA20>SMA47 & OBV>SMA20) → 11/11 破解配分總分由高至低 → OBV 持續多頭 → 20 日雙市 RS',
+      'fs-s2', d.top10_s2
+    ),
+  ].join('');
+}
+
+function switchMarket(mkt) { renderMarket(mkt); }
+
+async function triggerRescan() {
+  const btn = document.getElementById('rescanBtn');
+  btn.disabled = true;
+  btn.textContent = `正在重掃 ${CUR_MKT === 'TW' ? '台股 301 檔' : '美股 165 檔'}...`;
+  try {
+    const resp = await fetch(`/api/rescan?region=${CUR_MKT}`, { method: 'POST' });
+    const data = await resp.json();
+    if (data.ok) {
+      SNAP = data.data;
+      renderMarket(CUR_MKT);
+    } else {
+      alert('重掃失敗：' + data.error);
+    }
+  } catch (e) {
+    alert('重掃失敗：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 重掃目前市場';
+  }
+}
+
+async function init() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  try {
+    const resp = await fetch('/api/top10');
+    SNAP = await resp.json();
+    renderMarket('TW');
+  } catch (e) {
+    document.getElementById('listsContainer').innerHTML = `<div style="text-align:center;padding:40px;color:#fca5a5;">無法載入 Top 10 資料，請稍後重試：${e.message}</div>`;
+  }
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

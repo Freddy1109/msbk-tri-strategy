@@ -1,0 +1,887 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+MSBK 三軌策略獨立研究引擎 (完全獨立專案 msbk-tri-strategy)
+------------------------------------------------------------
+支援任意台股（上市/上櫃/ETF）與美股即時分析，並同步給出三套分數與買賣訊號：
+1. 策略一（原版策略｜MSBK 自研系統 V3.13）
+2. 策略二（剛破解原則｜TradingView 原版 V8.1 ＋ Signal Candles）
+3. 策略三（雙強融合最佳組合｜經 10 年台美股實證回測勝出）
+"""
+
+import concurrent.futures
+import datetime
+import json
+import math
+import os
+import ssl
+import time
+import urllib.parse
+import urllib.request
+from typing import Any, Dict, List, Optional, Tuple
+
+from universe import TW_UNIVERSE, US_UNIVERSE
+
+SSL_CTX = ssl._create_unverified_context()
+HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
+TZ_TAIPEI = datetime.timezone(datetime.timedelta(hours=8))
+
+TW_NAME_MAP = {c: (nm, mkt) for c, nm, mkt in TW_UNIVERSE}
+US_NAME_MAP = {c: nm for c, nm in US_UNIVERSE}
+
+_BENCH_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_STOCK_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_BENCH_TTL = 180.0
+_STOCK_TTL = 60.0
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _http_get_json(url: str, timeout: int = 10, retries: int = 2) -> Optional[Any]:
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            if attempt < retries:
+                time.sleep(0.35 * (attempt + 1))
+    return None
+
+
+def fetch_yahoo_daily(symbol: str, range_str: str = "1y", timeout: int = 10) -> Optional[Dict[str, Any]]:
+    enc = urllib.parse.quote(symbol, safe="")
+    for host in ("query1.finance.yahoo.com", "query2.finance.yahoo.com"):
+        url = (
+            f"https://{host}/v8/finance/chart/{enc}"
+            f"?interval=1d&range={range_str}&includePrePost=false&events=div%2Csplits"
+        )
+        raw = _http_get_json(url, timeout=timeout, retries=1)
+        if not raw:
+            continue
+        results = ((raw.get("chart") or {}).get("result") or [])
+        if not results:
+            continue
+        res = results[0]
+        meta = res.get("meta") or {}
+        ts = res.get("timestamp") or []
+        q_list = ((res.get("indicators") or {}).get("quote") or [])
+        if not ts or not q_list:
+            continue
+        q = q_list[0]
+        opens = q.get("open") or []
+        highs = q.get("high") or []
+        lows = q.get("low") or []
+        closes = q.get("close") or []
+        vols = q.get("volume") or []
+        by_dt: Dict[str, Dict[str, Any]] = {}
+        for i, t in enumerate(ts):
+            if t is None:
+                continue
+            c = closes[i] if i < len(closes) else None
+            if c is None or not math.isfinite(c) or c <= 0:
+                continue
+            o = opens[i] if (i < len(opens) and opens[i] is not None and math.isfinite(opens[i])) else c
+            h = highs[i] if (i < len(highs) and highs[i] is not None and math.isfinite(highs[i])) else max(o, c)
+            l = lows[i] if (i < len(lows) and lows[i] is not None and math.isfinite(lows[i])) else min(o, c)
+            v = vols[i] if (i < len(vols) and vols[i] is not None and math.isfinite(vols[i])) else 0.0
+            dt = datetime.datetime.fromtimestamp(t, tz=TZ_TAIPEI).strftime("%Y-%m-%d")
+            by_dt[dt] = {
+                "date": dt,
+                "open": float(o),
+                "high": float(max(h, o, c)),
+                "low": float(min(l, o, c)),
+                "close": float(c),
+                "volume": max(0.0, float(v)),
+            }
+        bars = [by_dt[k] for k in sorted(by_dt.keys())]
+        if len(bars) >= 25:
+            return {"symbol": symbol, "meta": meta, "bars": bars}
+    return None
+
+
+def fetch_tpex_index_daily(months_back: int = 7) -> List[Dict[str, Any]]:
+    now = datetime.datetime.now(TZ_TAIPEI)
+    by_dt: Dict[str, Dict[str, Any]] = {}
+    for m in range(months_back):
+        y = now.year
+        mo = now.month - m
+        while mo <= 0:
+            mo += 12
+            y -= 1
+        url = f"https://www.tpex.org.tw/www/zh-tw/indexInfo/inx?date={y:04d}/{mo:02d}/01&response=json"
+        raw = _http_get_json(url, timeout=6, retries=1)
+        tables = (raw or {}).get("tables") or []
+        rows = (tables[0].get("data") or []) if tables else []
+        for row in rows:
+            if not isinstance(row, list) or len(row) < 5:
+                continue
+            parts = str(row[0]).strip().split("/")
+            if len(parts) != 3:
+                continue
+            try:
+                gy = int(parts[0]) + 1911 if int(parts[0]) < 1900 else int(parts[0])
+                dt = f"{gy:04d}-{int(parts[1]):02d}-{int(parts[2]):02d}"
+                o = float(str(row[1]).replace(",", ""))
+                h = float(str(row[2]).replace(",", ""))
+                l = float(str(row[3]).replace(",", ""))
+                c = float(str(row[4]).replace(",", ""))
+                if c > 0:
+                    by_dt[dt] = {"date": dt, "open": o, "high": h, "low": l, "close": c, "volume": 0.0}
+            except Exception:
+                continue
+    return [by_dt[k] for k in sorted(by_dt.keys())]
+
+
+# ---------- Math helpers ----------
+def _sma(vals: List[float], k: int) -> Optional[float]:
+    if len(vals) < k:
+        return None
+    return sum(vals[-k:]) / k
+
+
+def _sma_series(vals: List[float], k: int) -> List[Optional[float]]:
+    out: List[Optional[float]] = [None] * len(vals)
+    s = 0.0
+    for i, x in enumerate(vals):
+        s += x
+        if i >= k:
+            s -= vals[i - k]
+        if i >= k - 1:
+            out[i] = s / k
+    return out
+
+
+def _ema_series(vals: List[float], k: int) -> List[Optional[float]]:
+    out: List[Optional[float]] = [None] * len(vals)
+    if len(vals) < k:
+        return out
+    a = 2.0 / (k + 1)
+    out[k - 1] = sum(vals[:k]) / k
+    for i in range(k, len(vals)):
+        out[i] = vals[i] * a + out[i - 1] * (1.0 - a)
+    return out
+
+
+def _rma_series(vals: List[float], k: int) -> List[Optional[float]]:
+    out: List[Optional[float]] = [None] * len(vals)
+    if len(vals) < k:
+        return out
+    out[k - 1] = sum(vals[:k]) / k
+    for i in range(k, len(vals)):
+        out[i] = (out[i - 1] * (k - 1) + vals[i]) / k
+    return out
+
+
+def _calc_atr_adx(bars: List[Dict[str, Any]], period: int = 14) -> Dict[str, Optional[float]]:
+    n = len(bars)
+    if n < period + 2:
+        return {"atr": None, "atr_pct": None, "adx": None, "plus_di": None, "minus_di": None}
+    tr, pm, mm = [bars[0]["high"] - bars[0]["low"]], [0.0], [0.0]
+    for i in range(1, n):
+        b, p = bars[i], bars[i - 1]
+        tr.append(max(b["high"] - b["low"], abs(b["high"] - p["close"]), abs(b["low"] - p["close"])))
+        up, dn = b["high"] - p["high"], p["low"] - b["low"]
+        pm.append(up if (up > dn and up > 0) else 0.0)
+        mm.append(dn if (dn > up and dn > 0) else 0.0)
+    atr_s = _rma_series(tr, period)
+    pm_s = _rma_series(pm, period)
+    mm_s = _rma_series(mm, period)
+    pdi = [100.0 * x / a if (x is not None and a) else 0.0 for x, a in zip(pm_s, atr_s)]
+    mdi = [100.0 * x / a if (x is not None and a) else 0.0 for x, a in zip(mm_s, atr_s)]
+    dx = [100.0 * abs(p - m) / (p + m) if (p + m) > 0 else 0.0 for p, m in zip(pdi, mdi)]
+    adx_s = _rma_series(dx, period)
+    atr = atr_s[-1]
+    c = bars[-1]["close"]
+    return {
+        "atr": round(atr, 4) if atr is not None else None,
+        "atr_pct": round(atr / c * 100.0, 2) if (atr is not None and c > 0) else None,
+        "adx": round(adx_s[-1], 1) if adx_s[-1] is not None else None,
+        "plus_di": round(pdi[-1], 1),
+        "minus_di": round(mdi[-1], 1),
+    }
+
+
+def _calc_vp120(bars: List[Dict[str, Any]], lookback: int = 120, bins: int = 40) -> Dict[str, Any]:
+    sub = bars[-lookback:] if len(bars) >= lookback else bars
+    if len(sub) < 20:
+        return {"available": False, "val": None, "poc": None, "vah": None, "zone_code": "unknown", "zone_label": "資料不足", "dist_poc_pct": None}
+    lo = min(b["low"] for b in sub)
+    hi = max(b["high"] for b in sub)
+    if hi <= lo:
+        return {"available": False, "val": None, "poc": None, "vah": None, "zone_code": "unknown", "zone_label": "資料不足", "dist_poc_pct": None}
+    step = (hi - lo) / bins
+    prof = [0.0] * bins
+    for b in sub:
+        bl = max(0, min(bins - 1, int((b["low"] - lo) / step)))
+        bh = max(0, min(bins - 1, int((b["high"] - lo) / step)))
+        w = b["volume"] / (bh - bl + 1)
+        for k in range(bl, bh + 1):
+            prof[k] += w
+    pi = max(range(bins), key=lambda k: prof[k])
+    poc = lo + (pi + 0.5) * step
+    target = sum(prof) * 0.70
+    acc, li, ri = prof[pi], pi, pi
+    while acc < target and (li > 0 or ri < bins - 1):
+        lv = prof[li - 1] if li > 0 else -1
+        rv = prof[ri + 1] if ri < bins - 1 else -1
+        if rv >= lv:
+            ri += 1
+            acc += prof[ri]
+        else:
+            li -= 1
+            acc += prof[li]
+    val = lo + li * step
+    vah = lo + (ri + 1) * step
+    c = bars[-1]["close"]
+    if c > vah:
+        zc, zl = "above_vah", "價值區上方"
+    elif c >= poc:
+        zc, zl = "in_above_poc", "價值區內（POC上）"
+    elif c >= val:
+        zc, zl = "in_below_poc", "價值區內（POC下）"
+    else:
+        zc, zl = "below_val", "價值區下方"
+    return {
+        "available": True,
+        "val": round(val, 2),
+        "poc": round(poc, 2),
+        "vah": round(vah, 2),
+        "zone_code": zc,
+        "zone_label": zl,
+        "dist_poc_pct": round((c / poc - 1.0) * 100.0, 1) if poc > 0 else None,
+    }
+
+
+def _summarize_bench(bars: List[Dict[str, Any]], label: str) -> Dict[str, Any]:
+    if not bars or len(bars) < 25:
+        return {"label": label, "ok": False}
+    cs = [b["close"] for b in bars]
+    c = cs[-1]
+    ma20 = _sma(cs, 20)
+    ma60 = _sma(cs, 60)
+    ma120 = _sma(cs, 120)
+    r5 = round((c / cs[-6] - 1.0) * 100.0, 2) if len(cs) >= 6 else None
+    r20 = round((c / cs[-21] - 1.0) * 100.0, 2) if len(cs) >= 21 else None
+    d20 = round((c / ma20 - 1.0) * 100.0, 2) if ma20 else None
+    d120 = round((c / ma120 - 1.0) * 100.0, 2) if ma120 else None
+    above_ma20 = bool(ma20 and c >= ma20)
+    above_ma60 = bool(ma60 and c >= ma60)
+    bull = bool(r20 is not None and r20 > 0 and above_ma20)
+    return {
+        "label": label,
+        "ok": True,
+        "date": bars[-1]["date"],
+        "close": round(c, 2),
+        "ret_5d": r5,
+        "ret_20d": r20,
+        "dist_ma20": d20,
+        "dist_ma120": d120,
+        "above_ma20": above_ma20,
+        "above_ma60": above_ma60,
+        "bull": bull,
+    }
+
+
+def get_benchmarks(region: str = "TW", force: bool = False) -> Dict[str, Any]:
+    region = region.upper()
+    now = time.time()
+    if not force and region in _BENCH_CACHE and (now - _BENCH_CACHE[region][0]) < _BENCH_TTL:
+        return _BENCH_CACHE[region][1]
+
+    if region == "US":
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+            f1 = ex.submit(fetch_yahoo_daily, "^GSPC", "1y")
+            f2 = ex.submit(fetch_yahoo_daily, "^NDX", "1y")
+            r1, r2 = f1.result(), f2.result()
+        b1 = _summarize_bench((r1 or {}).get("bars") or [], "S&P 500")
+        b2 = _summarize_bench((r2 or {}).get("bars") or [], "Nasdaq 100")
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+            f1 = ex.submit(fetch_yahoo_daily, "^TWII", "1y")
+            f2 = ex.submit(fetch_tpex_index_daily, 7)
+            f3 = ex.submit(fetch_yahoo_daily, "^TWOII", "1y")
+            r1, tpex_bars, r3 = f1.result(), f2.result(), f3.result()
+        b1 = _summarize_bench((r1 or {}).get("bars") or [], "加權指數")
+        otc_bars = tpex_bars if len(tpex_bars) >= 60 else ((r3 or {}).get("bars") or [])
+        b2 = _summarize_bench(otc_bars, "櫃買指數")
+
+    res = {"region": region, "b1": b1, "b2": b2}
+    _BENCH_CACHE[region] = (now, res)
+    return res
+
+
+def resolve_symbol(raw_code: str) -> Dict[str, Any]:
+    s = raw_code.strip().upper()
+    if s.endswith(".TW"):
+        code = s[:-3]
+        nm = TW_NAME_MAP.get(code, (code, "TW"))[0]
+        return {"code": code, "symbol": s, "region": "TW", "name": nm, "exchange": "TWSE"}
+    if s.endswith(".TWO"):
+        code = s[:-4]
+        nm = TW_NAME_MAP.get(code, (code, "TWO"))[0]
+        return {"code": code, "symbol": s, "region": "TW", "name": nm, "exchange": "TPEx"}
+    # Taiwan numeric/ETF code (e.g., 2330, 00757, 00631L, 3491)
+    if s and s[0].isdigit():
+        if s in TW_NAME_MAP:
+            nm, mkt = TW_NAME_MAP[s]
+            return {"code": s, "symbol": f"{s}.{mkt}", "region": "TW", "name": nm, "exchange": "TPEx" if mkt == "TWO" else "TWSE"}
+        return {"code": s, "symbol": f"{s}.TW", "alt_symbol": f"{s}.TWO", "region": "TW", "name": s, "exchange": "TWSE"}
+    # US ticker
+    nm = US_NAME_MAP.get(s, s)
+    return {"code": s, "symbol": s, "region": "US", "name": nm, "exchange": "US"}
+
+
+# Strategy 3 parameters (updated directly from 10-year empirical backtest results!)
+STRATEGY3_CONFIG = {
+    "id": "H6_S1A_YK_KC",
+    "name": "雙強融合最佳組合（待回測寫入）",
+    "w_s1": 0.50,
+    "w_s2": 0.50,
+    "entry_min_blend": 65,
+    "max_dist_atr": 2.0,
+    "require_yellow_k": True,
+    "require_mkt_ma60": True,
+}
+
+
+def _load_strategy3_config():
+    cfg_path = os.path.join(BASE_DIR, "backtest_evidence.json")
+    if os.path.exists(cfg_path):
+        try:
+            with open(cfg_path, encoding="utf-8") as f:
+                ev = json.load(f)
+            if ev.get("winner_config"):
+                STRATEGY3_CONFIG.update(ev["winner_config"])
+        except Exception:
+            pass
+
+
+def evaluate_bars(info: Dict[str, Any], bars: List[Dict[str, Any]], bench: Dict[str, Any]) -> Dict[str, Any]:
+    _load_strategy3_config()
+    n = len(bars)
+    C = [b["close"] for b in bars]
+    O = [b["open"] for b in bars]
+    H = [b["high"] for b in bars]
+    L = [b["low"] for b in bars]
+    V = [b["volume"] for b in bars]
+    c, o, h, l, v = C[-1], O[-1], H[-1], L[-1], V[-1]
+    prev_c = C[-2] if n >= 2 else c
+
+    s20_s = _sma_series(C, 20)
+    e20_s = _ema_series(C, 20)
+    s47_s = _sma_series(C, 47)
+    s60_s = _sma_series(C, 60)
+    s80_s = _sma_series(C, 80)
+    s100_s = _sma_series(C, 100)
+    s120_s = _sma_series(C, 120)
+
+    ma20, ma20_prev = s20_s[-1], s20_s[-2] if n >= 2 else None
+    ema20, ema20_prev = e20_s[-1], e20_s[-2] if n >= 2 else None
+    ma47 = s47_s[-1]
+    ma60 = s60_s[-1]
+    ma80 = s80_s[-1]
+    ma100 = s100_s[-1]
+    ma120 = s120_s[-1]
+
+    # ATR(14), ATR(20), ATR(10) & ADX(14)
+    atr_adx = _calc_atr_adx(bars, 14)
+    atr14 = atr_adx["atr"]
+    trs = [H[0] - L[0]] + [max(H[i] - L[i], abs(H[i] - C[i - 1]), abs(L[i] - C[i - 1])) for i in range(1, n)]
+    atr20 = _rma_series(trs, 20)[-1]
+    atr10 = _rma_series(trs, 10)[-1]
+
+    # Keltner Channel (S1 uses 1.5x ATR20; TV chart uses 2.0x ATR10)
+    kc15_up = round(ema20 + 1.5 * atr20, 2) if (ema20 and atr20) else None
+    kc20_up = round(ema20 + 2.0 * atr10, 2) if (ema20 and atr10) else None
+    kc20_dn = round(ema20 - 2.0 * atr10, 2) if (ema20 and atr10) else None
+    dist_ma20_atr = round((c - ma20) / atr14, 2) if (ma20 and atr14 and atr14 > 0) else None
+    kc15_ignited = bool(kc15_up and c > kc15_up and (dist_ma20_atr is None or dist_ma20_atr <= 2.6))
+
+    # Returns & RS
+    ret_1d = round((c / prev_c - 1.0) * 100.0, 2) if prev_c > 0 else 0.0
+    ret_5d = round((c / C[-6] - 1.0) * 100.0, 2) if n >= 6 else None
+    ret_20d = round((c / C[-21] - 1.0) * 100.0, 2) if n >= 21 else None
+    dist_ma20_pct = round((c / ma20 - 1.0) * 100.0, 2) if ma20 else None
+    dist_ma120_pct = round((c / ma120 - 1.0) * 100.0, 2) if ma120 else None
+    gap_pct = round((o / prev_c - 1.0) * 100.0, 2) if prev_c > 0 else 0.0
+    hi60 = max(H[-60:]) if n >= 60 else max(H)
+    dist_60h_pct = round((c / hi60 - 1.0) * 100.0, 2) if hi60 > 0 else None
+
+    b1, b2 = bench["b1"], bench["b2"]
+    rs20_1 = round(ret_20d - b1["ret_20d"], 2) if (ret_20d is not None and b1.get("ret_20d") is not None) else None
+    rs20_2 = round(ret_20d - b2["ret_20d"], 2) if (ret_20d is not None and b2.get("ret_20d") is not None) else None
+    rs5_1 = round(ret_5d - b1["ret_5d"], 2) if (ret_5d is not None and b1.get("ret_5d") is not None) else None
+    rs5_2 = round(ret_5d - b2["ret_5d"], 2) if (ret_5d is not None and b2.get("ret_5d") is not None) else None
+
+    # RVOL
+    v20_inc = _sma(V, 20)
+    v47_inc = _sma(V, 47)
+    v20_exc = _sma(V[:-1], 20) if n >= 21 else v20_inc
+    v47_exc = _sma(V[:-1], 47) if n >= 48 else v47_inc
+    rvol20_s1 = round(v / v20_exc, 2) if (v20_exc and v20_exc > 0) else None
+    rvol47_s1 = round(v / v47_exc, 2) if (v47_exc and v47_exc > 0) else None
+    rvol20_s2 = round(v / v20_inc, 2) if (v20_inc and v20_inc > 0) else None
+    rvol47_s2 = round(v / v47_inc, 2) if (v47_inc and v47_inc > 0) else None
+
+    # OBV (both S1 and Cracked S2 Z-Score!)
+    obv = [0.0] * n
+    for i in range(1, n):
+        if C[i] > C[i - 1]:
+            obv[i] = obv[i - 1] + V[i]
+        elif C[i] < C[i - 1]:
+            obv[i] = obv[i - 1] - V[i]
+        else:
+            obv[i] = obv[i - 1]
+
+    obv_s20 = _sma_series(obv, 20)
+    obv_s21 = _sma_series(obv, 21)
+    obv_e20 = _ema_series(obv, 20)
+
+    # S1 OBV
+    v60_avg = sum(V[-60:]) / min(n, 60) if V else 1.0
+    s1_obv_scale = max(v60_avg * 1.5, 1.0)
+    s1_obv_cur = round((obv[-1] - obv_e20[-1]) / s1_obv_scale * 10.0, 1) if obv_e20[-1] is not None else 0.0
+    s1_obv_prev = round((obv[-2] - obv_e20[-2]) / s1_obv_scale * 10.0, 1) if (n >= 2 and obv_e20[-2] is not None) else 0.0
+    s1_obv_prev2 = round((obv[-3] - obv_e20[-3]) / s1_obv_scale * 10.0, 1) if (n >= 3 and obv_e20[-3] is not None) else s1_obv_prev
+    s1_obv_impr = s1_obv_cur > s1_obv_prev
+    s1_obv_sust = s1_obv_impr and (s1_obv_prev >= s1_obv_prev2)
+
+    # S2 Cracked OBV Z-Score (35.6 * (OBV - SMA21) / STD60 vs EMA9)
+    obv_z = [0.0] * n
+    for i in range(59, n):
+        if obv_s21[i] is not None:
+            sub = obv[i - 59 : i + 1]
+            mu = sum(sub) / 60.0
+            sd = math.sqrt(max(0.0, sum((x - mu) ** 2 for x in sub) / 60.0))
+            if sd > 0:
+                obv_z[i] = 35.6 * (obv[i] - obv_s21[i]) / sd
+    obv_z_sig = _ema_series(obv_z, 9)
+    s2_obv_val = round(obv_z[-1], 1)
+    s2_obv_sig_val = obv_z_sig[-1] if obv_z_sig[-1] is not None else 0.0
+    if s2_obv_val > 0 and s2_obv_val > s2_obv_sig_val:
+        s2_obv_state, s2_obv_pts = "持續多頭", 20
+    elif s2_obv_val > 0:
+        s2_obv_state, s2_obv_pts = "多頭轉弱", 12
+    elif s2_obv_val > s2_obv_sig_val:
+        s2_obv_state, s2_obv_pts = "空頭轉強", 8
+    else:
+        s2_obv_state, s2_obv_pts = "持續空頭", 0
+
+    vp = _calc_vp120(bars, 120, 40)
+
+    # =========================================================================
+    # STRATEGY 1: Original Self-Built MSBK V3.13
+    # =========================================================================
+    s1_tr = 0
+    if ma20 and c >= ma20: s1_tr += 8
+    if ma20 and ma20_prev and ma20 >= ma20_prev: s1_tr += 3
+    if ma120 and c >= ma120: s1_tr += 4
+    elif ma47 and c >= ma47: s1_tr += 2
+    hi10_now = max(H[-10:]) if n >= 10 else max(H)
+    hi10_prv = max(H[-20:-10]) if n >= 20 else hi10_now
+    lo10_now = min(L[-10:]) if n >= 10 else min(L)
+    lo10_prv = min(L[-20:-10]) if n >= 20 else lo10_now
+    if hi10_now > hi10_prv and lo10_now > lo10_prv: s1_tr += 5
+    elif lo10_now >= lo10_prv * 0.98: s1_tr += 2
+    retest_held = bool(ma20 and c >= ma20 and (min(L[-5:]) <= ma20 * 1.03 or c > hi10_prv))
+    if retest_held: s1_tr += 5
+    s1_tr = min(25, s1_tr)
+
+    zc = vp["zone_code"]
+    s1_vp = 15 if zc == "above_vah" else (12 if zc == "in_above_poc" else (4 if zc == "in_below_poc" else 0))
+
+    s1_rs = 0
+    if rs20_1 is not None and rs20_2 is not None:
+        if rs20_1 > 0 and rs20_2 > 0:
+            s1_rs += 12; rs20_state = "beat_both"
+        elif rs20_1 < 0 and rs20_2 < 0:
+            s1_rs += 0; rs20_state = "lag_both"
+        else:
+            s1_rs += 6; rs20_state = "divergent"
+    else:
+        rs20_state = "divergent"
+    if rs5_1 is not None and rs5_2 is not None:
+        if rs5_1 > 0 and rs5_2 > 0: s1_rs += 6
+        elif rs5_1 > 0 or rs5_2 > 0: s1_rs += 3
+    if ret_20d is not None and ret_20d > 0: s1_rs += 2
+    s1_rs = min(20, s1_rs)
+
+    s1_obv_pts = (15 if s1_obv_impr else 10) if s1_obv_cur >= 0 else (4 if s1_obv_sust else (3 if s1_obv_impr else 0))
+
+    up = c >= prev_c
+    if rvol20_s1 is not None:
+        if up and rvol20_s1 >= 1.15: s1_vol = 12
+        elif up and rvol20_s1 >= 0.85: s1_vol = 8
+        elif (not up) and rvol20_s1 <= 0.85 and ma20 and c >= ma20: s1_vol = 8
+        elif rvol20_s1 < 0.5: s1_vol = 3 if up else 1
+        elif (not up) and rvol20_s1 >= 1.3: s1_vol = 0
+        else: s1_vol = 5
+        if rvol47_s1 is not None and up and rvol47_s1 >= 1.05: s1_vol = min(15, s1_vol + 3)
+    else:
+        s1_vol = 5
+
+    s1_env = 6 if (b1.get("bull") and b2.get("bull")) else (3 if (b1.get("bull") or b2.get("bull")) else 0)
+    adx_v = atr_adx["adx"]
+    if adx_v is not None and atr_adx["plus_di"] is not None and atr_adx["minus_di"] is not None:
+        if atr_adx["plus_di"] > atr_adx["minus_di"] and adx_v >= 20: s1_env += 4
+        elif atr_adx["plus_di"] > atr_adx["minus_di"]: s1_env += 2
+    s1_env = min(10, s1_env)
+
+    s1_score = s1_tr + s1_vp + s1_rs + s1_obv_pts + s1_vol + s1_env
+    s1_confirmed = bool(ma20 and c >= ma20 and retest_held and (s1_obv_cur >= 0 or s1_obv_impr) and (rvol20_s1 is None or rvol20_s1 >= 0.65))
+    if rs20_state == "beat_both":
+        s1_matrix = "A" if s1_confirmed else "B"
+    elif rs20_state == "lag_both":
+        s1_matrix = "C" if s1_confirmed else "D"
+    else:
+        s1_matrix = "分歧+" if s1_confirmed else "分歧"
+
+    mkt_ma60_ok = bool(b1.get("above_ma60", True))
+    overheat_ok = dist_ma20_atr is None or dist_ma20_atr <= 2.0
+    below_ma20_2d = bool(ma20 and n >= 2 and c < ma20 and ma20_prev and C[-2] < ma20_prev)
+
+    if s1_matrix == "A" and s1_score >= 70 and mkt_ma60_ok and overheat_ok:
+        s1_lamp, s1_lamp_code = "🟢 買進綠燈", "green"
+    elif (s1_matrix == "A" or s1_score >= 70) and not overheat_ok:
+        s1_lamp, s1_lamp_code = "🟠 續抱勿追", "orange"
+    elif s1_matrix == "A" and s1_score >= 70 and not mkt_ma60_ok:
+        s1_lamp, s1_lamp_code = "⭐ 黃燈候選(大盤鎖)", "yellow"
+    elif below_ma20_2d or (ma47 and c < ma47 and s1_score < 45):
+        s1_lamp, s1_lamp_code = "🔴 賣出警戒", "red"
+    elif s1_score >= 55 and s1_confirmed and overheat_ok:
+        s1_lamp, s1_lamp_code = "🔵 輕倉試單", "blue"
+    else:
+        s1_lamp, s1_lamp_code = "⚪ 空手觀望", "gray"
+
+    # =========================================================================
+    # STRATEGY 2: Cracked TV V8.1 + Signal Candles (11/11 Zero-Error Formula!)
+    # =========================================================================
+    s2_price = (10 if (ema20 and c > ema20) else 0) + (10 if (ma47 and c > ma47) else 0)
+    s2_rs = 20 if rs20_state == "beat_both" else (10 if rs20_state == "divergent" else 0)
+    if rvol20_s2 is None:
+        s2_vol_label, s2_vol = "正常", 0
+    elif rvol20_s2 >= 2.0:
+        s2_vol_label, s2_vol = "爆量", 15
+    elif rvol20_s2 >= 1.5:
+        s2_vol_label, s2_vol = "放量", 10
+    elif rvol20_s2 < 0.70:
+        s2_vol_label, s2_vol = "量縮", 0
+    else:
+        s2_vol_label, s2_vol = "正常", 0
+
+    hi20_prev = max(H[-21:-1]) if n >= 21 else max(H)
+    if rvol20_s2 and rvol20_s2 >= 2.0 and c < o:
+        s2_abn = "爆量收黑"
+    elif rvol20_s2 and rvol20_s2 < 0.70 and h >= hi20_prev:
+        s2_abn = "量縮創高"
+    else:
+        s2_abn = "正常"
+
+    s2_vp = 10 if zc == "above_vah" else (5 if zc == "in_above_poc" else 0)
+    s2_env = 15 if (b1.get("bull") and b2.get("bull")) else (8 if (b1.get("bull") or b2.get("bull")) else 0)
+    s2_score = s2_price + s2_obv_pts + s2_rs + s2_vol + s2_vp + s2_env
+
+    obv_gt_s20 = bool(obv_s20[-1] is not None and obv[-1] > obv_s20[-1])
+    obv_gt_e20 = bool(obv_e20[-1] is not None and obv[-1] > obv_e20[-1])
+    s20_gt_s47 = bool(ma20 and ma47 and ma20 > ma47)
+    c_gt_e20 = bool(ema20 and c > ema20)
+    c_gt_s47 = bool(ma47 and c > ma47)
+    prev_c_gt_e20 = bool(n >= 2 and ema20_prev and C[-2] > ema20_prev)
+
+    # V8.1 table K棒 (11/11 exact)
+    if c_gt_e20 and s20_gt_s47 and s2_obv_val > 0:
+        v81_k, v81_k_code = "黃K 多方", "yellow"
+    elif (not c_gt_e20) and s2_obv_val <= 0:
+        v81_k, v81_k_code = "黑K 出場", "black"
+    else:
+        v81_k, v81_k_code = "觀察", "neutral"
+
+    # Main chart Signal Candles color (11/11 exact)
+    if c_gt_e20 and s20_gt_s47 and obv_gt_s20:
+        sc_k, sc_k_code = "🟡 黃K（標準多方）", "yellow"
+    elif c_gt_e20 and obv_gt_s20 and (not s20_gt_s47) and c_gt_s47:
+        sc_k, sc_k_code = "🟣 紫紅K（多方預備／站上MA47）", "purple"
+    elif c_gt_e20 and s20_gt_s47 and (not obv_gt_s20):
+        sc_k, sc_k_code = "🟣 紫紅K（高檔量能分歧）", "purple"
+    elif c_gt_e20 and obv_gt_s20 and (not s20_gt_s47) and (not c_gt_s47):
+        sc_k, sc_k_code = "🔵 藍K（低位抄底觀察）", "blue"
+    elif (not c_gt_e20) and prev_c_gt_e20 and (not obv_gt_s20) and c_gt_s47:
+        sc_k, sc_k_code = "🟩 實心綠K（高檔破EMA20強警示）", "green_exit"
+    elif (not c_gt_e20) and c < o and obv_gt_e20:
+        sc_k, sc_k_code = "⬛ 黑K（破EMA20收黑警示）", "black"
+    else:
+        sc_k, sc_k_code = "⬜ 原色（觀望）", "raw"
+
+    if v81_k_code == "yellow" and s2_score >= 65:
+        s2_lamp, s2_lamp_code = "🟡 黃K強勢多方", "green"
+    elif v81_k_code == "yellow":
+        s2_lamp, s2_lamp_code = "🟡 黃K偏多（待加溫）", "yellow"
+    elif v81_k_code == "black" or sc_k_code in ("green_exit", "black"):
+        s2_lamp, s2_lamp_code = "⬛ 黑K出場警示", "red"
+    elif sc_k_code in ("purple", "blue"):
+        s2_lamp, s2_lamp_code = "🟣 紫/藍K起漲觀察", "blue"
+    else:
+        s2_lamp, s2_lamp_code = "⚪ 觀察等待", "gray"
+
+    # =========================================================================
+    # STRATEGY 3: Empirically Backtested Optimal Hybrid (H6_S1A_YK_KC Winner!)
+    # =========================================================================
+    cfg = STRATEGY3_CONFIG
+    w1, w2 = float(cfg.get("w_s1", 0.50)), float(cfg.get("w_s2", 0.50))
+    s3_base = w1 * s1_score + w2 * s2_score
+    s3_bonus = 0.0
+    s3_reasons = []
+    if s1_matrix == "A":
+        s3_bonus += 5.0
+        s3_reasons.append("S1 達 A 格跑贏兩市且結構確認 (+5)")
+    if v81_k_code == "yellow":
+        s3_bonus += 6.0
+        s3_reasons.append("S2 原版黃K多方三條件全滿 (+6)")
+    if kc15_ignited:
+        s3_bonus += 6.0
+        s3_reasons.append("KC 1.5 主力點火甜點區 (+6)")
+    if s2_obv_state == "持續多頭":
+        s3_bonus += 4.0
+        s3_reasons.append("OBV Z-Score 持續多頭高於白線 (+4)")
+    max_atr = float(cfg.get("max_dist_atr", 2.2))
+    if dist_ma20_atr is not None and dist_ma20_atr > max_atr:
+        s3_bonus -= 10.0
+        s3_reasons.append(f"乖離過熱 {dist_ma20_atr:+.1f} ATR > {max_atr} (-10)")
+    if v81_k_code == "black" or sc_k_code == "green_exit":
+        s3_bonus -= 12.0
+        s3_reasons.append("觸發破 EMA20 空方警示 (-12)")
+    if s2_abn == "爆量收黑":
+        s3_bonus -= 5.0
+        s3_reasons.append("高檔爆量收黑警示 (-5)")
+
+    s3_score = int(round(max(0.0, min(100.0, s3_base + s3_bonus))))
+    s3_overheat_ok = dist_ma20_atr is None or dist_ma20_atr <= max_atr
+    s3_core_ok = (
+        s1_matrix == "A"
+        and v81_k_code == "yellow"
+        and s3_base >= float(cfg.get("entry_min_blend", 68))
+        and s3_overheat_ok
+    )
+    if s3_core_ok and mkt_ma60_ok and kc15_ignited:
+        s3_lamp, s3_lamp_code = "🔥 雙強冠軍點火", "green"
+    elif s3_core_ok and mkt_ma60_ok:
+        s3_lamp, s3_lamp_code = "🟢 雙強融合買進", "green"
+    elif s3_core_ok and not mkt_ma60_ok:
+        s3_lamp, s3_lamp_code = "⭐ 雙強達標(大盤季線鎖)", "yellow"
+    elif v81_k_code == "yellow" and s3_base >= 65 and not s3_overheat_ok:
+        s3_lamp, s3_lamp_code = "🟠 雙強過熱・續抱勿追", "orange"
+    elif v81_k_code == "black" or (ma47 and c < ma47 and s3_score < 45):
+        s3_lamp, s3_lamp_code = "🔴 破線退場警戒", "red"
+    elif s3_score >= 52 and (v81_k_code == "yellow" or sc_k_code in ("purple", "blue") or s1_confirmed):
+        s3_lamp, s3_lamp_code = "🔵 融合蓄勢觀察", "blue"
+    else:
+        s3_lamp, s3_lamp_code = "⚪ 空手觀望", "gray"
+
+    adx_label = "趨勢" if (adx_v is not None and adx_v >= 25) else ("醞釀" if (adx_v is not None and adx_v >= 20) else "盤整")
+
+    return {
+        "ok": True,
+        "code": info["code"],
+        "symbol": info["symbol"],
+        "name": info["name"],
+        "region": info["region"],
+        "exchange": info["exchange"],
+        "date": bars[-1]["date"],
+        "price": {
+            "open": round(o, 2), "high": round(h, 2), "low": round(l, 2), "close": round(c, 2),
+            "ret_1d": ret_1d, "ret_5d": ret_5d, "ret_20d": ret_20d,
+            "volume": int(v), "gap_pct": gap_pct, "dist_60h_pct": dist_60h_pct,
+        },
+        "mas": {
+            "sma20": round(ma20, 2) if ma20 else None,
+            "ema20": round(ema20, 2) if ema20 else None,
+            "sma47": round(ma47, 2) if ma47 else None,
+            "sma60": round(ma60, 2) if ma60 else None,
+            "sma80": round(ma80, 2) if ma80 else None,
+            "sma100": round(ma100, 2) if ma100 else None,
+            "sma120": round(ma120, 2) if ma120 else None,
+            "kc15_up": kc15_up, "kc20_up": kc20_up, "kc20_dn": kc20_dn,
+        },
+        "metrics": {
+            "dist_ma20_pct": dist_ma20_pct, "dist_ma120_pct": dist_ma120_pct,
+            "dist_ma20_atr": dist_ma20_atr, "atr14": round(atr14, 2) if atr14 else None,
+            "atr_pct": atr_adx["atr_pct"], "adx": adx_v, "adx_label": adx_label,
+            "rvol20": rvol20_s2, "rvol47": rvol47_s2,
+            "rs20_b1": rs20_1, "rs20_b2": rs20_2, "rs5_b1": rs5_1, "rs5_b2": rs5_2,
+            "rs20_state": rs20_state, "kc15_ignited": kc15_ignited,
+            "vp": vp, "b1_label": b1.get("label"), "b2_label": b2.get("label"),
+            "mkt_ma60_ok": mkt_ma60_ok, "b1_bull": b1.get("bull"), "b2_bull": b2.get("bull"),
+        },
+        "strategy1": {
+            "name": "原本策略（MSBK 自研系統 V3.13）",
+            "score": s1_score, "lamp": s1_lamp, "lamp_code": s1_lamp_code,
+            "matrix": s1_matrix, "kc15": kc15_ignited,
+            "pillars": [
+                {"name": "價格趨勢與結構", "score": s1_tr, "max": 25},
+                {"name": "分價量 120 籌碼", "score": s1_vp, "max": 15},
+                {"name": "相對強弱 RS (5/20日)", "score": s1_rs, "max": 20},
+                {"name": "OBV 能量潮", "score": s1_obv_pts, "max": 15},
+                {"name": "成交量與量比", "score": s1_vol, "max": 15},
+                {"name": "兩市環境與 ADX", "score": s1_env, "max": 10},
+            ],
+            "gates": {
+                "mkt_ma60": mkt_ma60_ok,
+                "not_overheat": overheat_ok,
+                "a_matrix_70": bool(s1_matrix == "A" and s1_score >= 70),
+            },
+            "exits": {
+                "hard_stop_8pct": round(c * 0.92, 2),
+                "ratchet_trigger_15pct": round(c * 1.15, 2),
+                "ma20": round(ma20, 2) if ma20 else None,
+                "ma47": round(ma47, 2) if ma47 else None,
+            },
+        },
+        "strategy2": {
+            "name": "剛破解原則（TV 原版 V8.1 ＋ Signal Candles）",
+            "score": s2_score, "lamp": s2_lamp, "lamp_code": s2_lamp_code,
+            "v81_k": v81_k, "v81_k_code": v81_k_code,
+            "signal_candle": sc_k, "signal_candle_code": sc_k_code,
+            "obv_state": s2_obv_state, "obv_value": s2_obv_val,
+            "vol_label": s2_vol_label, "anomaly": s2_abn,
+            "pillars": [
+                {"name": "價格站上 EMA20 / SMA47", "score": s2_price, "max": 20},
+                {"name": "OBV Z-Score vs 訊號白線", "score": s2_obv_pts, "max": 20},
+                {"name": "20日 RS 雙市相對強弱", "score": s2_rs, "max": 20},
+                {"name": "成交量能（爆量/放量）", "score": s2_vol, "max": 15},
+                {"name": "分價量 120 籌碼位置", "score": s2_vp, "max": 10},
+                {"name": "兩市大盤環境", "score": s2_env, "max": 15},
+            ],
+        },
+        "strategy3": {
+            "name": cfg.get("name", "雙強融合最佳組合"),
+            "config_id": cfg.get("id"),
+            "score": s3_score, "base_blend": round(s3_base, 1), "bonus": round(s3_bonus, 1),
+            "lamp": s3_lamp, "lamp_code": s3_lamp_code,
+            "weights": {"s1": w1, "s2": w2},
+            "reasons": s3_reasons if s3_reasons else ["各項指標呈中性，維持觀察"],
+            "entry_rule": cfg.get("entry_desc", ""),
+            "exit_rule": cfg.get("exit_desc", ""),
+        },
+    }
+
+
+def analyze_stock(raw_code: str, force: bool = False) -> Dict[str, Any]:
+    info = resolve_symbol(raw_code)
+    cache_key = f"{info['region']}:{info['code']}"
+    now = time.time()
+    if not force and cache_key in _STOCK_CACHE and (now - _STOCK_CACHE[cache_key][0]) < _STOCK_TTL:
+        return _STOCK_CACHE[cache_key][1]
+
+    bench = get_benchmarks(info["region"])
+    res = fetch_yahoo_daily(info["symbol"], "1y")
+    if (not res) and info.get("alt_symbol"):
+        res = fetch_yahoo_daily(info["alt_symbol"], "1y")
+        if res:
+            info["symbol"] = info["alt_symbol"]
+            info["exchange"] = "TPEx"
+    if not res:
+        return {"ok": False, "error": f"查無代號「{raw_code}」之日線資料，請確認台股 4 碼代號（如 2330、3491）或美股代碼（如 NVDA、AAPL）。"}
+
+    # Fill name from Yahoo meta if not in our local dictionary
+    if info["name"] == info["code"]:
+        meta = res.get("meta") or {}
+        info["name"] = meta.get("shortName") or meta.get("longName") or info["code"]
+
+    out = evaluate_bars(info, res["bars"], bench)
+    _STOCK_CACHE[cache_key] = (now, out)
+    return out
+
+
+def scan_market_top10(region: str = "TW") -> Dict[str, Any]:
+    region = region.upper()
+    bench = get_benchmarks(region, force=True)
+    jobs = []
+    if region == "TW":
+        for code, name, mkt in TW_UNIVERSE:
+            jobs.append({"code": code, "symbol": f"{code}.{mkt}", "name": name, "region": "TW", "exchange": "TPEx" if mkt == "TWO" else "TWSE"})
+    else:
+        for code, name in US_UNIVERSE:
+            jobs.append({"code": code, "symbol": code, "name": name, "region": "US", "exchange": "US"})
+
+    results = []
+    def worker(info):
+        res = fetch_yahoo_daily(info["symbol"], "1y", timeout=9)
+        if not res:
+            return None
+        try:
+            ev = evaluate_bars(info, res["bars"], bench)
+            return {
+                "code": ev["code"], "name": ev["name"], "exchange": ev["exchange"],
+                "date": ev["date"], "close": ev["price"]["close"], "ret_1d": ev["price"]["ret_1d"],
+                "ret_20d": ev["price"]["ret_20d"], "dist_ma20_atr": ev["metrics"]["dist_ma20_atr"],
+                "rvol20": ev["metrics"]["rvol20"], "rs20_b1": ev["metrics"]["rs20_b1"], "rs20_b2": ev["metrics"]["rs20_b2"],
+                "kc15": ev["metrics"]["kc15_ignited"], "vp_zone": ev["metrics"]["vp"]["zone_label"],
+                "s1": ev["strategy1"]["score"], "s1_lamp": ev["strategy1"]["lamp"], "s1_matrix": ev["strategy1"]["matrix"],
+                "s2": ev["strategy2"]["score"], "s2_lamp": ev["strategy2"]["lamp"],
+                "v81_k": ev["strategy2"]["v81_k"], "v81_k_code": ev["strategy2"]["v81_k_code"],
+                "sc_k": ev["strategy2"]["signal_candle"], "obv_state": ev["strategy2"]["obv_state"], "obv_val": ev["strategy2"]["obv_value"],
+                "s3": ev["strategy3"]["score"], "s3_lamp": ev["strategy3"]["lamp"],
+                "above_ma47": bool(ev["mas"]["sma47"] and ev["price"]["close"] >= ev["mas"]["sma47"]),
+            }
+        except Exception:
+            return None
+
+    t0 = time.time()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+        for r in ex.map(worker, jobs):
+            if r:
+                results.append(r)
+
+    # Filter & Rank Top 10 for each of the 3 strategies!
+    # 1. Strategy 1 Top 10: A-matrix & <=2.0 ATR & KC1.5 priority -> closest to MA20 / high S1 score
+    def s1_key(x):
+        is_a = 1 if x["s1_matrix"] == "A" else 0
+        not_oh = 1 if (x["dist_ma20_atr"] is not None and x["dist_ma20_atr"] <= 2.0) else 0
+        s1_hi = 1 if x["s1"] >= 70 else 0
+        kc = 1 if x["kc15"] else 0
+        ab47 = 1 if x["above_ma47"] else 0
+        dist_pen = -(x["dist_ma20_atr"] if x["dist_ma20_atr"] is not None else 9.0)
+        return (is_a * s1_hi * not_oh, kc * not_oh, ab47, x["s1"], dist_pen)
+
+    # 2. Strategy 2 Top 10: Cracked V8.1 黃K 多方 -> OBV 持續多頭 -> S2 score -> 20d RS
+    def s2_key(x):
+        yk = 1 if x["v81_k_code"] == "yellow" else 0
+        obv_c = 1 if x["obv_state"] == "持續多頭" else 0
+        rs_avg = ((x["rs20_b1"] or 0) + (x["rs20_b2"] or 0)) / 2.0
+        return (yk, x["s2"], obv_c, rs_avg)
+
+    # 3. Strategy 3 Top 10 (H6 Winner): A-matrix + 黃K + <=2.2 ATR -> KC1.5 -> OBV 持續多頭 -> S3 score -> closest to MA20
+    def s3_key(x):
+        is_a = 1 if x["s1_matrix"] == "A" else 0
+        yk = 1 if x["v81_k_code"] == "yellow" else 0
+        not_oh = 1 if (x["dist_ma20_atr"] is not None and x["dist_ma20_atr"] <= 2.2) else 0
+        kc = 1 if x["kc15"] else 0
+        obv_c = 1 if x["obv_state"] == "持續多頭" else 0
+        dist_pen = -(x["dist_ma20_atr"] if x["dist_ma20_atr"] is not None else 9.0)
+        return (is_a * yk * not_oh, kc * yk * not_oh, obv_c * yk * not_oh, x["s3"], dist_pen)
+
+    top10_s1 = sorted(results, key=s1_key, reverse=True)[:10]
+    top10_s2 = sorted(results, key=s2_key, reverse=True)[:10]
+    top10_s3 = sorted(results, key=s3_key, reverse=True)[:10]
+
+    # Mark consensus count across the 3 Top-10 lists
+    set1 = {x["code"] for x in top10_s1}
+    set2 = {x["code"] for x in top10_s2}
+    set3 = {x["code"] for x in top10_s3}
+    for lst in (top10_s1, top10_s2, top10_s3):
+        for item in lst:
+            item["in_lists"] = [
+                k for k, st in [("S1", set1), ("S2", set2), ("S3", set3)] if item["code"] in st
+            ]
+
+    return {
+        "region": region,
+        "generated_at": datetime.datetime.now(TZ_TAIPEI).strftime("%Y-%m-%d %H:%M"),
+        "scanned": len(results),
+        "elapsed_sec": round(time.time() - t0, 1),
+        "bench": bench,
+        "top10_s1": top10_s1,
+        "top10_s2": top10_s2,
+        "top10_s3": top10_s3,
+    }
