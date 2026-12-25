@@ -625,58 +625,42 @@ def evaluate_bars(info: Dict[str, Any], bars: List[Dict[str, Any]], bench: Dict[
         s2_lamp, s2_lamp_code = "⚪ 觀察等待", "gray"
 
     # =========================================================================
-    # STRATEGY 3: Empirically Backtested Optimal Hybrid (H6_S1A_YK_KC Winner!)
+    # STRATEGY 3: 26.5-Year Cross-Generation Champion (H1_Blend50 v2.0)
     # =========================================================================
     cfg = STRATEGY3_CONFIG
     w1, w2 = float(cfg.get("w_s1", 0.50)), float(cfg.get("w_s2", 0.50))
     s3_base = w1 * s1_score + w2 * s2_score
-    s3_bonus = 0.0
-    s3_reasons = []
-    if s1_matrix == "A":
-        s3_bonus += 5.0
-        s3_reasons.append("S1 達 A 格跑贏兩市且結構確認 (+5)")
-    if v81_k_code == "yellow":
-        s3_bonus += 6.0
-        s3_reasons.append("S2 原版黃K多方三條件全滿 (+6)")
-    if kc15_ignited:
-        s3_bonus += 6.0
-        s3_reasons.append("KC 1.5 主力點火甜點區 (+6)")
-    if s2_obv_state == "持續多頭":
-        s3_bonus += 4.0
-        s3_reasons.append("OBV Z-Score 持續多頭高於白線 (+4)")
-    max_atr = float(cfg.get("max_dist_atr", 2.2))
-    if dist_ma20_atr is not None and dist_ma20_atr > max_atr:
-        s3_bonus -= 10.0
-        s3_reasons.append(f"乖離過熱 {dist_ma20_atr:+.1f} ATR > {max_atr} (-10)")
-    if v81_k_code == "black" or sc_k_code == "green_exit":
-        s3_bonus -= 12.0
-        s3_reasons.append("觸發破 EMA20 空方警示 (-12)")
-    if s2_abn == "爆量收黑":
-        s3_bonus -= 5.0
-        s3_reasons.append("高檔爆量收黑警示 (-5)")
-
-    s3_score = int(round(max(0.0, min(100.0, s3_base + s3_bonus))))
+    s3_score = int(round(max(0.0, min(100.0, s3_base))))
+    max_atr = float(cfg.get("max_dist_atr", 2.0))
+    min_blend = float(cfg.get("entry_min_blend", 65))
     s3_overheat_ok = dist_ma20_atr is None or dist_ma20_atr <= max_atr
-    s3_core_ok = (
-        s1_matrix == "A"
-        and v81_k_code == "yellow"
-        and s3_base >= float(cfg.get("entry_min_blend", 68))
-        and s3_overheat_ok
-    )
+
+    s3_reasons = [
+        f"對稱融合評分：0.5×S1({s1_score}) + 0.5×S2({s2_score}) = {s3_base:.1f}（門檻 ≥ {int(min_blend)}）",
+        f"S2 原版黃K多方：{'✅ 成立（C>EMA20 & SMA20>SMA47 & OBV>SMA20）' if v81_k_code == 'yellow' else '❌ 未成立（目前：' + v81_k + '）'}",
+        f"不追高乖離鎖：{'✅ 健康（' + str(dist_ma20_atr) + ' ATR ≤ ' + str(max_atr) + '）' if s3_overheat_ok else '⚠️ 過熱（' + str(dist_ma20_atr) + ' ATR > ' + str(max_atr) + '）'}",
+        f"大盤季線鎖：{'✅ 順風（≥ MA60）' if mkt_ma60_ok else '🔒 逆風（< MA60，暫緩積極買進）'}",
+        f"挑股加分項：{'🔥 KC 1.5 已點火（第一優先順位）' if kc15_ignited else '未觸發 KC 1.5（依貼月線排序）'}｜OBV {s2_obv_state}",
+    ]
+    if s2_abn != "正常":
+        s3_reasons.append(f"⚠️ 量價異常提醒：{s2_abn}")
+
+    s3_core_ok = (v81_k_code == "yellow") and (s3_base >= min_blend) and s3_overheat_ok
     if s3_core_ok and mkt_ma60_ok and kc15_ignited:
-        s3_lamp, s3_lamp_code = "🔥 雙強冠軍點火", "green"
+        s3_lamp, s3_lamp_code = "🔥 26年冠軍點火買進", "green"
     elif s3_core_ok and mkt_ma60_ok:
-        s3_lamp, s3_lamp_code = "🟢 雙強融合買進", "green"
+        s3_lamp, s3_lamp_code = "🟢 最佳融合買進", "green"
     elif s3_core_ok and not mkt_ma60_ok:
         s3_lamp, s3_lamp_code = "⭐ 雙強達標(大盤季線鎖)", "yellow"
-    elif v81_k_code == "yellow" and s3_base >= 65 and not s3_overheat_ok:
-        s3_lamp, s3_lamp_code = "🟠 雙強過熱・續抱勿追", "orange"
-    elif v81_k_code == "black" or (ma47 and c < ma47 and s3_score < 45):
+    elif v81_k_code == "yellow" and s3_base >= min_blend and not s3_overheat_ok:
+        s3_lamp, s3_lamp_code = "🟠 強勢過熱・續抱勿追", "orange"
+    elif v81_k_code == "black" or (ma47 and c < ma47):
         s3_lamp, s3_lamp_code = "🔴 破線退場警戒", "red"
-    elif s3_score >= 52 and (v81_k_code == "yellow" or sc_k_code in ("purple", "blue") or s1_confirmed):
+    elif s3_base >= 55 and (v81_k_code == "yellow" or sc_k_code in ("purple", "blue")):
         s3_lamp, s3_lamp_code = "🔵 融合蓄勢觀察", "blue"
     else:
         s3_lamp, s3_lamp_code = "⚪ 空手觀望", "gray"
+    s3_bonus = 0.0
 
     adx_label = "趨勢" if (adx_v is not None and adx_v >= 25) else ("醞釀" if (adx_v is not None and adx_v >= 20) else "盤整")
 
@@ -828,10 +812,23 @@ def scan_market_top10(region: str = "TW") -> Dict[str, Any]:
             return None
 
     t0 = time.time()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
-        for r in ex.map(worker, jobs):
+    failed_jobs = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        fut_map = {ex.submit(worker, j): j for j in jobs}
+        for fut in concurrent.futures.as_completed(fut_map):
+            r = fut.result()
             if r:
                 results.append(r)
+            else:
+                failed_jobs.append(fut_map[fut])
+
+    # Automatic second retry pass for any transiently rate-limited tickers
+    if failed_jobs:
+        time.sleep(1.0)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+            for r in ex.map(worker, failed_jobs):
+                if r:
+                    results.append(r)
 
     # Filter & Rank Top 10 for each of the 3 strategies!
     # 1. Strategy 1 Top 10: A-matrix & <=2.0 ATR & KC1.5 priority -> closest to MA20 / high S1 score
@@ -851,15 +848,15 @@ def scan_market_top10(region: str = "TW") -> Dict[str, Any]:
         rs_avg = ((x["rs20_b1"] or 0) + (x["rs20_b2"] or 0)) / 2.0
         return (yk, x["s2"], obv_c, rs_avg)
 
-    # 3. Strategy 3 Top 10 (H6 Winner): A-matrix + 黃K + <=2.2 ATR -> KC1.5 -> OBV 持續多頭 -> S3 score -> closest to MA20
+    # 3. Strategy 3 Top 10 (26.5-Year Champion H1_Blend50):
+    #    黃K 多方 + 50/50 融合分 >= 65 + 距 MA20 <= 2.0 ATR -> KC 1.5 點火優先 -> 距 MA20 月線最近 -> 融合分高
     def s3_key(x):
-        is_a = 1 if x["s1_matrix"] == "A" else 0
         yk = 1 if x["v81_k_code"] == "yellow" else 0
-        not_oh = 1 if (x["dist_ma20_atr"] is not None and x["dist_ma20_atr"] <= 2.2) else 0
+        not_oh = 1 if (x["dist_ma20_atr"] is not None and x["dist_ma20_atr"] <= 2.0) else 0
+        b_ok = 1 if x["s3"] >= 65 else 0
         kc = 1 if x["kc15"] else 0
-        obv_c = 1 if x["obv_state"] == "持續多頭" else 0
         dist_pen = -(x["dist_ma20_atr"] if x["dist_ma20_atr"] is not None else 9.0)
-        return (is_a * yk * not_oh, kc * yk * not_oh, obv_c * yk * not_oh, x["s3"], dist_pen)
+        return (yk * b_ok * not_oh, kc * yk * not_oh, x["s3"], dist_pen)
 
     top10_s1 = sorted(results, key=s1_key, reverse=True)[:10]
     top10_s2 = sorted(results, key=s2_key, reverse=True)[:10]

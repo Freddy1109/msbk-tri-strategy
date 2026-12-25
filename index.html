@@ -38,6 +38,19 @@
     line-height: 1.55;
   }
   .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+  .top-status-bar {
+    background: linear-gradient(90deg, rgba(16,185,129,0.14), rgba(139,92,246,0.16), rgba(245,158,11,0.12));
+    border-bottom: 1px solid rgba(139,92,246,0.35);
+    font-size: 12px; color: #e2e8f0;
+  }
+  .top-status-inner {
+    max-width: 1320px; margin: 0 auto; padding: 7px 20px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px;
+  }
+  .ts-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: #10b981; box-shadow: 0 0 8px #10b981; margin-right: 6px;
+  }
   header {
     position: sticky; top: 0; z-index: 40;
     background: rgba(8, 13, 26, 0.88);
@@ -223,13 +236,19 @@
 </style>
 </head>
 <body>
+<div class="top-status-bar">
+  <div class="top-status-inner">
+    <div><span class="ts-dot"></span><strong>系統最後更新：</strong><span id="topUpdatedAt" class="mono">載入中...</span><span id="topDataDate" style="margin-left:12px;color:#94a3b8;"></span></div>
+    <div style="color:#cbd5e1;">⏰ 自動排程：<strong>週一至五 08:00 · 13:00 · 18:00 · 22:00</strong>（台北時間）</div>
+  </div>
+</div>
 <header>
   <div class="nav-inner">
     <div class="brand">
       <div class="brand-badge">TRI-LAB</div>
       <div>
         <h1>MSBK 三軌策略獨立實驗室</h1>
-        <small>獨立研究報告｜原本策略 × 剛破解 TV 原版 × 10 年實證最佳融合</small>
+        <small>獨立研究報告 v2.0｜原本策略 × 剛破解 TV 原版 × 26.5 年實證冠軍 H1_Blend50</small>
       </div>
     </div>
     <nav class="nav-tabs">
@@ -267,12 +286,12 @@
   <section class="evidence-card" id="evidenceSection">
     <div class="ev-header">
       <div>
-        <h2>📊 策略三（雙強融合最佳組合）是如何得到的？</h2>
-        <p id="evSubtitle">載入 10 年台美股實證回測資料中...</p>
+        <h2>📊 策略三（雙強融合最佳組合 v2.0）是如何得到的？</h2>
+        <p id="evSubtitle">載入 26.5 年（2000–2026）台美股跨三世代實證回測資料中...</p>
       </div>
       <div class="mkt-switch">
-        <button class="mkt-btn active" id="btBtnTW" onclick="switchBtMarket('TW')">🇹🇼 台股 10 年（40 檔）</button>
-        <button class="mkt-btn" id="btBtnUS" onclick="switchBtMarket('US')">🇺🇸 美股 10 年（40 檔）</button>
+        <button class="mkt-btn active" id="btBtnTW" onclick="switchBtMarket('TW')">🇹🇼 台股 26.5 年（60 檔）</button>
+        <button class="mkt-btn" id="btBtnUS" onclick="switchBtMarket('US')">🇺🇸 美股 27.2 年（60 檔）</button>
       </div>
     </div>
     <div class="steps-grid" id="evSteps"></div>
@@ -280,15 +299,17 @@
       <table>
         <thead>
           <tr>
-            <th>策略組別（10 年同池零前視偏差實測）</th>
-            <th>交易次數</th>
+            <th>策略組別（2000–2026 最長週期同池零前視偏差實測）</th>
+            <th>交易數</th>
             <th>勝率</th>
-            <th>獲利因子 PF</th>
+            <th>PF</th>
             <th>單筆淨期望</th>
-            <th>年化 CAGR</th>
-            <th>最大回撤 MDD</th>
-            <th>風報比 Calmar</th>
-            <th>100萬期末(萬)</th>
+            <th>全期年化</th>
+            <th>最大回撤</th>
+            <th>Calmar</th>
+            <th>00–08 熊市</th>
+            <th>09–17 震盪</th>
+            <th>18–26 多空</th>
           </tr>
         </thead>
         <tbody id="btTableBody"></tbody>
@@ -306,12 +327,15 @@ const STRAT_LABELS = {
   S1: '策略一｜原本策略（MSBK 自研系統 V3.13）',
   S2_A: '策略二 A｜剛破解 TV 原版（黃K進／破EMA20嚴格出）',
   S2_B: '策略二 B｜剛破解 TV 原版（黃K進／黑K波段出）',
-  H1_Blend_YK: '候選融合 H1｜雙分平均 ≥65 ＋ 黃K ＋ MA47 棘輪',
-  H2_DualGate_OBV: '候選融合 H2｜S1≥65 & S2≥60 ＋ OBV 持續多頭',
-  H3_KC_OBV_Blend: '候選融合 H3｜0.45S1+0.55S2 ＋ KC1.5 放寬至 2.3 ATR',
-  H4_ProfitLock: '候選融合 H4｜H1 進場 ＋ 獲利 ≥25% 破 EMA20 鎖利',
-  H5_Consensus_S2Rank: '候選融合 H5｜雙高分共識 ＋ 依 S2 分數優先排序',
-  H6_S1A_YK_KC: '🏆 策略三（冠軍 H6）｜S1 A格 × S2 黃K × 融合≥68 × KC1.5點火 × MA47 棘輪'
+  H1_Blend50: '🏆 策略三（26.5年冠軍 H1_Blend50）｜50/50 融合≥65 × 黃K × ≤2.0 ATR × KC1.5→貼月線 × MA47 棘輪',
+  H2_DualOBV: '候選 H2｜S1≥65 & S2≥60 ＋ OBV 持續多頭',
+  H3_KC_23ATR: '候選 H3｜0.45S1+0.55S2 ＋ 放寬至 2.3 ATR',
+  H4_ProfitLock: '候選 H4｜H1 進場 ＋ 獲利 ≥25% 破 EMA20 鎖利',
+  H5_S2Rank: '候選 H5｜雙高分共識 ＋ 依 S2 分數優先排序',
+  H6_S1A_YK_KC: '舊10年冠軍 H6｜S1 A格 × S2 黃K × 融合≥68 × 2.2 ATR',
+  H7_S1A_YK_Tight20: '候選 H7｜H6 收緊至 2.0 ATR ＋ OBV 持續多頭',
+  H8_S1A_YK_KC_Hard: '候選 H8｜強制要求 KC 1.5 點火進場（≤2.5 ATR）',
+  H9_S1A_YK_AsymExit: '候選 H9｜H6 進場 ＋ 獲利 ≥50% 連 2 破 MA20 鎖利'
 };
 
 function fmtSigned(v, suffix='') {
@@ -426,8 +450,8 @@ function renderStockResult(d) {
       <article class="s-card c3">
         <div class="s-head">
           <div>
-            <span class="s-tag">🏆 策略三｜10 年回測最佳組合</span>
-            <div class="s-title">H6 雙強融合冠軍模型</div>
+            <span class="s-tag">🏆 策略三｜26.5 年跨世代最佳組合</span>
+            <div class="s-title">H1_Blend50 雙強對稱冠軍</div>
           </div>
           <div class="score-ring">
             <div class="score-num mono">${s3.score}</div>
@@ -436,14 +460,14 @@ function renderStockResult(d) {
         </div>
         <div class="${lampClass(s3.lamp_code)}">
           <span>${s3.lamp}</span>
-          <span class="mono" style="font-size:12px;">底分 ${s3.base_blend} ${fmtSigned(s3.bonus)}</span>
+          <span class="mono" style="font-size:12px;">0.5×S1 + 0.5×S2 = ${s3.base_blend}</span>
         </div>
         <div class="kv-grid">
-          <div class="kv"><div class="k">雙軌權重結構</div><div class="v mono">50% 策略一 ＋ 50% 策略二</div></div>
-          <div class="kv"><div class="k">融合協同加減分</div><div class="v mono">${fmtSigned(s3.bonus)} 分</div></div>
+          <div class="kv"><div class="k">26.5 年實證公式</div><div class="v mono">50% S1 ＋ 50% S2 ≥ 65</div></div>
+          <div class="kv"><div class="k">嚴守不追高 / 出場</div><div class="v mono">≤ 2.0 ATR ／ MA47棘輪</div></div>
         </div>
         <div>
-          <div style="font-size:12px;color:#c4b5fd;font-weight:700;margin-bottom:6px;">本檔觸發之加減分明細</div>
+          <div style="font-size:12px;color:#c4b5fd;font-weight:700;margin-bottom:6px;">本檔逐項檢核明細</div>
           <ul class="reason-list">${s3.reasons.map(r => `<li>• ${r}</li>`).join('')}</ul>
         </div>
         <div class="rule-box">
@@ -499,7 +523,7 @@ function renderBacktestTable(mkt) {
   document.getElementById('btBtnUS').classList.toggle('active', mkt === 'US');
   const rows = BT_DATA.tables[mkt] || [];
   document.getElementById('btTableBody').innerHTML = rows.map(r => {
-    const cls = r.name === 'H6_S1A_YK_KC' ? 'winner-row' : (r.name === 'S1' ? 'base-row' : (r.name.startsWith('S2') ? 's2-row' : ''));
+    const cls = r.name === 'H1_Blend50' ? 'winner-row' : (r.name === 'S1' ? 'base-row' : (r.name.startsWith('S2') ? 's2-row' : ''));
     return `<tr class="${cls}">
       <td>${STRAT_LABELS[r.name] || r.name}</td>
       <td class="mono">${r.trades}</td>
@@ -509,7 +533,9 @@ function renderBacktestTable(mkt) {
       <td class="mono">${fmtSigned(r.cagr.toFixed(2), '%')}</td>
       <td class="mono">${r.mdd.toFixed(1)}%</td>
       <td class="mono">${r.calmar.toFixed(3)}</td>
-      <td class="mono">${r.final_m.toLocaleString()}</td>
+      <td class="mono">${fmtSigned((r.era1 ?? 0).toFixed(1), '%')}</td>
+      <td class="mono">${fmtSigned((r.era2 ?? 0).toFixed(1), '%')}</td>
+      <td class="mono">${fmtSigned((r.era3 ?? 0).toFixed(1), '%')}</td>
     </tr>`;
   }).join('');
 }
@@ -536,10 +562,22 @@ document.getElementById('searchForm').addEventListener('submit', e => {
   runLookup();
 });
 
+async function loadTopTimestamp() {
+  try {
+    const resp = await fetch('/api/top10');
+    const snap = await resp.json();
+    const ts = snap.updated_at || (snap.TW && snap.TW.generated_at) || '--';
+    const dt = (snap.TW && snap.TW.bench && snap.TW.bench.b1 && snap.TW.bench.b1.date) || '';
+    document.getElementById('topUpdatedAt').textContent = ts + ' (台北時間)';
+    if (dt) document.getElementById('topDataDate').textContent = '｜最新日線：' + dt;
+  } catch (_) {}
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
+  loadTopTimestamp();
   loadBacktestEvidence();
   const params = new URLSearchParams(window.location.search);
   const initialCode = params.get('code') || '6446';

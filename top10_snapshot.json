@@ -1,9 +1,12 @@
 {
+  "updated_at": "2026-12-25 23:58:59",
+  "schedule_note": "週一至五 08:00 · 13:00 · 18:00 · 22:00（台北時間）",
+  "source": "manual",
   "TW": {
     "region": "TW",
-    "generated_at": "2026-12-25 23:23",
+    "generated_at": "2026-12-25 23:59",
     "scanned": 301,
-    "elapsed_sec": 7.6,
+    "elapsed_sec": 18.4,
     "bench": {
       "region": "TW",
       "b1": {
@@ -58,7 +61,7 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 34.4,
-        "s3": 100,
+        "s3": 78,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
@@ -90,7 +93,7 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 37.8,
-        "s3": 99,
+        "s3": 78,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
@@ -122,7 +125,7 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "多頭轉弱",
         "obv_val": 56.6,
-        "s3": 86,
+        "s3": 69,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
@@ -154,7 +157,7 @@
         "sc_k": "🟣 紫紅K（多方預備／站上MA47）",
         "obv_state": "持續多頭",
         "obv_val": 102.0,
-        "s3": 90,
+        "s3": 76,
         "s3_lamp": "🔵 融合蓄勢觀察",
         "above_ma47": true,
         "in_lists": [
@@ -185,7 +188,7 @@
         "sc_k": "🟣 紫紅K（多方預備／站上MA47）",
         "obv_state": "持續多頭",
         "obv_val": 14.3,
-        "s3": 86,
+        "s3": 76,
         "s3_lamp": "🔵 融合蓄勢觀察",
         "above_ma47": true,
         "in_lists": [
@@ -216,8 +219,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "多頭轉弱",
         "obv_val": 44.7,
-        "s3": 84,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 67,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -248,12 +251,11 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "多頭轉弱",
         "obv_val": 11.5,
-        "s3": 81,
+        "s3": 64,
         "s3_lamp": "🔵 融合蓄勢觀察",
         "above_ma47": true,
         "in_lists": [
-          "S1",
-          "S3"
+          "S1"
         ]
       },
       {
@@ -280,11 +282,12 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "多頭轉弱",
         "obv_val": 8.1,
-        "s3": 88,
+        "s3": 76,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
-          "S1"
+          "S1",
+          "S3"
         ]
       },
       {
@@ -311,7 +314,7 @@
         "sc_k": "🟣 紫紅K（多方預備／站上MA47）",
         "obv_state": "持續多頭",
         "obv_val": 121.1,
-        "s3": 91,
+        "s3": 82,
         "s3_lamp": "🔵 融合蓄勢觀察",
         "above_ma47": true,
         "in_lists": [
@@ -342,7 +345,7 @@
         "sc_k": "🟣 紫紅K（多方預備／站上MA47）",
         "obv_state": "持續多頭",
         "obv_val": 54.3,
-        "s3": 86,
+        "s3": 77,
         "s3_lamp": "🔵 融合蓄勢觀察",
         "above_ma47": true,
         "in_lists": [
@@ -375,8 +378,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 61.3,
-        "s3": 94,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 90,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -406,8 +409,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 136.2,
-        "s3": 94,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 90,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -438,7 +441,7 @@
         "obv_state": "持續多頭",
         "obv_val": 137.5,
         "s3": 90,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -468,8 +471,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 200.5,
-        "s3": 94,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 90,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -500,7 +503,7 @@
         "obv_state": "持續多頭",
         "obv_val": 151.1,
         "s3": 87,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -530,8 +533,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 113.3,
-        "s3": 94,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 88,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -561,8 +564,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 113.3,
-        "s3": 92,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 87,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -592,8 +595,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 120.9,
-        "s3": 94,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 90,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -623,8 +626,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 35.9,
-        "s3": 84,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 80,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -654,8 +657,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 117.5,
-        "s3": 94,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 90,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -663,69 +666,6 @@
       }
     ],
     "top10_s3": [
-      {
-        "code": "6782",
-        "name": "視陽",
-        "exchange": "TWSE",
-        "date": "2026-12-24",
-        "close": 361.0,
-        "ret_1d": 0.56,
-        "ret_20d": 16.26,
-        "dist_ma20_atr": 1.82,
-        "rvol20": 0.94,
-        "rs20_b1": 19.1,
-        "rs20_b2": 16.13,
-        "kc15": true,
-        "vp_zone": "價值區上方",
-        "s1": 87,
-        "s1_lamp": "⭐ 黃燈候選(大盤鎖)",
-        "s1_matrix": "A",
-        "s2": 70,
-        "s2_lamp": "🟡 黃K強勢多方",
-        "v81_k": "黃K 多方",
-        "v81_k_code": "yellow",
-        "sc_k": "🟡 黃K（標準多方）",
-        "obv_state": "持續多頭",
-        "obv_val": 34.4,
-        "s3": 100,
-        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
-        "above_ma47": true,
-        "in_lists": [
-          "S1",
-          "S3"
-        ]
-      },
-      {
-        "code": "4576",
-        "name": "大銀微系統",
-        "exchange": "TWSE",
-        "date": "2026-12-24",
-        "close": 290.5,
-        "ret_1d": 1.57,
-        "ret_20d": 64.59,
-        "dist_ma20_atr": 2.08,
-        "rvol20": 1.37,
-        "rs20_b1": 67.43,
-        "rs20_b2": 64.46,
-        "kc15": true,
-        "vp_zone": "價值區上方",
-        "s1": 94,
-        "s1_lamp": "🟠 續抱勿追",
-        "s1_matrix": "A",
-        "s2": 70,
-        "s2_lamp": "🟡 黃K強勢多方",
-        "v81_k": "黃K 多方",
-        "v81_k_code": "yellow",
-        "sc_k": "🟡 黃K（標準多方）",
-        "obv_state": "持續多頭",
-        "obv_val": 88.9,
-        "s3": 100,
-        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
-        "above_ma47": true,
-        "in_lists": [
-          "S3"
-        ]
-      },
       {
         "code": "2504",
         "name": "國產",
@@ -750,7 +690,7 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 37.8,
-        "s3": 99,
+        "s3": 78,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
@@ -759,61 +699,62 @@
         ]
       },
       {
-        "code": "6446",
-        "name": "藥華藥",
+        "code": "6782",
+        "name": "視陽",
         "exchange": "TWSE",
         "date": "2026-12-24",
-        "close": 1440.0,
-        "ret_1d": -0.35,
-        "ret_20d": 22.55,
-        "dist_ma20_atr": 2.06,
-        "rvol20": 2.13,
-        "rs20_b1": 25.39,
-        "rs20_b2": 22.42,
+        "close": 361.0,
+        "ret_1d": 0.56,
+        "ret_20d": 16.26,
+        "dist_ma20_atr": 1.82,
+        "rvol20": 0.94,
+        "rs20_b1": 19.1,
+        "rs20_b2": 16.13,
         "kc15": true,
         "vp_zone": "價值區上方",
-        "s1": 69,
-        "s1_lamp": "🟠 續抱勿追",
+        "s1": 87,
+        "s1_lamp": "⭐ 黃燈候選(大盤鎖)",
         "s1_matrix": "A",
-        "s2": 85,
+        "s2": 70,
         "s2_lamp": "🟡 黃K強勢多方",
         "v81_k": "黃K 多方",
         "v81_k_code": "yellow",
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
-        "obv_val": 38.0,
-        "s3": 93,
+        "obv_val": 34.4,
+        "s3": 78,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
+          "S1",
           "S3"
         ]
       },
       {
-        "code": "1519",
-        "name": "華城",
-        "exchange": "TWSE",
+        "code": "8415",
+        "name": "大國鋼",
+        "exchange": "TPEx",
         "date": "2026-12-24",
-        "close": 611.0,
-        "ret_1d": 3.56,
-        "ret_20d": 28.36,
-        "dist_ma20_atr": 2.02,
-        "rvol20": 1.01,
-        "rs20_b1": 31.2,
-        "rs20_b2": 28.23,
+        "close": 53.0,
+        "ret_1d": -0.19,
+        "ret_20d": 24.41,
+        "dist_ma20_atr": 1.42,
+        "rvol20": 0.18,
+        "rs20_b1": 27.25,
+        "rs20_b2": 24.28,
         "kc15": true,
-        "vp_zone": "價值區內（POC下）",
-        "s1": 77,
-        "s1_lamp": "🟠 續抱勿追",
-        "s1_matrix": "A",
-        "s2": 60,
+        "vp_zone": "價值區上方",
+        "s1": 79,
+        "s1_lamp": "⚪ 空手觀望",
+        "s1_matrix": "B",
+        "s2": 62,
         "s2_lamp": "🟡 黃K偏多（待加溫）",
         "v81_k": "黃K 多方",
         "v81_k_code": "yellow",
         "sc_k": "🟡 黃K（標準多方）",
-        "obv_state": "持續多頭",
-        "obv_val": 37.1,
-        "s3": 90,
+        "obv_state": "多頭轉弱",
+        "obv_val": 11.4,
+        "s3": 70,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
@@ -844,11 +785,42 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "多頭轉弱",
         "obv_val": 56.6,
-        "s3": 86,
+        "s3": 69,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
+          "S3"
+        ]
+      },
+      {
+        "code": "1477",
+        "name": "聚陽",
+        "exchange": "TWSE",
+        "date": "2026-12-24",
+        "close": 292.0,
+        "ret_1d": 0.52,
+        "ret_20d": 25.32,
+        "dist_ma20_atr": 1.92,
+        "rvol20": 0.22,
+        "rs20_b1": 28.16,
+        "rs20_b2": 25.19,
+        "kc15": true,
+        "vp_zone": "價值區上方",
+        "s1": 74,
+        "s1_lamp": "⚪ 空手觀望",
+        "s1_matrix": "B",
+        "s2": 62,
+        "s2_lamp": "🟡 黃K偏多（待加溫）",
+        "v81_k": "黃K 多方",
+        "v81_k_code": "yellow",
+        "sc_k": "🟡 黃K（標準多方）",
+        "obv_state": "多頭轉弱",
+        "obv_val": 21.5,
+        "s3": 68,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
+        "above_ma47": true,
+        "in_lists": [
           "S3"
         ]
       },
@@ -876,40 +848,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "多頭轉弱",
         "obv_val": 44.7,
-        "s3": 84,
-        "s3_lamp": "🔵 融合蓄勢觀察",
-        "above_ma47": true,
-        "in_lists": [
-          "S1",
-          "S3"
-        ]
-      },
-      {
-        "code": "4571",
-        "name": "鈞興-KY",
-        "exchange": "TWSE",
-        "date": "2026-12-24",
-        "close": 196.0,
-        "ret_1d": -0.51,
-        "ret_20d": 28.52,
-        "dist_ma20_atr": 1.72,
-        "rvol20": 1.32,
-        "rs20_b1": 31.36,
-        "rs20_b2": 28.39,
-        "kc15": true,
-        "vp_zone": "價值區內（POC上）",
-        "s1": 71,
-        "s1_lamp": "⭐ 黃燈候選(大盤鎖)",
-        "s1_matrix": "A",
-        "s2": 57,
-        "s2_lamp": "🟡 黃K偏多（待加溫）",
-        "v81_k": "黃K 多方",
-        "v81_k_code": "yellow",
-        "sc_k": "🟡 黃K（標準多方）",
-        "obv_state": "多頭轉弱",
-        "obv_val": 11.5,
-        "s3": 81,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 67,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -940,10 +880,73 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 44.7,
-        "s3": 97,
+        "s3": 82,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
+          "S3"
+        ]
+      },
+      {
+        "code": "2412",
+        "name": "中華電",
+        "exchange": "TWSE",
+        "date": "2026-12-24",
+        "close": 170.0,
+        "ret_1d": 0.29,
+        "ret_20d": 2.1,
+        "dist_ma20_atr": 0.64,
+        "rvol20": 0.29,
+        "rs20_b1": 4.94,
+        "rs20_b2": 1.97,
+        "kc15": false,
+        "vp_zone": "價值區上方",
+        "s1": 82,
+        "s1_lamp": "⚪ 空手觀望",
+        "s1_matrix": "B",
+        "s2": 70,
+        "s2_lamp": "🟡 黃K強勢多方",
+        "v81_k": "黃K 多方",
+        "v81_k_code": "yellow",
+        "sc_k": "🟡 黃K（標準多方）",
+        "obv_state": "持續多頭",
+        "obv_val": 12.3,
+        "s3": 76,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
+        "above_ma47": true,
+        "in_lists": [
+          "S3"
+        ]
+      },
+      {
+        "code": "2597",
+        "name": "潤弘",
+        "exchange": "TWSE",
+        "date": "2026-12-24",
+        "close": 202.0,
+        "ret_1d": 4.39,
+        "ret_20d": 4.66,
+        "dist_ma20_atr": 0.7,
+        "rvol20": 1.19,
+        "rs20_b1": 7.5,
+        "rs20_b2": 4.53,
+        "kc15": false,
+        "vp_zone": "價值區上方",
+        "s1": 91,
+        "s1_lamp": "⭐ 黃燈候選(大盤鎖)",
+        "s1_matrix": "A",
+        "s2": 62,
+        "s2_lamp": "🟡 黃K偏多（待加溫）",
+        "v81_k": "黃K 多方",
+        "v81_k_code": "yellow",
+        "sc_k": "🟡 黃K（標準多方）",
+        "obv_state": "多頭轉弱",
+        "obv_val": 8.1,
+        "s3": 76,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
+        "above_ma47": true,
+        "in_lists": [
+          "S1",
           "S3"
         ]
       },
@@ -971,20 +974,21 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 82.9,
-        "s3": 90,
+        "s3": 74,
         "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S3"
         ]
       }
-    ]
+    ],
+    "updated_at": "2026-12-25 23:58:59"
   },
   "US": {
     "region": "US",
-    "generated_at": "2026-12-25 23:23",
+    "generated_at": "2026-12-25 23:59",
     "scanned": 164,
-    "elapsed_sec": 3.9,
+    "elapsed_sec": 10.0,
     "bench": {
       "region": "US",
       "b1": {
@@ -1039,8 +1043,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 21.9,
-        "s3": 100,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 85,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1072,8 +1076,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 16.7,
-        "s3": 100,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 84,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1104,8 +1108,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 48.8,
-        "s3": 99,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 83,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1137,8 +1141,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 31.1,
-        "s3": 98,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 82,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1169,8 +1173,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 15.4,
-        "s3": 91,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 75,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1201,8 +1205,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 11.1,
-        "s3": 87,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 71,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1233,8 +1237,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 38.3,
-        "s3": 88,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 72,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1265,8 +1269,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 50.0,
-        "s3": 82,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 66,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1298,7 +1302,7 @@
         "obv_state": "持續多頭",
         "obv_val": 21.3,
         "s3": 86,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1329,8 +1333,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "多頭轉弱",
         "obv_val": 58.8,
-        "s3": 78,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 82,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S1"
@@ -1363,7 +1367,7 @@
         "obv_state": "持續多頭",
         "obv_val": 59.5,
         "s3": 84,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -1393,8 +1397,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 48.8,
-        "s3": 99,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 83,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1427,7 +1431,7 @@
         "obv_state": "持續多頭",
         "obv_val": 59.6,
         "s3": 84,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -1458,7 +1462,7 @@
         "obv_state": "持續多頭",
         "obv_val": 77.5,
         "s3": 83,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -1489,7 +1493,7 @@
         "obv_state": "持續多頭",
         "obv_val": 21.3,
         "s3": 86,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1521,7 +1525,7 @@
         "obv_state": "持續多頭",
         "obv_val": 19.9,
         "s3": 86,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -1551,8 +1555,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 21.9,
-        "s3": 100,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 85,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1584,11 +1588,12 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 22.1,
-        "s3": 94,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 84,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
-          "S2"
+          "S2",
+          "S3"
         ]
       },
       {
@@ -1615,8 +1620,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 28.8,
-        "s3": 92,
-        "s3_lamp": "🟠 雙強過熱・續抱勿追",
+        "s3": 86,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
           "S2"
@@ -1646,12 +1651,11 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 87.4,
-        "s3": 100,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 84,
+        "s3_lamp": "🟠 強勢過熱・續抱勿追",
         "above_ma47": true,
         "in_lists": [
-          "S2",
-          "S3"
+          "S2"
         ]
       }
     ],
@@ -1680,8 +1684,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 21.9,
-        "s3": 100,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 85,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1713,43 +1717,11 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 16.7,
-        "s3": 100,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 84,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
-          "S3"
-        ]
-      },
-      {
-        "code": "AMZN",
-        "name": "Amazon",
-        "exchange": "US",
-        "date": "2026-12-24",
-        "close": 274.21,
-        "ret_1d": 0.35,
-        "ret_20d": 12.18,
-        "dist_ma20_atr": 2.02,
-        "rvol20": 0.35,
-        "rs20_b1": 8.73,
-        "rs20_b2": 4.67,
-        "kc15": true,
-        "vp_zone": "價值區上方",
-        "s1": 83,
-        "s1_lamp": "🟠 續抱勿追",
-        "s1_matrix": "B",
-        "s2": 85,
-        "s2_lamp": "🟡 黃K強勢多方",
-        "v81_k": "黃K 多方",
-        "v81_k_code": "yellow",
-        "sc_k": "🟡 黃K（標準多方）",
-        "obv_state": "持續多頭",
-        "obv_val": 87.4,
-        "s3": 100,
-        "s3_lamp": "🔵 融合蓄勢觀察",
-        "above_ma47": true,
-        "in_lists": [
-          "S2",
           "S3"
         ]
       },
@@ -1777,8 +1749,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 48.8,
-        "s3": 99,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 83,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1810,8 +1782,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 31.1,
-        "s3": 98,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 82,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1842,42 +1814,11 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 15.4,
-        "s3": 91,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 75,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
-          "S3"
-        ]
-      },
-      {
-        "code": "V",
-        "name": "Visa Inc.",
-        "exchange": "US",
-        "date": "2026-12-24",
-        "close": 447.41,
-        "ret_1d": 1.51,
-        "ret_20d": 5.42,
-        "dist_ma20_atr": 2.1,
-        "rvol20": 0.32,
-        "rs20_b1": 1.97,
-        "rs20_b2": -2.09,
-        "kc15": true,
-        "vp_zone": "價值區上方",
-        "s1": 72,
-        "s1_lamp": "🟠 續抱勿追",
-        "s1_matrix": "分歧",
-        "s2": 75,
-        "s2_lamp": "🟡 黃K強勢多方",
-        "v81_k": "黃K 多方",
-        "v81_k_code": "yellow",
-        "sc_k": "🟡 黃K（標準多方）",
-        "obv_state": "持續多頭",
-        "obv_val": 39.1,
-        "s3": 90,
-        "s3_lamp": "🔵 融合蓄勢觀察",
-        "above_ma47": true,
-        "in_lists": [
           "S3"
         ]
       },
@@ -1905,8 +1846,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 38.3,
-        "s3": 88,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 72,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1937,8 +1878,8 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 11.1,
-        "s3": 87,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 71,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
@@ -1969,14 +1910,78 @@
         "sc_k": "🟡 黃K（標準多方）",
         "obv_state": "持續多頭",
         "obv_val": 50.0,
-        "s3": 82,
-        "s3_lamp": "🔵 融合蓄勢觀察",
+        "s3": 66,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
         "above_ma47": true,
         "in_lists": [
           "S1",
           "S3"
         ]
+      },
+      {
+        "code": "OKTA",
+        "name": "Okta, Inc.",
+        "exchange": "US",
+        "date": "2026-12-24",
+        "close": 230.47,
+        "ret_1d": -0.26,
+        "ret_20d": 14.22,
+        "dist_ma20_atr": 1.18,
+        "rvol20": 0.26,
+        "rs20_b1": 10.77,
+        "rs20_b2": 6.71,
+        "kc15": false,
+        "vp_zone": "價值區上方",
+        "s1": 83,
+        "s1_lamp": "⚪ 空手觀望",
+        "s1_matrix": "B",
+        "s2": 85,
+        "s2_lamp": "🟡 黃K強勢多方",
+        "v81_k": "黃K 多方",
+        "v81_k_code": "yellow",
+        "sc_k": "🟡 黃K（標準多方）",
+        "obv_state": "持續多頭",
+        "obv_val": 22.1,
+        "s3": 84,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
+        "above_ma47": true,
+        "in_lists": [
+          "S2",
+          "S3"
+        ]
+      },
+      {
+        "code": "CRWD",
+        "name": "CrowdStrike",
+        "exchange": "US",
+        "date": "2026-12-24",
+        "close": 259.64,
+        "ret_1d": 1.0,
+        "ret_20d": 24.05,
+        "dist_ma20_atr": 1.1,
+        "rvol20": 0.3,
+        "rs20_b1": 20.6,
+        "rs20_b2": 16.54,
+        "kc15": false,
+        "vp_zone": "價值區內（POC上）",
+        "s1": 80,
+        "s1_lamp": "⚪ 空手觀望",
+        "s1_matrix": "B",
+        "s2": 80,
+        "s2_lamp": "🟡 黃K強勢多方",
+        "v81_k": "黃K 多方",
+        "v81_k_code": "yellow",
+        "sc_k": "🟡 黃K（標準多方）",
+        "obv_state": "持續多頭",
+        "obv_val": 34.3,
+        "s3": 80,
+        "s3_lamp": "⭐ 雙強達標(大盤季線鎖)",
+        "above_ma47": true,
+        "in_lists": [
+          "S3"
+        ]
       }
-    ]
+    ],
+    "updated_at": "2026-12-25 23:58:59"
   }
 }

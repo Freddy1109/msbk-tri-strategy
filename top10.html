@@ -31,6 +31,19 @@
     color: var(--text); min-height: 100vh; line-height: 1.5;
   }
   .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+  .top-status-bar {
+    background: linear-gradient(90deg, rgba(16,185,129,0.14), rgba(139,92,246,0.16), rgba(245,158,11,0.12));
+    border-bottom: 1px solid rgba(139,92,246,0.35);
+    font-size: 12px; color: #e2e8f0;
+  }
+  .top-status-inner {
+    max-width: 1380px; margin: 0 auto; padding: 7px 20px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px;
+  }
+  .ts-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: #10b981; box-shadow: 0 0 8px #10b981; margin-right: 6px;
+  }
   header {
     position: sticky; top: 0; z-index: 40;
     background: rgba(8, 13, 26, 0.88); backdrop-filter: blur(12px);
@@ -152,6 +165,12 @@
 </style>
 </head>
 <body>
+<div class="top-status-bar">
+  <div class="top-status-inner">
+    <div><span class="ts-dot"></span><strong>系統最後更新：</strong><span id="topUpdatedAt" class="mono">載入中...</span><span id="topDataDate" style="margin-left:12px;color:#94a3b8;"></span></div>
+    <div style="color:#cbd5e1;">⏰ 自動排程：<strong>週一至五 08:00 · 13:00 · 18:00 · 22:00</strong>（台北時間）</div>
+  </div>
+</div>
 <header>
   <div class="nav-inner">
     <div class="brand">
@@ -262,7 +281,11 @@ function renderMarket(mkt) {
     return;
   }
 
-  document.getElementById('scanMeta').textContent = `已掃描 ${d.scanned} 檔主流股（耗時 ${d.elapsed_sec}s）｜更新：${d.generated_at}`;
+  const tsTop = (SNAP && SNAP.updated_at) || d.updated_at || d.generated_at || '--';
+  const dtTop = (d.bench && d.bench.b1 && d.bench.b1.date) || '';
+  document.getElementById('topUpdatedAt').textContent = tsTop + ' (台北時間)';
+  if (dtTop) document.getElementById('topDataDate').textContent = '｜最新日線：' + dtTop;
+  document.getElementById('scanMeta').textContent = `已掃描 ${d.scanned} 檔主流股（耗時 ${d.elapsed_sec}s）｜更新：${d.updated_at || d.generated_at}`;
   const b1 = d.bench.b1 || {}, b2 = d.bench.b2 || {};
   document.getElementById('benchStrip').innerHTML = [b1, b2].filter(b => b.ok).map(b => `
     <div class="bench-pill">
@@ -299,9 +322,9 @@ function renderMarket(mkt) {
 
   document.getElementById('listsContainer').innerHTML = [
     renderListTable(
-      '策略三｜雙強融合最佳組合 Top 10（10 年台美股實證冠軍 H6）',
-      'FILTER 3 · 最佳融合',
-      '篩選順序：S1 達 A 格 × S2 亮出「黃K 多方」× 距 MA20 ≤ 2.2 ATR → KC 1.5 點火優先 → OBV Z-Score 持續多頭優先 → 融合分數高 → 貼月線',
+      '策略三｜雙強融合最佳組合 Top 10（26.5 年跨三世代冠軍 H1_Blend50）',
+      'FILTER 3 · 26年冠軍',
+      '篩選順序：S2 原版「黃K 多方」× 50/50 融合分 ≥ 65 × 嚴守距 MA20 ≤ 2.0 ATR → KC 1.5 主力點火優先 → 融合分高 → 距月線最近',
       'fs-s3', d.top10_s3
     ),
     renderListTable(

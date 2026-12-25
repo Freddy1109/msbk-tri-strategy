@@ -116,9 +116,15 @@ def app(environ, start_response):
         if region not in ("TW", "US"):
             region = "TW"
         try:
+            import datetime
+            tz = datetime.timezone(datetime.timedelta(hours=8))
+            now_str = datetime.datetime.now(tz).strftime("%Y-%m-%d %H:%M:%S")
             fresh = te.scan_market_top10(region)
+            fresh["updated_at"] = now_str
             _RUNTIME_TOP10[region] = fresh
             cur = _load_top10_snapshot()
+            cur["updated_at"] = now_str
+            cur["source"] = "cloud-manual-rescan"
             # Persist locally when writable (local dev), silently ignore read-only FS on Vercel
             try:
                 snap_path = os.path.join(ROOT_DIR, "top10_snapshot.json")
