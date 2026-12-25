@@ -135,6 +135,18 @@
   .m-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
   .m-box .lbl { font-size: 11px; color: var(--muted); }
   .m-box .val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .biz-box {
+    width: 100%; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(99, 102, 241, 0.25);
+    border-left: 3px solid var(--s3); border-radius: 10px; padding: 11px 14px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .biz-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: #c4b5fd; }
+  .biz-ind {
+    background: rgba(139, 92, 246, 0.16); color: #ddd6fe; border: 1px solid rgba(139, 92, 246, 0.35);
+    padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  }
+  .biz-text { font-size: 13px; color: #e2e8f0; line-height: 1.65; }
+  .biz-src { margin-left: auto; font-size: 11px; color: var(--muted); font-weight: 500; }
 
   /* 3-Column Strategy Cards */
   .tri-grid {
@@ -357,11 +369,24 @@ function renderPillars(pillars) {
   }).join('') + '</div>';
 }
 
+function escapeHtml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function renderStockResult(d) {
   const chgCls = d.price.ret_1d >= 0 ? 'up' : 'dn';
   const s1 = d.strategy1, s2 = d.strategy2, s3 = d.strategy3;
-  const m = d.metrics, mas = d.mas, vp = m.vp || {};
+  const m = d.metrics, mas = d.mas, vp = m.vp || {}, prof = d.profile || {};
   const regionBadge = d.region === 'TW' ? `🇹🇼 ${d.exchange}` : `🇺🇸 ${d.exchange}`;
+  const bizHtml = (prof.industry || prof.business) ? `
+      <div class="biz-box">
+        <div class="biz-head">
+          <span>🏢 公司營業項目</span>
+          ${prof.industry ? `<span class="biz-ind">${escapeHtml(prof.industry)}</span>` : ''}
+          ${prof.source ? `<span class="biz-src">資料來源：${escapeHtml(prof.source)}</span>` : ''}
+        </div>
+        <div class="biz-text">${escapeHtml(prof.business || '暫無詳細營業項目說明')}</div>
+      </div>` : '';
 
   document.getElementById('resultArea').innerHTML = `
     <section class="stock-banner">
@@ -382,6 +407,7 @@ function renderStockResult(d) {
           單日 ${fmtSigned(d.price.ret_1d, '%')} ｜ 5日 ${fmtSigned(d.price.ret_5d, '%')} ｜ 20日 ${fmtSigned(d.price.ret_20d, '%')}
         </div>
       </div>
+      ${bizHtml}
       <div class="metrics-strip">
         <div class="m-box"><div class="lbl">20日 RS（對${m.b1_label}／${m.b2_label}）</div><div class="val mono">${fmtSigned(m.rs20_b1)} ／ ${fmtSigned(m.rs20_b2)}</div></div>
         <div class="m-box"><div class="lbl">距月線 (MA20) / ATR</div><div class="val mono">${fmtSigned(m.dist_ma20_pct,'%')} (${fmtSigned(m.dist_ma20_atr)} ATR)</div></div>

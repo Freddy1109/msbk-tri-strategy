@@ -12,9 +12,12 @@ MSBK 三軌策略獨立研究引擎 (完全獨立專案 msbk-tri-strategy)
 import concurrent.futures
 import datetime
 import gzip
+import html as _html
+import http.cookiejar
 import json
 import math
 import os
+import re
 import ssl
 import time
 import urllib.parse
@@ -33,8 +36,25 @@ US_NAME_MAP = {c: nm for c, nm in US_UNIVERSE}
 
 _BENCH_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 _STOCK_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_PROFILE_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_YF_CRUMB_STATE: Dict[str, Any] = {"opener": None, "crumb": "", "ts": 0.0}
 _BENCH_TTL = 180.0
 _STOCK_TTL = 60.0
+_PROFILE_TTL = 86400.0
+
+_SECTOR_ZH = {
+    "Technology": "科技",
+    "Healthcare": "醫療保健",
+    "Financial Services": "金融服務",
+    "Consumer Cyclical": "非必需消費",
+    "Consumer Defensive": "必需消費",
+    "Communication Services": "通訊服務",
+    "Industrials": "工業",
+    "Energy": "能源",
+    "Utilities": "公用事業",
+    "Real Estate": "房地產",
+    "Basic Materials": "原物料",
+}
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -760,6 +780,198 @@ def evaluate_bars(info: Dict[str, Any], bars: List[Dict[str, Any]], bench: Dict[
     }
 
 
+def _http_get_text(url: str, timeout: int = 8) -> Optional[str]:
+    req_headers = dict(HEADERS)
+    req_headers["Accept-Encoding"] = "gzip, deflate"
+    try:
+        req = urllib.request.Request(url, headers=req_headers)
+        with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
+            raw = resp.read()
+            enc = (resp.headers.get("Content-Encoding") or "").lower()
+            if enc == "gzip":
+                raw = gzip.decompress(raw)
+            elif enc == "deflate":
+                raw = zlib.decompress(raw)
+            return raw.decode("utf-8", errors="ignore")
+    except Exception:
+        return None
+
+
+def _shorten_sentences(text: str, max_chars: int = 340) -> str:
+    clean = re.sub(r"\s+", " ", (text or "").strip())
+    if len(clean) <= max_chars:
+        return clean
+    parts = re.split(r"(?<=[.!?])\s+", clean)
+    out = ""
+    for p in parts:
+        if out and len(out) + 1 + len(p) > max_chars:
+            break
+        out = f"{out} {p}".strip() if out else p
+    if not out:
+        out = clean[:max_chars].rsplit(" ", 1)[0] + "..."
+    return out
+
+
+def _translate_zh_tw(text: str, timeout: int = 4) -> Optional[str]:
+    if not text or not text.strip():
+        return None
+    try:
+        u = (
+            "https://translate.googleapis.com/translate_a/single"
+            "?client=gtx&sl=en&tl=zh-TW&dt=t&q=" + urllib.parse.quote(text)
+        )
+        raw = _http_get_json(u, timeout=timeout, retries=0)
+        if isinstance(raw, list) and raw and isinstance(raw[0], list):
+            zh = "".join(seg[0] for seg in raw[0] if isinstance(seg, list) and seg and seg[0])
+            return zh.strip() or None
+    except Exception:
+        pass
+    return None
+
+
+def _get_yf_crumb_opener(force: bool = False):
+    now = time.time()
+    if (not force) and _YF_CRUMB_STATE["opener"] and _YF_CRUMB_STATE["crumb"] and (now - _YF_CRUMB_STATE["ts"] < 1800.0):
+        return _YF_CRUMB_STATE["opener"], _YF_CRUMB_STATE["crumb"]
+    try:
+        cj = http.cookiejar.CookieJar()
+        opener = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(cj),
+            urllib.request.HTTPSHandler(context=SSL_CTX),
+        )
+        opener.addheaders = [("User-Agent", HEADERS["User-Agent"])]
+        try:
+            opener.open("https://fc.yahoo.com", timeout=5)
+        except Exception:
+            pass
+        crumb = opener.open("https://query2.finance.yahoo.com/v1/test/getcrumb", timeout=6).read().decode("utf-8").strip()
+        if crumb:
+            _YF_CRUMB_STATE.update({"opener": opener, "crumb": crumb, "ts": now})
+            return opener, crumb
+    except Exception:
+        pass
+    return None, ""
+
+
+def _fetch_yf_asset_profile(symbol: str) -> Dict[str, Any]:
+    enc = urllib.parse.quote(symbol, safe="")
+    sector, industry, summary_en = "", "", ""
+    for attempt in range(2):
+        opener, crumb = _get_yf_crumb_opener(force=(attempt == 1))
+        if not opener or not crumb:
+            continue
+        try:
+            u = (
+                f"https://query2.finance.yahoo.com/v10/finance/quoteSummary/{enc}"
+                f"?modules=assetProfile,fundProfile&crumb={urllib.parse.quote(crumb)}"
+            )
+            raw = json.loads(opener.open(u, timeout=7).read().decode("utf-8"))
+            res_list = ((raw.get("quoteSummary") or {}).get("result") or [])
+            if res_list:
+                ap = res_list[0].get("assetProfile") or {}
+                fp = res_list[0].get("fundProfile") or {}
+                sector = str(ap.get("sector") or "").strip()
+                industry = str(ap.get("industry") or fp.get("categoryName") or "").strip()
+                summary_en = str(ap.get("longBusinessSummary") or "").strip()
+                if not summary_en and fp.get("family"):
+                    summary_en = f"ETF / Fund managed by {fp.get('family')} ({fp.get('categoryName') or 'Fund'})."
+                break
+        except Exception:
+            continue
+
+    if not sector and not industry and not summary_en:
+        sr = _http_get_json(f"https://query1.finance.yahoo.com/v1/finance/search?q={enc}&quotesCount=1&newsCount=0", timeout=5, retries=0)
+        quotes = (sr or {}).get("quotes") or []
+        if quotes:
+            sector = str(quotes[0].get("sectorDisp") or quotes[0].get("sector") or "").strip()
+            industry = str(quotes[0].get("industryDisp") or quotes[0].get("industry") or "").strip()
+
+    short_en = _shorten_sentences(summary_en, 340) if summary_en else ""
+    sec_zh = _SECTOR_ZH.get(sector, sector)
+    ind_zh, biz_zh = industry, short_en
+
+    # Single fast zh-TW translation for both industry & business summary
+    to_tr = []
+    if industry:
+        to_tr.append(industry)
+    if short_en:
+        to_tr.append(short_en)
+    if to_tr:
+        tr = _translate_zh_tw("\n".join(to_tr), timeout=4)
+        if tr:
+            lines = [ln.strip() for ln in tr.split("\n") if ln.strip()]
+            if industry and short_en and len(lines) >= 2:
+                ind_zh = lines[0]
+                biz_zh = " ".join(lines[1:])
+            elif short_en and not industry:
+                biz_zh = tr
+            elif industry and not short_en:
+                ind_zh = tr
+
+    ind_parts = [p for p in (sec_zh, ind_zh) if p]
+    ind_label = "・".join(dict.fromkeys(ind_parts))
+    return {
+        "industry": ind_label,
+        "business": biz_zh,
+        "company_name": "",
+        "source": "Yahoo Finance" if (ind_label or biz_zh) else "",
+    }
+
+
+def fetch_company_profile(info: Dict[str, Any]) -> Dict[str, Any]:
+    """抓取個股產業類別與主要營業項目（台股優先取 Yahoo奇摩股市繁中官方資料，美股取 Yahoo Finance 並轉繁中）。"""
+    sym = info["symbol"]
+    now = time.time()
+    cached = _PROFILE_CACHE.get(sym)
+    if cached and (now - cached[0]) < _PROFILE_TTL:
+        return cached[1]
+
+    out: Dict[str, Any] = {"industry": "", "business": "", "company_name": "", "source": ""}
+    if info["region"] == "TW":
+        html_txt = _http_get_text(f"https://tw.stock.yahoo.com/quote/{urllib.parse.quote(sym, safe='')}/profile", timeout=6)
+        if html_txt:
+            def _extract_lbl(lbl: str) -> str:
+                idx = html_txt.find(lbl)
+                if idx == -1:
+                    return ""
+                seg = re.sub(r"<[^>]+>", "|", html_txt[idx : idx + 650])
+                parts = [_html.unescape(p).strip() for p in seg.split("|") if p.strip()]
+                if len(parts) > 1 and parts[1] not in ("-", "－", "—", "--"):
+                    return re.sub(r"\s+", " ", parts[1]).strip()
+                return ""
+
+            ind = _extract_lbl("產業類別")
+            if ind.startswith("櫃") and len(ind) > 1:
+                ind = ind[1:]
+            biz = _extract_lbl("主要經營業務")
+            cname = _extract_lbl("公司名稱")
+            track_idx = _extract_lbl("追蹤指數")
+            issuer = _extract_lbl("發行公司") or _extract_lbl("經理公司")
+
+            if biz:
+                out = {"industry": ind, "business": biz, "company_name": cname, "source": "Yahoo奇摩股市"}
+            elif track_idx:
+                etf_desc = f"指數股票型基金（ETF），追蹤標的指數：{track_idx}" + (f"（發行商：{issuer}）" if issuer else "")
+                out = {"industry": "ETF 指數基金", "business": etf_desc, "company_name": cname, "source": "Yahoo奇摩股市"}
+            elif ind:
+                out = {"industry": ind, "business": "", "company_name": cname, "source": "Yahoo奇摩股市"}
+
+        if not out["business"]:
+            fb = _fetch_yf_asset_profile(sym)
+            if fb.get("business"):
+                out["business"] = fb["business"]
+                if not out["industry"]:
+                    out["industry"] = fb.get("industry", "")
+                if not out["source"]:
+                    out["source"] = fb.get("source", "")
+    else:
+        out = _fetch_yf_asset_profile(sym)
+
+    if out.get("business") or out.get("industry"):
+        _PROFILE_CACHE[sym] = (now, out)
+    return out
+
+
 def analyze_stock(raw_code: str, force: bool = False) -> Dict[str, Any]:
     info = resolve_symbol(raw_code)
     cache_key = f"{info['region']}:{info['code']}"
@@ -767,8 +979,15 @@ def analyze_stock(raw_code: str, force: bool = False) -> Dict[str, Any]:
     if not force and cache_key in _STOCK_CACHE and (now - _STOCK_CACHE[cache_key][0]) < _STOCK_TTL:
         return _STOCK_CACHE[cache_key][1]
 
-    bench = get_benchmarks(info["region"])
-    res = fetch_yahoo_daily(info["symbol"], "1y")
+    # Fetch benchmarks, daily bars, and company business profile in parallel
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+        f_bench = ex.submit(get_benchmarks, info["region"])
+        f_bars = ex.submit(fetch_yahoo_daily, info["symbol"], "1y")
+        f_prof = ex.submit(fetch_company_profile, dict(info)) if not info.get("alt_symbol") else None
+        bench = f_bench.result()
+        res = f_bars.result()
+        profile = f_prof.result() if f_prof else None
+
     if (not res) and info.get("alt_symbol"):
         res = fetch_yahoo_daily(info["alt_symbol"], "1y")
         if res:
@@ -777,12 +996,23 @@ def analyze_stock(raw_code: str, force: bool = False) -> Dict[str, Any]:
     if not res:
         return {"ok": False, "error": f"查無代號「{raw_code}」之日線資料，請確認台股 4 碼代號（如 2330、3491）或美股代碼（如 NVDA、AAPL）。"}
 
-    # Fill name from Yahoo meta if not in our local dictionary
+    if profile is None:
+        profile = fetch_company_profile(info)
+
+    # Fill Chinese / Yahoo company name if not in our local dictionary
     if info["name"] == info["code"]:
-        meta = res.get("meta") or {}
-        info["name"] = meta.get("shortName") or meta.get("longName") or info["code"]
+        if profile.get("company_name"):
+            info["name"] = profile["company_name"]
+        else:
+            meta = res.get("meta") or {}
+            info["name"] = meta.get("shortName") or meta.get("longName") or info["code"]
 
     out = evaluate_bars(info, res["bars"], bench)
+    out["profile"] = {
+        "industry": profile.get("industry") or "",
+        "business": profile.get("business") or "",
+        "source": profile.get("source") or "",
+    }
     _STOCK_CACHE[cache_key] = (now, out)
     return out
 
