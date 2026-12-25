@@ -777,16 +777,82 @@ def analyze_stock(raw_code: str, force: bool = False) -> Dict[str, Any]:
     return out
 
 
-def scan_market_top10(region: str = "TW") -> Dict[str, Any]:
+def fetch_tw_full_market_universe(min_lots: int = 500, min_value_twd: float = 30_000_000.0) -> List[Dict[str, Any]]:
+    """
+    動態抓取台灣全市場上市（TWSE）與上櫃（TPEx）活躍個股清單：
+    條件：4 碼普通股，日成交量 >= 500 張 且 日成交金額 >= NT$3,000 萬（外加核心 ETF 0050/00757）。
+    若官方 OpenAPI 暫時維護，自動退回本機 TW_UNIVERSE 備援池，確保排程永不中斷。
+    """
+    merged: Dict[str, Dict[str, Any]] = {}
+
+    # 1. 上市 TWSE STOCK_DAY_ALL
+    twse_raw = _http_get_json("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", timeout=12, retries=1)
+    if isinstance(twse_raw, list):
+        for r in twse_raw:
+            code = str(r.get("Code") or "").strip()
+            name = str(r.get("Name") or code).strip()
+            if len(code) != 4 or not code.isdigit() or code.startswith("00"):
+                continue
+            try:
+                vol_sh = float(str(r.get("TradeVolume") or "0").replace(",", ""))
+                val_twd = float(str(r.get("TradeValue") or "0").replace(",", ""))
+            except Exception:
+                continue
+            if vol_sh >= min_lots * 1000 and val_twd >= min_value_twd:
+                merged[code] = {
+                    "code": code, "symbol": f"{code}.TW", "name": name,
+                    "region": "TW", "exchange": "TWSE", "_val": val_twd,
+                }
+
+    # 2. 上櫃 TPEx tpex_mainboard_quotes
+    tpex_raw = _http_get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes", timeout=12, retries=1)
+    if isinstance(tpex_raw, list):
+        for r in tpex_raw:
+            code = str(r.get("SecuritiesCompanyCode") or "").strip()
+            name = str(r.get("CompanyName") or code).strip()
+            if len(code) != 4 or not code.isdigit() or code.startswith("00"):
+                continue
+            try:
+                vol_sh = float(str(r.get("TradingShares") or "0").replace(",", ""))
+                val_twd = float(str(r.get("TransactionAmount") or "0").replace(",", ""))
+            except Exception:
+                continue
+            if vol_sh >= min_lots * 1000 and val_twd >= min_value_twd:
+                merged[code] = {
+                    "code": code, "symbol": f"{code}.TWO", "name": name,
+                    "region": "TW", "exchange": "TPEx", "_val": val_twd,
+                }
+
+    # Ensure key flagship ETFs & fallback coverage
+    if len(merged) >= 200:
+        for c, nm, mkt in [("0050", "元大台灣50", "TW"), ("00757", "統一FANG+", "TW")]:
+            merged.setdefault(c, {"code": c, "symbol": f"{c}.{mkt}", "name": nm, "region": "TW", "exchange": "TWSE", "_val": 1e9})
+        # Sort by turnover desc so highest-liquidity leaders always run first
+        return sorted(merged.values(), key=lambda x: x.get("_val", 0), reverse=True)
+
+    # Fallback to local TW_UNIVERSE
+    return [
+        {"code": c, "symbol": f"{c}.{mkt}", "name": nm, "region": "TW", "exchange": "TPEx" if mkt == "TWO" else "TWSE"}
+        for c, nm, mkt in TW_UNIVERSE
+    ]
+
+
+def scan_market_top10(region: str = "TW", max_stocks: int = 0) -> Dict[str, Any]:
     region = region.upper()
     bench = get_benchmarks(region, force=True)
-    jobs = []
     if region == "TW":
-        for code, name, mkt in TW_UNIVERSE:
-            jobs.append({"code": code, "symbol": f"{code}.{mkt}", "name": name, "region": "TW", "exchange": "TPEx" if mkt == "TWO" else "TWSE"})
+        jobs = fetch_tw_full_market_universe()
+        universe_mode = f"全市場動態流動性池（≥500張＆≥3,000萬，共 {len(jobs)} 檔）"
     else:
-        for code, name in US_UNIVERSE:
-            jobs.append({"code": code, "symbol": code, "name": name, "region": "US", "exchange": "US"})
+        jobs = [
+            {"code": code, "symbol": code, "name": name, "region": "US", "exchange": "US"}
+            for code, name in US_UNIVERSE
+        ]
+        universe_mode = f"美股全主流池（S&P 500 + Nasdaq 100 + SOX + AI，共 {len(jobs)} 檔）"
+
+    if max_stocks and len(jobs) > max_stocks:
+        jobs = jobs[:max_stocks]
+        universe_mode += f"（雲端快速掃描前 {max_stocks} 檔）"
 
     results = []
     def worker(info):
@@ -813,7 +879,7 @@ def scan_market_top10(region: str = "TW") -> Dict[str, Any]:
 
     t0 = time.time()
     failed_jobs = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
         fut_map = {ex.submit(worker, j): j for j in jobs}
         for fut in concurrent.futures.as_completed(fut_map):
             r = fut.result()
@@ -825,7 +891,7 @@ def scan_market_top10(region: str = "TW") -> Dict[str, Any]:
     # Automatic second retry pass for any transiently rate-limited tickers
     if failed_jobs:
         time.sleep(1.0)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
             for r in ex.map(worker, failed_jobs):
                 if r:
                     results.append(r)
@@ -875,6 +941,8 @@ def scan_market_top10(region: str = "TW") -> Dict[str, Any]:
     return {
         "region": region,
         "generated_at": datetime.datetime.now(TZ_TAIPEI).strftime("%Y-%m-%d %H:%M"),
+        "universe_mode": universe_mode,
+        "universe_total": len(jobs),
         "scanned": len(results),
         "elapsed_sec": round(time.time() - t0, 1),
         "bench": bench,

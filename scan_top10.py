@@ -37,7 +37,7 @@ def main():
         "source": source,
     }
 
-    min_ok = {"TW": 150, "US": 80}
+    min_ok = {"TW": 250, "US": 350}
     any_ok = False
     for region in ("TW", "US"):
         try:

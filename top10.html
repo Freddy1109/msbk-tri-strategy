@@ -285,7 +285,7 @@ function renderMarket(mkt) {
   const dtTop = (d.bench && d.bench.b1 && d.bench.b1.date) || '';
   document.getElementById('topUpdatedAt').textContent = tsTop + ' (台北時間)';
   if (dtTop) document.getElementById('topDataDate').textContent = '｜最新日線：' + dtTop;
-  document.getElementById('scanMeta').textContent = `已掃描 ${d.scanned} 檔主流股（耗時 ${d.elapsed_sec}s）｜更新：${d.updated_at || d.generated_at}`;
+  document.getElementById('scanMeta').textContent = `${d.universe_mode ? d.universe_mode + ' · ' : ''}成功掃描 ${d.scanned} 檔（耗時 ${d.elapsed_sec}s）｜更新：${d.updated_at || d.generated_at}`;
   const b1 = d.bench.b1 || {}, b2 = d.bench.b2 || {};
   document.getElementById('benchStrip').innerHTML = [b1, b2].filter(b => b.ok).map(b => `
     <div class="bench-pill">
@@ -347,7 +347,7 @@ function switchMarket(mkt) { renderMarket(mkt); }
 async function triggerRescan() {
   const btn = document.getElementById('rescanBtn');
   btn.disabled = true;
-  btn.textContent = `正在重掃 ${CUR_MKT === 'TW' ? '台股 301 檔' : '美股 165 檔'}...`;
+  btn.textContent = `正在雲端快速重掃 ${CUR_MKT === 'TW' ? '台股前 260 檔主流股' : '美股前 260 檔主流股'}...`;
   try {
     const resp = await fetch(`/api/rescan?region=${CUR_MKT}`, { method: 'POST' });
     const data = await resp.json();

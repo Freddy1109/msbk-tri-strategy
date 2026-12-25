@@ -119,7 +119,8 @@ def app(environ, start_response):
             import datetime
             tz = datetime.timezone(datetime.timedelta(hours=8))
             now_str = datetime.datetime.now(tz).strftime("%Y-%m-%d %H:%M:%S")
-            fresh = te.scan_market_top10(region)
+            # Keep on-demand cloud rescan safely inside Vercel's 30s serverless timeout
+            fresh = te.scan_market_top10(region, max_stocks=260 if os.environ.get("VERCEL") else 0)
             fresh["updated_at"] = now_str
             _RUNTIME_TOP10[region] = fresh
             cur = _load_top10_snapshot()

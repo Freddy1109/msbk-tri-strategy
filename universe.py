@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""獨立專案 msbk-tri-strategy 台股與美股主流流動性掃描池。"""
+"""獨立專案 msbk-tri-strategy 全市場掃描池：台股動態全市場備援池（301 檔）＋ 美股全主流池（S&P 500 + Nasdaq 100 + SOX + AI）。"""
 
 TW_UNIVERSE = [
   [
@@ -1511,6 +1511,10 @@ TW_UNIVERSE = [
 
 US_UNIVERSE = [
   [
+    "A",
+    "Agilent Technologies"
+  ],
+  [
     "AAOI",
     "Applied Optoelectronics"
   ],
@@ -1527,6 +1531,14 @@ US_UNIVERSE = [
     "Airbnb"
   ],
   [
+    "ABT",
+    "Abbott Laboratories"
+  ],
+  [
+    "ACGL",
+    "Arch Capital Group"
+  ],
+  [
     "ACN",
     "Accenture"
   ],
@@ -1539,24 +1551,100 @@ US_UNIVERSE = [
     "Analog Devices"
   ],
   [
+    "ADM",
+    "Archer Daniels Midland"
+  ],
+  [
+    "ADP",
+    "Automatic Data Processing"
+  ],
+  [
     "ADSK",
     "Autodesk"
+  ],
+  [
+    "AEE",
+    "Ameren"
+  ],
+  [
+    "AEP",
+    "American Electric Power"
+  ],
+  [
+    "AFL",
+    "Aflac"
+  ],
+  [
+    "AIG",
+    "American International Group"
+  ],
+  [
+    "AIZ",
+    "Assurant"
+  ],
+  [
+    "AJG",
+    "Arthur J. Gallagher & Co."
+  ],
+  [
+    "AKAM",
+    "Akamai Technologies"
   ],
   [
     "ALAB",
     "Astera Labs"
   ],
   [
+    "ALB",
+    "Albemarle Corporation"
+  ],
+  [
+    "ALGN",
+    "Align Technology"
+  ],
+  [
+    "ALL",
+    "Allstate"
+  ],
+  [
+    "ALLE",
+    "Allegion"
+  ],
+  [
+    "ALNY",
+    "Alnylam Pharma"
+  ],
+  [
     "AMAT",
     "Applied Materials"
+  ],
+  [
+    "AMCR",
+    "Amcor"
   ],
   [
     "AMD",
     "AMD"
   ],
   [
+    "AME",
+    "Ametek"
+  ],
+  [
     "AMGN",
     "Amgen"
+  ],
+  [
+    "AMKR",
+    "Amkor Tech"
+  ],
+  [
+    "AMP",
+    "Ameriprise Financial"
+  ],
+  [
+    "AMT",
+    "American Tower"
   ],
   [
     "AMZN",
@@ -1567,8 +1655,44 @@ US_UNIVERSE = [
     "Arista Networks"
   ],
   [
+    "AON",
+    "Aon plc"
+  ],
+  [
+    "AOS",
+    "A. O. Smith"
+  ],
+  [
+    "APA",
+    "APA Corporation"
+  ],
+  [
+    "APD",
+    "Air Products"
+  ],
+  [
+    "APH",
+    "Amphenol"
+  ],
+  [
+    "APO",
+    "Apollo Global Management"
+  ],
+  [
     "APP",
     "AppLovin"
+  ],
+  [
+    "APTV",
+    "Aptiv"
+  ],
+  [
+    "ARE",
+    "Alexandria Real Estate Equities"
+  ],
+  [
+    "ARES",
+    "Ares Management"
   ],
   [
     "ARM",
@@ -1583,12 +1707,40 @@ US_UNIVERSE = [
     "AST SpaceMobile"
   ],
   [
+    "ASX",
+    "日月光 ADR"
+  ],
+  [
+    "ATO",
+    "Atmos Energy"
+  ],
+  [
     "AVGO",
     "Broadcom"
   ],
   [
+    "AVY",
+    "Avery Dennison"
+  ],
+  [
+    "AWK",
+    "American Water Works"
+  ],
+  [
+    "AXON",
+    "Axon Enterprise"
+  ],
+  [
     "AXP",
     "American Express"
+  ],
+  [
+    "AXTI",
+    "AXT Inc."
+  ],
+  [
+    "AZO",
+    "AutoZone"
   ],
   [
     "BA",
@@ -1603,24 +1755,100 @@ US_UNIVERSE = [
     "Bank of America"
   ],
   [
+    "BALL",
+    "Ball Corporation"
+  ],
+  [
+    "BAX",
+    "Baxter International"
+  ],
+  [
+    "BBY",
+    "Best Buy"
+  ],
+  [
+    "BDX",
+    "Becton Dickinson"
+  ],
+  [
+    "BE",
+    "Bloom Energy"
+  ],
+  [
+    "BEN",
+    "Franklin Resources"
+  ],
+  [
+    "BF-B",
+    "Brown–Forman"
+  ],
+  [
+    "BG",
+    "Bunge Global"
+  ],
+  [
+    "BIIB",
+    "Biogen"
+  ],
+  [
     "BKNG",
     "Booking Holdings"
+  ],
+  [
+    "BKR",
+    "Baker Hughes"
   ],
   [
     "BLK",
     "BlackRock"
   ],
   [
+    "BMY",
+    "Bristol Myers Squibb"
+  ],
+  [
+    "BNY",
+    "BNY Mellon"
+  ],
+  [
+    "BR",
+    "Broadridge Financial Solutions"
+  ],
+  [
     "BRK-B",
     "Berkshire Hathaway"
+  ],
+  [
+    "BRO",
+    "Brown & Brown"
   ],
   [
     "BSX",
     "Boston Scientific"
   ],
   [
+    "BX",
+    "Blackstone Inc."
+  ],
+  [
+    "BXP",
+    "BXP, Inc."
+  ],
+  [
     "C",
     "Citigroup"
+  ],
+  [
+    "CAH",
+    "Cardinal Health"
+  ],
+  [
+    "CARR",
+    "Carrier Global"
+  ],
+  [
+    "CASY",
+    "Casey's"
   ],
   [
     "CAT",
@@ -1631,20 +1859,112 @@ US_UNIVERSE = [
     "Chubb Limited"
   ],
   [
+    "CBOE",
+    "Cboe Global Markets"
+  ],
+  [
+    "CBRE",
+    "CBRE Group"
+  ],
+  [
+    "CCEP",
+    "Coca-Cola Europacific"
+  ],
+  [
+    "CCI",
+    "Crown Castle"
+  ],
+  [
+    "CCL",
+    "Carnival Corporation"
+  ],
+  [
     "CDNS",
     "Cadence Design Systems"
+  ],
+  [
+    "CDW",
+    "CDW Corporation"
   ],
   [
     "CEG",
     "Constellation Energy"
   ],
   [
+    "CF",
+    "CF Industries"
+  ],
+  [
+    "CFG",
+    "Citizens Financial Group"
+  ],
+  [
+    "CHD",
+    "Church & Dwight"
+  ],
+  [
+    "CHRW",
+    "C.H. Robinson"
+  ],
+  [
+    "CHTR",
+    "Charter Communications"
+  ],
+  [
+    "CI",
+    "Cigna"
+  ],
+  [
+    "CIEN",
+    "Ciena"
+  ],
+  [
+    "CINF",
+    "Cincinnati Financial"
+  ],
+  [
+    "CL",
+    "Colgate-Palmolive"
+  ],
+  [
     "CLS",
     "Celestica"
   ],
   [
+    "CLX",
+    "Clorox"
+  ],
+  [
+    "CMCSA",
+    "Comcast"
+  ],
+  [
+    "CME",
+    "CME Group"
+  ],
+  [
     "CMG",
     "Chipotle Mexican Grill"
+  ],
+  [
+    "CMI",
+    "Cummins"
+  ],
+  [
+    "CMS",
+    "CMS Energy"
+  ],
+  [
+    "CNC",
+    "Centene Corporation"
+  ],
+  [
+    "CNP",
+    "CenterPoint Energy"
+  ],
+  [
+    "COF",
+    "Capital One"
   ],
   [
     "COHR",
@@ -1655,16 +1975,44 @@ US_UNIVERSE = [
     "Coinbase"
   ],
   [
+    "COO",
+    "Cooper Companies (The)"
+  ],
+  [
     "COP",
     "ConocoPhillips"
+  ],
+  [
+    "COR",
+    "Cencora"
   ],
   [
     "COST",
     "Costco"
   ],
   [
+    "CPAY",
+    "Corpay"
+  ],
+  [
+    "CPRT",
+    "Copart"
+  ],
+  [
+    "CPT",
+    "Camden Property Trust"
+  ],
+  [
     "CRDO",
     "Credo Technology"
+  ],
+  [
+    "CRH",
+    "CRH plc"
+  ],
+  [
+    "CRL",
+    "Charles River Laboratories"
   ],
   [
     "CRM",
@@ -1675,12 +2023,56 @@ US_UNIVERSE = [
     "CrowdStrike"
   ],
   [
+    "CRWV",
+    "CoreWeave"
+  ],
+  [
     "CSCO",
     "Cisco"
   ],
   [
+    "CSGP",
+    "CoStar Group"
+  ],
+  [
+    "CSX",
+    "CSX Corporation"
+  ],
+  [
+    "CTAS",
+    "Cintas"
+  ],
+  [
+    "CTSH",
+    "Cognizant"
+  ],
+  [
+    "CVNA",
+    "Carvana"
+  ],
+  [
+    "CVS",
+    "CVS Health"
+  ],
+  [
     "CVX",
     "Chevron Corporation"
+  ],
+  [
+    "D",
+    "Dominion Energy"
+  ],
+  [
+    "DAL",
+    "Delta Air Lines"
+  ],
+  [
+    "DASH",
+    "DoorDash"
+  ],
+  [
+    "DD",
+    "DuPont"
   ],
   [
     "DDOG",
@@ -1691,8 +2083,24 @@ US_UNIVERSE = [
     "Deere & Company"
   ],
   [
+    "DECK",
+    "Deckers Brands"
+  ],
+  [
     "DELL",
     "Dell Technologies"
+  ],
+  [
+    "DG",
+    "Dollar General"
+  ],
+  [
+    "DGX",
+    "Quest Diagnostics"
+  ],
+  [
+    "DHI",
+    "D. R. Horton"
   ],
   [
     "DHR",
@@ -1703,56 +2111,372 @@ US_UNIVERSE = [
     "Walt Disney Company (The)"
   ],
   [
+    "DLR",
+    "Digital Realty"
+  ],
+  [
+    "DLTR",
+    "Dollar Tree"
+  ],
+  [
+    "DOC",
+    "Healthpeak Properties"
+  ],
+  [
+    "DOV",
+    "Dover Corporation"
+  ],
+  [
+    "DOW",
+    "Dow Inc."
+  ],
+  [
+    "DPZ",
+    "Domino's"
+  ],
+  [
+    "DRI",
+    "Darden Restaurants"
+  ],
+  [
+    "DTE",
+    "DTE Energy"
+  ],
+  [
     "DUK",
     "Duke Energy"
+  ],
+  [
+    "DVA",
+    "DaVita"
+  ],
+  [
+    "DVN",
+    "Devon Energy"
+  ],
+  [
+    "DXCM",
+    "Dexcom"
+  ],
+  [
+    "EBAY",
+    "eBay Inc."
+  ],
+  [
+    "ECHO",
+    "EchoStar"
+  ],
+  [
+    "ECL",
+    "Ecolab"
+  ],
+  [
+    "ED",
+    "Consolidated Edison"
+  ],
+  [
+    "EFX",
+    "Equifax"
+  ],
+  [
+    "EG",
+    "Everest Group"
+  ],
+  [
+    "EIX",
+    "Edison International"
+  ],
+  [
+    "EL",
+    "Estée Lauder Companies (The)"
+  ],
+  [
+    "ELV",
+    "Elevance Health"
+  ],
+  [
+    "EME",
+    "Emcor"
+  ],
+  [
+    "EMR",
+    "Emerson Electric"
+  ],
+  [
+    "ENTG",
+    "Entegris"
   ],
   [
     "EOG",
     "EOG Resources"
   ],
   [
+    "EQIX",
+    "Equinix"
+  ],
+  [
+    "EQT",
+    "EQT Corporation"
+  ],
+  [
+    "ERIE",
+    "Erie Indemnity"
+  ],
+  [
+    "ES",
+    "Eversource Energy"
+  ],
+  [
+    "ESS",
+    "Essex Property Trust"
+  ],
+  [
     "ETN",
     "Eaton Corporation"
+  ],
+  [
+    "ETR",
+    "Entergy"
+  ],
+  [
+    "EVRG",
+    "Evergy"
+  ],
+  [
+    "EW",
+    "Edwards Lifesciences"
+  ],
+  [
+    "EXC",
+    "Exelon"
+  ],
+  [
+    "EXE",
+    "Expand Energy"
+  ],
+  [
+    "EXPD",
+    "Expeditors International"
+  ],
+  [
+    "EXPE",
+    "Expedia Group"
+  ],
+  [
+    "EXR",
+    "Extra Space Storage"
+  ],
+  [
+    "F",
+    "Ford Motor Company"
   ],
   [
     "FANG",
     "Diamondback Energy"
   ],
   [
+    "FAST",
+    "Fastenal"
+  ],
+  [
     "FCX",
     "Freeport-McMoRan"
+  ],
+  [
+    "FDS",
+    "FactSet"
+  ],
+  [
+    "FDX",
+    "FedEx"
+  ],
+  [
+    "FDXF",
+    "FedEx Freight"
+  ],
+  [
+    "FE",
+    "FirstEnergy"
+  ],
+  [
+    "FERG",
+    "Ferguson Enterprises"
+  ],
+  [
+    "FFIV",
+    "F5, Inc."
+  ],
+  [
+    "FICO",
+    "Fair Isaac"
+  ],
+  [
+    "FIS",
+    "Fidelity National Information Services"
+  ],
+  [
+    "FISV",
+    "Fiserv"
+  ],
+  [
+    "FITB",
+    "Fifth Third Bancorp"
+  ],
+  [
+    "FIX",
+    "Comfort Systems USA"
+  ],
+  [
+    "FLEX",
+    "Flex Ltd."
+  ],
+  [
+    "FN",
+    "Fabrinet"
+  ],
+  [
+    "FOX",
+    "Fox Corporation (Class B)"
+  ],
+  [
+    "FOXA",
+    "Fox Corporation (Class A)"
+  ],
+  [
+    "FRT",
+    "Federal Realty Investment Trust"
+  ],
+  [
+    "FSLR",
+    "First Solar"
   ],
   [
     "FTNT",
     "Fortinet"
   ],
   [
+    "FTV",
+    "Fortive"
+  ],
+  [
+    "GD",
+    "General Dynamics"
+  ],
+  [
+    "GDDY",
+    "GoDaddy"
+  ],
+  [
     "GE",
     "GE Aerospace"
+  ],
+  [
+    "GEHC",
+    "GE HealthCare"
+  ],
+  [
+    "GEN",
+    "Gen Digital"
   ],
   [
     "GEV",
     "GE Vernova"
   ],
   [
+    "GFS",
+    "GlobalFoundries"
+  ],
+  [
     "GILD",
     "Gilead Sciences"
+  ],
+  [
+    "GIS",
+    "General Mills"
+  ],
+  [
+    "GL",
+    "Globe Life"
+  ],
+  [
+    "GLW",
+    "Corning Inc."
+  ],
+  [
+    "GM",
+    "General Motors"
+  ],
+  [
+    "GNRC",
+    "Generac"
+  ],
+  [
+    "GOOG",
+    "Alphabet Inc. (Class C)"
   ],
   [
     "GOOGL",
     "Alphabet"
   ],
   [
+    "GPC",
+    "Genuine Parts Company"
+  ],
+  [
+    "GPN",
+    "Global Payments"
+  ],
+  [
+    "GRMN",
+    "Garmin"
+  ],
+  [
     "GS",
     "Goldman Sachs"
+  ],
+  [
+    "GWW",
+    "W. W. Grainger"
+  ],
+  [
+    "HAL",
+    "Halliburton"
+  ],
+  [
+    "HAS",
+    "Hasbro"
+  ],
+  [
+    "HBAN",
+    "Huntington Bancshares"
+  ],
+  [
+    "HCA",
+    "HCA Healthcare"
   ],
   [
     "HD",
     "Home Depot (The)"
   ],
   [
+    "HIG",
+    "Hartford (The)"
+  ],
+  [
+    "HII",
+    "Huntington Ingalls Industries"
+  ],
+  [
+    "HLT",
+    "Hilton Worldwide"
+  ],
+  [
     "HON",
     "Honeywell Technologies"
+  ],
+  [
+    "HONA",
+    "Honeywell Aerospace"
   ],
   [
     "HOOD",
@@ -1767,12 +2491,72 @@ US_UNIVERSE = [
     "HP Inc."
   ],
   [
+    "HRL",
+    "Hormel Foods"
+  ],
+  [
+    "HSIC",
+    "Henry Schein"
+  ],
+  [
+    "HST",
+    "Host Hotels & Resorts"
+  ],
+  [
+    "HSY",
+    "Hershey Company (The)"
+  ],
+  [
+    "HUBB",
+    "Hubbell Incorporated"
+  ],
+  [
     "HUBS",
     "HUBS"
   ],
   [
+    "HUM",
+    "Humana"
+  ],
+  [
+    "HWM",
+    "Howmet Aerospace"
+  ],
+  [
+    "IBKR",
+    "Interactive Brokers"
+  ],
+  [
     "IBM",
     "IBM"
+  ],
+  [
+    "ICE",
+    "Intercontinental Exchange"
+  ],
+  [
+    "IDXX",
+    "Idexx Laboratories"
+  ],
+  [
+    "IEX",
+    "IDEX Corporation"
+  ],
+  [
+    "IFF",
+    "International Flavors & Fragrances"
+  ],
+  [
+    "ILMN",
+    "Illumina, Inc."
+  ],
+  [
+    "INCY",
+    "Incyte"
+  ],
+  [
+    "INSM",
+    "Insmed"
   ],
   [
     "INTC",
@@ -1783,12 +2567,64 @@ US_UNIVERSE = [
     "Intuit"
   ],
   [
+    "INVH",
+    "Invitation Homes"
+  ],
+  [
     "IONQ",
     "IONQ"
   ],
   [
+    "IP",
+    "International Paper"
+  ],
+  [
+    "IQV",
+    "IQVIA"
+  ],
+  [
+    "IR",
+    "Ingersoll Rand"
+  ],
+  [
+    "IRM",
+    "Iron Mountain"
+  ],
+  [
     "ISRG",
     "Intuitive Surgical"
+  ],
+  [
+    "IT",
+    "Gartner"
+  ],
+  [
+    "ITW",
+    "Illinois Tool Works"
+  ],
+  [
+    "IVZ",
+    "Invesco"
+  ],
+  [
+    "J",
+    "Jacobs Solutions"
+  ],
+  [
+    "JBHT",
+    "J.B. Hunt"
+  ],
+  [
+    "JBL",
+    "Jabil"
+  ],
+  [
+    "JCI",
+    "Johnson Controls"
+  ],
+  [
+    "JKHY",
+    "Jack Henry & Associates"
   ],
   [
     "JNJ",
@@ -1799,12 +2635,72 @@ US_UNIVERSE = [
     "JPMorgan Chase"
   ],
   [
+    "KDP",
+    "Keurig Dr Pepper"
+  ],
+  [
+    "KEY",
+    "KeyCorp"
+  ],
+  [
+    "KEYS",
+    "Keysight Technologies"
+  ],
+  [
+    "KHC",
+    "Kraft Heinz"
+  ],
+  [
+    "KIM",
+    "Kimco Realty"
+  ],
+  [
+    "KKR",
+    "KKR & Co."
+  ],
+  [
     "KLAC",
     "KLA Corporation"
   ],
   [
+    "KMB",
+    "Kimberly-Clark"
+  ],
+  [
+    "KMI",
+    "Kinder Morgan"
+  ],
+  [
     "KO",
     "Coca-Cola Company (The)"
+  ],
+  [
+    "KR",
+    "Kroger"
+  ],
+  [
+    "L",
+    "Loews Corporation"
+  ],
+  [
+    "LDOS",
+    "Leidos"
+  ],
+  [
+    "LEN",
+    "Lennar"
+  ],
+  [
+    "LH",
+    "Labcorp"
+  ],
+  [
+    "LHX",
+    "L3Harris"
+  ],
+  [
+    "LII",
+    "Lennox International"
   ],
   [
     "LIN",
@@ -1823,6 +2719,10 @@ US_UNIVERSE = [
     "Lockheed Martin"
   ],
   [
+    "LNT",
+    "Alliant Energy"
+  ],
+  [
     "LOW",
     "Lowe's"
   ],
@@ -1831,12 +2731,56 @@ US_UNIVERSE = [
     "Lam Research"
   ],
   [
+    "LSCC",
+    "Lattice Semi"
+  ],
+  [
+    "LULU",
+    "Lululemon Athletica"
+  ],
+  [
+    "LUV",
+    "Southwest Airlines"
+  ],
+  [
+    "LVS",
+    "Las Vegas Sands"
+  ],
+  [
+    "LYB",
+    "LyondellBasell"
+  ],
+  [
+    "LYV",
+    "Live Nation Entertainment"
+  ],
+  [
     "MA",
     "Mastercard"
   ],
   [
+    "MAA",
+    "Mid-America Apartment Communities"
+  ],
+  [
+    "MAR",
+    "Marriott International"
+  ],
+  [
+    "MAS",
+    "Masco"
+  ],
+  [
     "MCD",
     "McDonald's"
+  ],
+  [
+    "MCHP",
+    "Microchip Technology"
+  ],
+  [
+    "MCK",
+    "McKesson"
   ],
   [
     "MCO",
@@ -1847,16 +2791,60 @@ US_UNIVERSE = [
     "MDB"
   ],
   [
+    "MDLZ",
+    "Mondelez International"
+  ],
+  [
+    "MDT",
+    "Medtronic"
+  ],
+  [
     "MELI",
     "MercadoLibre"
+  ],
+  [
+    "MET",
+    "MetLife"
   ],
   [
     "META",
     "Meta"
   ],
   [
+    "MGM",
+    "MGM Resorts"
+  ],
+  [
+    "MKC",
+    "McCormick & Company"
+  ],
+  [
+    "MLM",
+    "Martin Marietta Materials"
+  ],
+  [
+    "MMM",
+    "3M"
+  ],
+  [
+    "MNST",
+    "Monster Beverage"
+  ],
+  [
+    "MO",
+    "Altria"
+  ],
+  [
     "MOD",
     "MOD"
+  ],
+  [
+    "MOS",
+    "Mosaic Company (The)"
+  ],
+  [
+    "MPC",
+    "Marathon Petroleum"
   ],
   [
     "MPWR",
@@ -1867,6 +2855,14 @@ US_UNIVERSE = [
     "Merck & Co."
   ],
   [
+    "MRNA",
+    "Moderna"
+  ],
+  [
+    "MRSH",
+    "Marsh McLennan"
+  ],
+  [
     "MRVL",
     "Marvell 邁威爾"
   ],
@@ -1875,16 +2871,52 @@ US_UNIVERSE = [
     "Morgan Stanley"
   ],
   [
+    "MSCI",
+    "MSCI"
+  ],
+  [
     "MSFT",
     "Microsoft"
+  ],
+  [
+    "MSI",
+    "Motorola Solutions"
   ],
   [
     "MSTR",
     "Strategy"
   ],
   [
+    "MTB",
+    "M&T Bank"
+  ],
+  [
+    "MTD",
+    "Mettler Toledo"
+  ],
+  [
+    "MTSI",
+    "MACOM Tech"
+  ],
+  [
     "MU",
     "Micron"
+  ],
+  [
+    "NBIS",
+    "Nebius Group"
+  ],
+  [
+    "NCLH",
+    "Norwegian Cruise Line Holdings"
+  ],
+  [
+    "NDAQ",
+    "Nasdaq, Inc."
+  ],
+  [
+    "NDSN",
+    "Nordson Corporation"
   ],
   [
     "NEE",
@@ -1903,6 +2935,10 @@ US_UNIVERSE = [
     "Netflix"
   ],
   [
+    "NI",
+    "NiSource"
+  ],
+  [
     "NKE",
     "Nike, Inc."
   ],
@@ -1915,20 +2951,60 @@ US_UNIVERSE = [
     "ServiceNow"
   ],
   [
+    "NRG",
+    "NRG Energy"
+  ],
+  [
+    "NSC",
+    "Norfolk Southern"
+  ],
+  [
     "NTAP",
     "NetApp"
+  ],
+  [
+    "NTRS",
+    "Northern Trust"
   ],
   [
     "NU",
     "NU"
   ],
   [
+    "NUE",
+    "Nucor"
+  ],
+  [
     "NVDA",
     "NVIDIA"
   ],
   [
+    "NVR",
+    "NVR, Inc."
+  ],
+  [
+    "NWS",
+    "News Corp (Class B)"
+  ],
+  [
+    "NWSA",
+    "News Corp (Class A)"
+  ],
+  [
     "NXPI",
     "NXP Semiconductors"
+  ],
+  [
+    "O",
+    "Realty Income"
+  ],
+  [
+    "ODFL",
+    "Old Dominion"
+  ],
+  [
+    "OKE",
+    "Oneok"
   ],
   [
     "OKLO",
@@ -1939,24 +3015,60 @@ US_UNIVERSE = [
     "Okta, Inc."
   ],
   [
+    "OMC",
+    "Omnicom Group"
+  ],
+  [
     "ON",
     "ON Semiconductor"
+  ],
+  [
+    "ONTO",
+    "Onto Innovation"
   ],
   [
     "ORCL",
     "Oracle Corporation"
   ],
   [
+    "ORLY",
+    "O'Reilly Automotive"
+  ],
+  [
+    "OTIS",
+    "Otis Worldwide"
+  ],
+  [
     "OXY",
     "Occidental Petroleum"
+  ],
+  [
+    "P",
+    "Everpure"
   ],
   [
     "PANW",
     "Palo Alto Networks"
   ],
   [
+    "PAYX",
+    "Paychex"
+  ],
+  [
+    "PCAR",
+    "Paccar"
+  ],
+  [
+    "PCG",
+    "PG&E Corporation"
+  ],
+  [
     "PDD",
     "PDD Holdings"
+  ],
+  [
+    "PEG",
+    "Public Service Enterprise Group"
   ],
   [
     "PEP",
@@ -1965,6 +3077,10 @@ US_UNIVERSE = [
   [
     "PFE",
     "Pfizer"
+  ],
+  [
+    "PFG",
+    "Principal Financial Group"
   ],
   [
     "PG",
@@ -1979,20 +3095,88 @@ US_UNIVERSE = [
     "Parker Hannifin"
   ],
   [
+    "PHM",
+    "PulteGroup"
+  ],
+  [
+    "PKG",
+    "Packaging Corporation of America"
+  ],
+  [
+    "PLD",
+    "Prologis"
+  ],
+  [
     "PLTR",
     "Palantir Technologies"
+  ],
+  [
+    "PM",
+    "Philip Morris International"
+  ],
+  [
+    "PNC",
+    "PNC Financial Services"
+  ],
+  [
+    "PNR",
+    "Pentair"
+  ],
+  [
+    "PNW",
+    "Pinnacle West Capital"
+  ],
+  [
+    "PODD",
+    "Insulet Corporation"
+  ],
+  [
+    "PPG",
+    "PPG Industries"
+  ],
+  [
+    "PPL",
+    "PPL Corporation"
+  ],
+  [
+    "PRU",
+    "Prudential Financial"
+  ],
+  [
+    "PSA",
+    "Public Storage"
   ],
   [
     "PSTG",
     "Pure Storage"
   ],
   [
+    "PSX",
+    "Phillips 66"
+  ],
+  [
+    "PTC",
+    "PTC Inc."
+  ],
+  [
     "PWR",
     "Quanta Services"
   ],
   [
+    "PYPL",
+    "PayPal"
+  ],
+  [
+    "Q",
+    "Qnity Electronics"
+  ],
+  [
     "QCOM",
     "Qualcomm"
+  ],
+  [
+    "QQQ",
+    "那指100 ETF (QQQ)"
   ],
   [
     "RBLX",
@@ -2003,20 +3187,84 @@ US_UNIVERSE = [
     "RBRK"
   ],
   [
+    "RCL",
+    "Royal Caribbean Group"
+  ],
+  [
+    "RDDT",
+    "Reddit"
+  ],
+  [
+    "REG",
+    "Regency Centers"
+  ],
+  [
     "REGN",
     "Regeneron Pharmaceuticals"
+  ],
+  [
+    "RF",
+    "Regions Financial Corporation"
+  ],
+  [
+    "RJF",
+    "Raymond James Financial"
   ],
   [
     "RKLB",
     "Rocket Lab"
   ],
   [
+    "RKT",
+    "Rocket Companies"
+  ],
+  [
+    "RL",
+    "Ralph Lauren Corporation"
+  ],
+  [
+    "RMBS",
+    "Rambus"
+  ],
+  [
+    "RMD",
+    "ResMed"
+  ],
+  [
+    "ROK",
+    "Rockwell Automation"
+  ],
+  [
+    "ROL",
+    "Rollins, Inc."
+  ],
+  [
+    "ROP",
+    "Roper Technologies"
+  ],
+  [
+    "ROST",
+    "Ross Stores"
+  ],
+  [
+    "RSG",
+    "Republic Services"
+  ],
+  [
     "RTX",
     "RTX Corporation"
   ],
   [
+    "RVTY",
+    "Revvity"
+  ],
+  [
     "S",
     "S"
+  ],
+  [
+    "SBAC",
+    "SBA Communications"
   ],
   [
     "SBUX",
@@ -2043,12 +3291,40 @@ US_UNIVERSE = [
     "Sherwin-Williams"
   ],
   [
+    "SITM",
+    "SiTime"
+  ],
+  [
+    "SJM",
+    "J.M. Smucker Company (The)"
+  ],
+  [
+    "SKYD",
+    "Skydance"
+  ],
+  [
     "SLB",
     "Schlumberger"
   ],
   [
     "SMCI",
     "Supermicro"
+  ],
+  [
+    "SMH",
+    "半導體 ETF (SMH)"
+  ],
+  [
+    "SN",
+    "SharkNinja"
+  ],
+  [
+    "SNA",
+    "Snap-on"
+  ],
+  [
+    "SNDK",
+    "Sandisk"
   ],
   [
     "SNOW",
@@ -2067,6 +3343,14 @@ US_UNIVERSE = [
     "SOFI"
   ],
   [
+    "SOLV",
+    "Solventum"
+  ],
+  [
+    "SPG",
+    "Simon Property Group"
+  ],
+  [
     "SPGI",
     "S&P Global"
   ],
@@ -2075,20 +3359,96 @@ US_UNIVERSE = [
     "SPOT"
   ],
   [
+    "SPY",
+    "標普500 ETF (SPY)"
+  ],
+  [
+    "SRE",
+    "Sempra"
+  ],
+  [
+    "STE",
+    "Steris"
+  ],
+  [
+    "STLD",
+    "Steel Dynamics"
+  ],
+  [
+    "STT",
+    "State Street Corporation"
+  ],
+  [
     "STX",
     "Seagate Technology"
+  ],
+  [
+    "STZ",
+    "Constellation Brands"
+  ],
+  [
+    "SW",
+    "Smurfit Westrock"
+  ],
+  [
+    "SWK",
+    "Stanley Black & Decker"
+  ],
+  [
+    "SWKS",
+    "Skyworks Solutions"
+  ],
+  [
+    "SYF",
+    "Synchrony Financial"
   ],
   [
     "SYK",
     "Stryker Corporation"
   ],
   [
+    "SYY",
+    "Sysco"
+  ],
+  [
     "T",
     "AT&T"
   ],
   [
+    "TDG",
+    "TransDigm Group"
+  ],
+  [
+    "TDY",
+    "Teledyne Technologies"
+  ],
+  [
     "TEAM",
     "Atlassian"
+  ],
+  [
+    "TEL",
+    "TE Connectivity"
+  ],
+  [
+    "TER",
+    "Teradyne"
+  ],
+  [
+    "TFC",
+    "Truist Financial"
+  ],
+  [
+    "TGT",
+    "Target Corporation"
+  ],
+  [
+    "TJX",
+    "TJX Companies"
+  ],
+  [
+    "TKO",
+    "TKO Group Holdings"
   ],
   [
     "TMO",
@@ -2099,6 +3459,38 @@ US_UNIVERSE = [
     "T-Mobile US"
   ],
   [
+    "TPL",
+    "Texas Pacific Land Corporation"
+  ],
+  [
+    "TPR",
+    "Tapestry, Inc."
+  ],
+  [
+    "TRGP",
+    "Targa Resources"
+  ],
+  [
+    "TRI",
+    "Thomson Reuters"
+  ],
+  [
+    "TRMB",
+    "Trimble Inc."
+  ],
+  [
+    "TROW",
+    "T. Rowe Price"
+  ],
+  [
+    "TRV",
+    "Travelers Companies (The)"
+  ],
+  [
+    "TSCO",
+    "Tractor Supply"
+  ],
+  [
     "TSLA",
     "Tesla, Inc."
   ],
@@ -2107,16 +3499,56 @@ US_UNIVERSE = [
     "TSMC ADR"
   ],
   [
+    "TSN",
+    "Tyson Foods"
+  ],
+  [
     "TT",
     "Trane Technologies"
+  ],
+  [
+    "TTWO",
+    "Take-Two Interactive"
+  ],
+  [
+    "TWLO",
+    "Twilio"
   ],
   [
     "TXN",
     "Texas Instruments"
   ],
   [
+    "TXT",
+    "Textron"
+  ],
+  [
+    "TYL",
+    "Tyler Technologies"
+  ],
+  [
+    "UAL",
+    "United Airlines Holdings"
+  ],
+  [
     "UBER",
     "Uber"
+  ],
+  [
+    "UDR",
+    "UDR, Inc."
+  ],
+  [
+    "UHS",
+    "Universal Health Services"
+  ],
+  [
+    "ULTA",
+    "Ulta Beauty"
+  ],
+  [
+    "UMC",
+    "聯電 ADR"
   ],
   [
     "UNH",
@@ -2127,8 +3559,52 @@ US_UNIVERSE = [
     "Union Pacific Corporation"
   ],
   [
+    "UPS",
+    "United Parcel Service"
+  ],
+  [
+    "URI",
+    "United Rentals"
+  ],
+  [
+    "USB",
+    "U.S. Bancorp"
+  ],
+  [
     "V",
     "Visa Inc."
+  ],
+  [
+    "VEEV",
+    "Veeva Systems"
+  ],
+  [
+    "VICI",
+    "Vici Properties"
+  ],
+  [
+    "VLO",
+    "Valero Energy"
+  ],
+  [
+    "VLTO",
+    "Veralto"
+  ],
+  [
+    "VMC",
+    "Vulcan Materials Company"
+  ],
+  [
+    "VMRK",
+    "Vivmark Residential"
+  ],
+  [
+    "VRSK",
+    "Verisk Analytics"
+  ],
+  [
+    "VRSN",
+    "Verisign"
   ],
   [
     "VRT",
@@ -2143,8 +3619,28 @@ US_UNIVERSE = [
     "Vistra Corp."
   ],
   [
+    "VTR",
+    "Ventas"
+  ],
+  [
+    "VTRS",
+    "Viatris"
+  ],
+  [
+    "VYLR",
+    "Vylor"
+  ],
+  [
     "VZ",
     "Verizon"
+  ],
+  [
+    "WAB",
+    "Wabtec"
+  ],
+  [
+    "WAT",
+    "Waters Corporation"
   ],
   [
     "WDAY",
@@ -2155,19 +3651,87 @@ US_UNIVERSE = [
     "Western Digital"
   ],
   [
+    "WEC",
+    "WEC Energy Group"
+  ],
+  [
+    "WELL",
+    "Welltower"
+  ],
+  [
     "WFC",
     "Wells Fargo"
+  ],
+  [
+    "WM",
+    "Waste Management"
+  ],
+  [
+    "WMB",
+    "Williams Companies"
   ],
   [
     "WMT",
     "Walmart"
   ],
   [
+    "WRB",
+    "W. R. Berkley Corporation"
+  ],
+  [
+    "WSM",
+    "Williams-Sonoma, Inc."
+  ],
+  [
+    "WST",
+    "West Pharmaceutical Services"
+  ],
+  [
+    "WTW",
+    "Willis Towers Watson"
+  ],
+  [
+    "WY",
+    "Weyerhaeuser"
+  ],
+  [
+    "WYNN",
+    "Wynn Resorts"
+  ],
+  [
+    "XEL",
+    "Xcel Energy"
+  ],
+  [
     "XOM",
     "ExxonMobil"
   ],
   [
+    "XYL",
+    "Xylem Inc."
+  ],
+  [
+    "XYZ",
+    "Block, Inc."
+  ],
+  [
+    "YUM",
+    "Yum! Brands"
+  ],
+  [
+    "ZBH",
+    "Zimmer Biomet"
+  ],
+  [
+    "ZBRA",
+    "Zebra Technologies"
+  ],
+  [
     "ZS",
     "Zscaler"
+  ],
+  [
+    "ZTS",
+    "Zoetis"
   ]
 ]
