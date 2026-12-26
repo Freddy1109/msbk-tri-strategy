@@ -1,19 +1,19 @@
-name: Tri-Strategy Auto Scan (08:00 / 13:00 / 18:00 / 22:00 Taipei)
+name: Tri-Strategy Full Scan (08:00 / 13:00 / 18:00 / 22:00 Taipei)
 
 on:
   schedule:
-    # 週一至週五 台灣時間 08:00（UTC 00:00 — 美股收盤後、台股開盤前）
+    # 週一至週五 台灣時間 08:00（UTC 00:00 — 美股收盤後、台日開盤前）
     - cron: '0 0 * * 1-5'
     # 週一至週五 台灣時間 13:00（UTC 05:00 — 台股尾盤前 30 分鐘）
     - cron: '0 5 * * 1-5'
     # 週一至週五 台灣時間 18:00（UTC 10:00 — 台股盤後定盤確認）
     - cron: '0 10 * * 1-5'
-    # 週一至週五 台灣時間 22:00（UTC 14:00 — 美股開盤前後預覽）
+    # 週一至週五 台灣時間 22:00（UTC 14:00 — 融資維持率更新後＆美股開盤預覽）
     - cron: '0 14 * * 1-5'
   workflow_dispatch:
 
 concurrency:
-  group: tri-strategy-top10-scan
+  group: tri-strategy-full-scan
   cancel-in-progress: false
 
 permissions:
@@ -22,7 +22,7 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout main branch
         uses: actions/checkout@v4
@@ -36,12 +36,28 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run bulletproof TW & US tri-strategy Top 10 scan
+      - name: Set Timezone to Asia/Taipei
+        run: sudo timedatectl set-timezone Asia/Taipei
+
+      - name: Run Full-Market Green-Light + Watchlist Tri-Score Screener (TW/US/JP)
+        run: |
+          for attempt in 1 2; do
+            echo "=== Screener attempt $attempt ==="
+            if python3 screener_engine.py; then
+              break
+            fi
+            if [ "$attempt" -eq 2 ]; then
+              echo "Screener failed after 2 attempts, preserving previous daily_screener.json"
+            fi
+            sleep 10
+          done
+
+      - name: Run TW & US Tri-Strategy Top 10 Scan
         env:
           SCAN_SOURCE: github-actions
         run: |
           for attempt in 1 2; do
-            echo "=== Scan attempt $attempt ==="
+            echo "=== Top10 attempt $attempt ==="
             if python3 scan_top10.py; then
               break
             fi
@@ -51,33 +67,38 @@ jobs:
             sleep 10
           done
 
-      - name: Validate JSON snapshot before commit
+      - name: Validate JSON snapshots before commit
         run: |
           python3 -c "
           import json
-          d = json.load(open('top10_snapshot.json', encoding='utf-8'))
-          assert d.get('updated_at'), 'missing updated_at'
-          assert len((d.get('TW') or {}).get('top10_s3') or []) == 10, 'TW top10 incomplete'
-          assert len((d.get('US') or {}).get('top10_s3') or []) == 10, 'US top10 incomplete'
-          print('Validated OK:', d['updated_at'], 'TW=', d['TW']['scanned'], 'US=', d['US']['scanned'])
+          t = json.load(open('top10_snapshot.json', encoding='utf-8'))
+          assert t.get('updated_at'), 'missing top10 updated_at'
+          assert len((t.get('TW') or {}).get('top10_s3') or []) == 10, 'TW top10 incomplete'
+          assert len((t.get('US') or {}).get('top10_s3') or []) == 10, 'US top10 incomplete'
+          s = json.load(open('daily_screener.json', encoding='utf-8'))
+          assert s.get('ok') and len(s.get('by_code') or {}) >= 200, 'daily_screener incomplete'
+          has_s3 = sum(1 for v in s['by_code'].values() if isinstance(v, dict) and v.get('s3') is not None)
+          print('Validated OK:', t['updated_at'], '| screener by_code=', len(s['by_code']), 'with_tri=', has_s3)
           "
 
-      - name: Commit and push updated snapshot (rebase-safe 5x retry)
+      - name: Commit and push updated snapshots (rebase-safe 5x retry)
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           cp top10_snapshot.json /tmp/top10_latest.json
+          cp daily_screener.json /tmp/screener_latest.json
           for i in 1 2 3 4 5; do
             git fetch origin main
             git reset --hard origin/main
             cp /tmp/top10_latest.json top10_snapshot.json
-            git add top10_snapshot.json
+            cp /tmp/screener_latest.json daily_screener.json
+            git add top10_snapshot.json daily_screener.json
             if git diff --cached --quiet; then
-              echo "Snapshot unchanged, skipping commit."
+              echo "Snapshots unchanged, skipping commit."
               exit 0
             fi
             TS=$(python3 -c "import json; print(json.load(open('top10_snapshot.json'))['updated_at'])")
-            git commit -m "chore: auto-update TW & US Top 10 (${TS} TPE)"
+            git commit -m "chore: auto-update tri-strategy snapshots (${TS} TPE)"
             if git push origin HEAD:main; then
               echo "Successfully pushed update at ${TS} TPE"
               exit 0

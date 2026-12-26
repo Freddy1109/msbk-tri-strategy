@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MSBK綠燈掃描" />
+  <meta name="theme-color" content="#f4f6f9" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <title>MSBK 每日盤前買進綠燈掃描｜台股・美股・日股</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --card-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0369a1;
+      --up: #be123c;
+      --down: #047857;
+      --ok: #15803d;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 15px; line-height: 1.48;
+      overflow-x: clip;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px;
+    }
+    .topbar-inner {
+      max-width: 1040px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .brand-title { font-size: 1.02rem; font-weight: 900; display: flex; align-items: center; gap: 7px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; flex-shrink: 0; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-links { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-ghost {
+      text-decoration: none; background: var(--card); color: #1e293b;
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .btn-ghost:hover { border-color: rgba(56, 189, 248, 0.55); color: #0f172a; }
+    .btn-accent {
+      text-decoration: none; background: rgba(56, 189, 248, 0.16); color: #0369a1;
+      border: 1px solid rgba(56, 189, 248, 0.42); border-radius: 10px;
+      padding: 7px 10px; font-size: 0.78rem; font-weight: 800; white-space: nowrap;
+    }
+    @media (max-width: 680px) {
+      .topbar { padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; }
+      .topbar-inner { flex-direction: column; align-items: stretch; gap: 7px; }
+      .brand-title { font-size: 0.94rem; }
+      .brand-sub { font-size: 0.69rem; }
+      .nav-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+      .nav-links a { text-align: center; padding: 6px 8px; font-size: 0.75rem; }
+    }
+
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 14px 14px 48px; }
+
+    /* Region Switcher (TW / US / JP) */
+    .region-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 13px;
+    }
+    .reg-btn {
+      background: var(--card); border: 1.5px solid var(--border); border-radius: 14px;
+      padding: 10px 12px; cursor: pointer; color: #1e293b; text-align: left;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      transition: all 0.16s;
+    }
+    .reg-btn:hover { border-color: rgba(56, 189, 248, 0.5); color: #0f172a; }
+    .reg-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(34, 197, 94, 0.12));
+      border-color: var(--accent); color: #0f172a; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+    }
+    .reg-main { font-size: 0.92rem; font-weight: 900; line-height: 1.25; }
+    .reg-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+    .reg-badge {
+      font-size: 0.72rem; font-weight: 900; padding: 3px 8px; border-radius: 999px;
+      background: rgba(241, 245, 249, 0.95); border: 1px solid var(--border); white-space: nowrap;
+    }
+    .cust-pill {
+      font-size: 0.65rem; padding: 1px 6px; border-radius: 999px; margin-left: 5px; font-weight: 900;
+      background: rgba(251, 191, 36, 0.22); color: #b45309; border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+    @media (max-width: 640px) {
+      .region-bar { gap: 6px; }
+      .reg-btn { padding: 8px 9px; flex-direction: column; align-items: flex-start; }
+      .reg-main { font-size: 0.84rem; }
+    }
+
+    /* Market Banner */
+    .mkt-card {
+      background: linear-gradient(145deg, #ffffff, #111b30);
+      border: 1.5px solid var(--border); border-left: 5px solid var(--accent);
+      border-radius: 16px; padding: 15px 16px; margin-bottom: 14px;
+    }
+    .mkt-card.open { border-left-color: var(--ok); border-color: rgba(34, 197, 94, 0.45); }
+    .mkt-card.locked { border-left-color: var(--danger); border-color: rgba(239, 68, 68, 0.45); }
+    .mkt-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mkt-title { font-size: 1.06rem; font-weight: 900; color: #0f172a; }
+    .mkt-meta { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+    .mkt-stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px;
+    }
+    @media (max-width: 680px) { .mkt-stats { grid-template-columns: repeat(2, 1fr); } }
+    .ms-box {
+      background: rgba(241, 245, 249, 0.95); border: 1px solid var(--border);
+      border-radius: 11px; padding: 9px 11px;
+    }
+    .ms-k { font-size: 0.71rem; color: var(--muted); font-weight: 700; }
+    .ms-v { font-size: 0.98rem; font-weight: 900; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .ms-s { font-size: 0.71rem; color: #475569; margin-top: 2px; }
+
+    /* KPI Tabs (6 cols for TW, 5 cols for US, 4 cols for JP) */
+    .kpi-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 14px;
+    }
+    .kpi-tabs.cols-5 { grid-template-columns: repeat(5, 1fr); }
+    .kpi-tabs.cols-6 { grid-template-columns: repeat(6, 1fr); }
+    @media (max-width: 920px) { .kpi-tabs.cols-6, .kpi-tabs.cols-5 { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 620px) { .kpi-tabs, .kpi-tabs.cols-5, .kpi-tabs.cols-6 { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-tab.t-orange.active { border-color: #fb923c; background: rgba(251, 146, 60, 0.15); }
+    .kpi-tab.t-purple.active { border-color: #c084fc; background: rgba(192, 132, 252, 0.16); }
+    .kpi-tab {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 12px 13px; cursor: pointer; text-align: left;
+      color: var(--text); transition: all 0.16s;
+    }
+    .kpi-tab:hover { border-color: rgba(56, 189, 248, 0.45); }
+    .kpi-tab.active { background: #eef2f7; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16); }
+    .kpi-tab.t-green.active { border-color: var(--ok); background: rgba(34, 197, 94, 0.14); }
+    .kpi-tab.t-star.active { border-color: var(--warn); background: rgba(251, 191, 36, 0.14); }
+    .kpi-tab.t-blue.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    .kpi-tab.t-red.active { border-color: var(--danger); background: rgba(239, 68, 68, 0.14); }
+    .kpi-label { font-size: 0.8rem; font-weight: 800; color: #1e293b; }
+    .kpi-num { font-size: 1.65rem; font-weight: 900; margin: 2px 0; font-variant-numeric: tabular-nums; }
+    .kpi-desc { font-size: 0.71rem; color: var(--muted); }
+
+    /* Top-5 Fundamental Auto-Audit Panel */
+    .top5-card {
+      background: linear-gradient(145deg, #f8fafc, #0e192d);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 16px; padding: 14px 15px; margin-bottom: 14px;
+    }
+    .top5-hd {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .top5-title { font-size: 0.94rem; font-weight: 900; color: #0f172a; }
+    .top5-sub { font-size: 0.73rem; color: #475569; }
+    .top5-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px;
+    }
+    @media (max-width: 920px) { .top5-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .top5-grid { grid-template-columns: 1fr; } }
+    .t5-item {
+      background: rgba(241, 245, 249, 0.95); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 11px; cursor: pointer;
+      display: flex; flex-direction: column; gap: 6px; transition: border-color 0.15s, transform 0.12s;
+    }
+    .t5-item:hover { border-color: rgba(56, 189, 248, 0.65); transform: translateY(-1px); }
+    .t5-item.tone-ok { border-top: 3px solid var(--ok); }
+    .t5-item.tone-warn { border-top: 3px solid var(--warn); }
+    .t5-item.tone-danger { border-top: 3px solid var(--danger); opacity: 0.78; }
+    .t5-item.tone-info { border-top: 3px solid var(--accent); }
+    .t5-pv { font-size: 0.64rem; color: #475569; font-weight: 700; margin-left: 3px; }
+    .t5-verdict {
+      font-size: 0.67rem; font-weight: 900; padding: 2px 6px; border-radius: 6px;
+      display: inline-block; width: fit-content;
+    }
+    .t5-verdict.ok { background: rgba(34, 197, 94, 0.22); color: #15803d; border: 1px solid rgba(34, 197, 94, 0.42); }
+    .t5-verdict.warn { background: rgba(251, 191, 36, 0.16); color: #b45309; border: 1px solid rgba(251, 191, 36, 0.35); }
+    .t5-verdict.danger { background: rgba(239, 68, 68, 0.22); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .t5-verdict.info { background: rgba(56, 189, 248, 0.16); color: #0369a1; }
+    .aud-pill {
+      font-size: 0.65rem; padding: 1px 6px; border-radius: 999px; margin-left: 5px; font-weight: 900;
+      display: inline-block; vertical-align: middle;
+    }
+    .aud-ok { background: rgba(34, 197, 94, 0.22); color: #15803d; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .aud-warn { background: rgba(251, 191, 36, 0.18); color: #b45309; }
+    .aud-danger { background: rgba(239, 68, 68, 0.24); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .aud-chase { background: rgba(8, 145, 178, 0.28); color: #0e7490; border: 1px solid rgba(34, 211, 238, 0.55); }
+    .aud-chase-lock { background: rgba(217, 119, 6, 0.22); color: #b45309; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .aud-kc { background: #ffedd5; color: #9a3412; border: 1.5px solid #ea580c; }
+    .aud-kc-bear { background: #fef3c7; color: #92400e; border: 1.5px solid #d97706; }
+    .kc-filter-btn {
+      background: #fff7ed; color: #9a3412; border: 1.5px solid #fb923c;
+      border-radius: 10px; padding: 6px 11px; font-size: 0.79rem; font-weight: 900;
+      cursor: pointer; transition: all 0.14s; white-space: nowrap;
+    }
+    .kc-filter-btn:hover { background: #ffedd5; border-color: #ea580c; }
+    .kc-filter-btn.on { background: #c2410c; color: #ffffff !important; border-color: #9a3412; }
+    .t5-top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+    .t5-rk { font-size: 0.7rem; font-weight: 900; color: #0369a1; }
+    .t5-nm { font-size: 0.84rem; font-weight: 900; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .t5-px { font-size: 0.73rem; color: #1e293b; font-variant-numeric: tabular-nums; }
+    .t5-badge {
+      font-size: 0.69rem; font-weight: 800; padding: 2px 7px; border-radius: 7px;
+      display: inline-block; width: fit-content;
+    }
+    .t5-badge.ok { background: rgba(34, 197, 94, 0.18); color: #15803d; }
+    .t5-badge.warn { background: rgba(251, 191, 36, 0.18); color: #b45309; }
+    .t5-badge.danger { background: rgba(239, 68, 68, 0.18); color: #b91c1c; }
+    .t5-badge.info { background: rgba(56, 189, 248, 0.16); color: #0369a1; }
+    .t5-kv {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px;
+      font-size: 0.71rem; font-variant-numeric: tabular-nums;
+      border-top: 1px dashed rgba(15, 23, 42, 0.18); padding-top: 6px;
+    }
+    .t5-k { color: var(--muted); }
+    .t5-v { text-align: right; font-weight: 800; color: #0f172a; }
+    .t5-biz {
+      font-size: 0.69rem; color: #1e293b; line-height: 1.42;
+      background: rgba(241, 245, 249, 0.95); border: 1px solid rgba(15, 23, 42, 0.18);
+      border-radius: 7px; padding: 5px 7px;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .t5-ind {
+      display: inline-block; font-size: 0.63rem; font-weight: 900;
+      background: rgba(56, 189, 248, 0.16); color: #0369a1;
+      border: 1px solid rgba(56, 189, 248, 0.32); border-radius: 5px;
+      padding: 0px 5px; margin-right: 5px; vertical-align: 0.5px;
+    }
+    .t5-chg {
+      font-size: 0.67rem; line-height: 1.38; border-radius: 7px; padding: 5px 7px;
+      font-weight: 700;
+    }
+    .t5-chg.is-new {
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.34); color: #0369a1;
+    }
+    .t5-chg.is-kept {
+      background: rgba(16, 185, 129, 0.10); border: 1px solid rgba(16, 185, 129, 0.28); color: #047857;
+    }
+    .top5-diff-box {
+      margin-top: 7px; padding: 7px 10px; border-radius: 9px;
+      background: rgba(241, 245, 249, 0.95); border: 1px solid rgba(56, 189, 248, 0.25);
+      font-size: 0.73rem; line-height: 1.5; color: #1e293b;
+    }
+    .top5-diff-row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+    .top5-diff-row + .top5-diff-row { margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(15, 23, 42, 0.18); }
+    .diff-tag-in { color: #0369a1; font-weight: 900; }
+    .diff-tag-out { color: #be123c; font-weight: 900; }
+
+    /* Filter Toolbar */
+    .page-ts-bar {
+      display: block;
+      font-size: 0.7rem; color: var(--muted);
+      background: rgba(241, 245, 249, 0.95);
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      border-radius: 8px;
+      padding: 4px 10px;
+      line-height: 1.42;
+      font-variant-numeric: tabular-nums;
+    }
+    .page-ts-bar strong { color: #1e293b; font-weight: 700; }
+    .page-ts-bar .ts-now { color: #0369a1; font-weight: 700; margin-left: 4px; white-space: nowrap; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 12px; margin-bottom: 12px;
+    }
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .seg button {
+      background: transparent; border: none; color: #1e293b;
+      padding: 6px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .seg button.on { background: var(--accent); color: #0b1120; font-weight: 900; }
+    .toolbar input, .toolbar select {
+      background: #f8fafc; color: var(--text); border: 1px solid rgba(15, 23, 42, 0.18);
+      border-radius: 10px; padding: 6px 10px; font-size: 0.82rem; font-weight: 700; outline: none;
+    }
+    .toolbar input { width: 150px; }
+    .tab-explain {
+      margin-left: auto; font-size: 0.76rem; color: #475569; font-weight: 600;
+    }
+
+    /* Stock List Table */
+    .list-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+    }
+    .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 0.83rem;
+      font-variant-numeric: tabular-nums; min-width: 820px;
+    }
+    th {
+      background: #f8fafc; color: var(--muted); font-weight: 800; font-size: 0.75rem;
+      padding: 10px 9px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    th:first-child, td:first-child { text-align: left; padding-left: 14px; }
+    td {
+      padding: 10px 9px; text-align: right; border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      white-space: nowrap; vertical-align: middle;
+    }
+    tbody tr { cursor: pointer; transition: background 0.12s; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.1); }
+    .st-link { color: inherit; text-decoration: none; display: block; }
+    .st-code { font-weight: 900; color: var(--accent); margin-right: 6px; }
+    .st-name { font-weight: 800; color: #0f172a; }
+    .ex-pill {
+      font-size: 0.66rem; padding: 1px 6px; border-radius: 999px; margin-left: 5px; font-weight: 800;
+      background: rgba(15, 23, 42, 0.18); color: #1e293b;
+    }
+    .ex-pill.otc { background: rgba(167, 139, 250, 0.2); color: #6d28d9; }
+    .etf-pill {
+      font-size: 0.66rem; padding: 2px 7px; border-radius: 999px; margin-left: 5px; font-weight: 800;
+      display: inline-block; vertical-align: middle;
+    }
+    .etf-mkt { background: rgba(56, 189, 248, 0.18); color: #0369a1; }
+    .etf-tech { background: rgba(192, 132, 252, 0.2); color: #6d28d9; }
+    .etf-div { background: rgba(34, 197, 94, 0.18); color: #15803d; }
+    .etf-2x { background: rgba(251, 146, 60, 0.24); color: #c2410c; border: 1px solid rgba(251, 146, 60, 0.45); }
+    .etf-bond { background: rgba(45, 212, 191, 0.18); color: #0f766e; }
+    .etf-sec { background: rgba(251, 191, 36, 0.18); color: #b45309; }
+    .etf-bar {
+      background: linear-gradient(145deg, rgba(88, 28, 135, 0.22), #ffffff);
+      border: 1px solid rgba(192, 132, 252, 0.35); border-radius: 14px;
+      padding: 11px 13px; margin-bottom: 12px; display: none; flex-direction: column; gap: 8px;
+    }
+    .etf-bar-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .etf-chip {
+      background: rgba(241, 245, 249, 0.95); color: #1e293b; border: 1px solid rgba(15, 23, 42, 0.18);
+      border-radius: 999px; padding: 5px 11px; font-size: 0.76rem; font-weight: 800; cursor: pointer;
+      transition: all 0.14s;
+    }
+    .etf-chip:hover { border-color: rgba(192, 132, 252, 0.65); color: #5b21b6; }
+    .etf-chip.on { background: #c084fc; color: #0b1120; border-color: #c084fc; }
+    .etf-chip.on-green { background: #22c55e; color: #052e16; border-color: #22c55e; }
+    .etf-tip { font-size: 0.73rem; color: #1e293b; line-height: 1.45; }
+    .flow-top3 {
+      display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+      padding: 8px 10px; border-radius: 10px;
+      background: rgba(241, 245, 249, 0.95); border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .flow-lbl { font-size: 0.74rem; font-weight: 900; color: #b45309; margin-right: 2px; }
+    .flow-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 8px; text-decoration: none;
+      background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.38);
+      color: #0f172a; font-size: 0.75rem; font-weight: 800; cursor: pointer;
+    }
+    .flow-pill:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.2); }
+    .score-pill {
+      display: inline-block; min-width: 44px; text-align: center;
+      padding: 3px 8px; border-radius: 8px; font-weight: 900; font-size: 0.84rem;
+    }
+    .sc-hi { background: rgba(34, 197, 94, 0.22); color: #15803d; }
+    .sc-mid { background: rgba(56, 189, 248, 0.2); color: #0369a1; }
+    .sc-warn { background: rgba(251, 191, 36, 0.2); color: #b45309; }
+    .sc-lo { background: rgba(239, 68, 68, 0.2); color: #b91c1c; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .flat { color: var(--muted); }
+    .note-cell { text-align: left; font-size: 0.75rem; color: #1e293b; white-space: normal; min-width: 150px; }
+
+    .empty-box {
+      padding: 36px 18px; text-align: center; color: #1e293b; line-height: 1.7;
+    }
+    .empty-box b { color: #0f172a; font-size: 1rem; display: block; margin-bottom: 6px; }
+    .empty-cta {
+      margin-top: 12px; display: inline-block;
+      background: rgba(251, 191, 36, 0.18); color: #b45309; border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px; padding: 8px 14px; font-weight: 800; font-size: 0.84rem; cursor: pointer;
+    }
+    .footnote {
+      font-size: 0.73rem; color: #475569; text-align: center; margin-top: 18px; line-height: 1.65;
+    }
+    .playbook-card {
+      margin: 0 0 12px;
+      background: linear-gradient(135deg, #ffffff, #ffffff);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 16px; padding: 12px 15px;
+    }
+    .playbook-card > summary {
+      list-style: none; cursor: pointer; user-select: none;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 6px;
+    }
+    .playbook-card > summary::-webkit-details-marker { display: none; }
+    .pb-toggle {
+      font-size: 0.72rem; font-weight: 800; color: #0369a1;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 999px; padding: 2px 9px;
+    }
+    .playbook-card[open] .pb-toggle::after { content: '▲ 收合'; }
+    .playbook-card:not([open]) .pb-toggle::after { content: '▼ 展開速查'; }
+    .pb-title { font-size: 0.92rem; font-weight: 900; color: #0f172a; }
+    .pb-sub { font-size: 0.74rem; color: #475569; }
+    .pb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+    @media (max-width: 820px) { .pb-grid { grid-template-columns: 1fr; } }
+    .pb-box {
+      background: rgba(241, 245, 249, 0.95); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 12px; font-size: 0.78rem; line-height: 1.55; color: #1e293b;
+    }
+    .pb-box.b-warn { border-top: 3px solid #f59e0b; }
+    .pb-box.b-ok { border-top: 3px solid #22c55e; }
+    .pb-box.b-cyan { border-top: 3px solid #22d3ee; }
+    .pb-box h4 { margin: 0 0 6px; font-size: 0.84rem; font-weight: 900; color: #0f172a; }
+    .pb-box ul { margin: 0; padding-left: 16px; }
+    .pb-box li { margin-bottom: 4px; }
+    .pb-box li:last-child { margin-bottom: 0; }
+    .pb-box b { color: #0f172a; }
+
+    /* ===== E-Ink High-Contrast Light Mode Polish (電子紙高對比亮色優化) ===== */
+    body { background: #f4f6f9 !important; color: #0f172a !important; -webkit-font-smoothing: antialiased; }
+    .topbar, header { background: rgba(255, 255, 255, 0.97) !important; border-bottom: 1.5px solid #cbd5e1 !important; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06); }
+    .card, .idx-card, .stock-card, .res-card, .search-card, .mkt-card, .panel, .top5-card, .row-card {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+    }
+    .res-studio {
+      background: #ffffff !important;
+      border: 1.5px solid #0369a1 !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+    }
+    .res-studio-title, .res-title, .brand-title, .sec-title, .section-title, .stock-name, .idx-price, .stock-price {
+      color: #0f172a !important;
+    }
+    .res-input, .res-textarea, .search-box, .search-input, input[type="search"], input[type="text"], textarea, select {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+      border: 1.5px solid #94a3b8 !important;
+    }
+    .res-input::placeholder, .res-textarea::placeholder, .search-box::placeholder, .search-input::placeholder {
+      color: #64748b !important;
+    }
+    .res-chk, .res-file-btn, .res-act-btn, .icon-btn, .manage-btn, .quick-manage-btn, .reorder-toggle-btn, .filter-pill, .btn-ghost {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+      border-color: #94a3b8 !important;
+    }
+    .filter-pill.active, .res-act-btn.primary {
+      background: #0369a1 !important;
+      color: #ffffff !important;
+      border-color: #0369a1 !important;
+    }
+    .res-act-btn.pdf {
+      background: #fee2e2 !important;
+      color: #991b1b !important;
+      border-color: #f87171 !important;
+    }
+    .res-env-pill {
+      background: #e0f2fe !important;
+      color: #0369a1 !important;
+      border-color: #7dd3fc !important;
+    }
+    .res-mode-badge {
+      background: #fef3c7 !important;
+      color: #92400e !important;
+      border-color: #f59e0b !important;
+    }
+    .res-chip {
+      background: #e0f2fe !important;
+      color: #0369a1 !important;
+      border-color: #7dd3fc !important;
+    }
+    .res-summary, .res-sub, .brand-sub, .stock-sector, .idx-meta, .idx-label {
+      color: #334155 !important;
+    }
+    .res-queue-item {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+      border-left: 4px solid #0369a1 !important;
+    }
+    .res-limit-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0369a1;
+      font-size: 0.76rem;
+      color: #1e293b;
+      line-height: 1.55;
+    }
+    .res-limit-box ul { margin: 5px 0 0 18px; padding: 0; }
+    .res-limit-box li { margin-bottom: 3px; }
+    .res-limit-box code {
+      background: #e2e8f0; color: #0f172a; padding: 1px 5px; border-radius: 4px; font-size: 0.72rem;
+    }
+    .res-reader-bar {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-bottom: 1.5px solid #cbd5e1 !important;
+    }
+    #res-reader-title { color: #0f172a !important; }
+    .tabbar {
+      background: rgba(255, 255, 255, 0.98) !important;
+      border-top: 1.5px solid #cbd5e1 !important;
+    }
+    .tab-item { color: #475569 !important; }
+    .tab-item.active { color: #0369a1 !important; font-weight: 800 !important; }
+    .page-ts-bar {
+      background: #e2e8f0 !important;
+      color: #1e293b !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    .page-ts-bar strong { color: #0f172a !important; }
+    .page-ts-bar .ts-now { color: #0369a1 !important; }
+    .toast {
+      background: #0f172a !important;
+      color: #ffffff !important;
+      border: 1px solid #334155 !important;
+    }
+    .sheet {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-top: 2px solid #0369a1 !important;
+    }
+    .sheet-handle { background: #94a3b8 !important; }
+    .skeleton { color: #334155 !important; background: #ffffff !important; border: 1px solid #cbd5e1 !important; }
+    .refresh-btn, .res-submit-btn { color: #ffffff !important; }
+    .chart-box { background: #ffffff !important; border-color: #cbd5e1 !important; }
+    table th { background: #e2e8f0 !important; color: #0f172a !important; border-bottom: 1.5px solid #94a3b8 !important; }
+    table td { color: #0f172a !important; border-bottom-color: #e2e8f0 !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-title">
+          <span class="dot"></span>
+          <span>每日盤前綠燈／黃燈掃描（台・美・日）</span>
+        </div>
+        <div class="brand-sub" id="topSub">載入台／美／日三市場掃描結果中…</div>
+      </div>
+      <div class="nav-links">
+        <a class="btn-ghost" href="/">🏠 三軌自選</a>
+        <a class="btn-accent" href="/stock">🎯 評分</a>
+        <a class="btn-ghost" href="/top10.html">🏆 Top 10</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page-ts-bar" id="pageTsBar">⏰ <strong>準時排程（策略一全市場綠燈）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong>（台北時間）雲端自動掃描台／美／日三大市場並部署，或隨時點下方「🚀 雲端重掃全市場」手動觸發。</div>
+    <!-- Practical Entry / Allocation / Exit Playbook Cheat Sheet (Top) -->
+    <details class="playbook-card" id="playbookCard" open>
+      <summary>
+        <div>
+          <div class="pb-title">🧭 MSBK 實戰進出與資金配置原則速查（26 年實證最賺也最抱得住的分工）</div>
+          <div class="pb-sub">進場先看大盤天氣決定倉位，出場照 3 條線守紀律</div>
+        </div>
+        <span class="pb-toggle"></span>
+      </summary>
+      <div class="pb-grid">
+        <div class="pb-box b-warn">
+          <h4>🔒 大盤還在季線下（黃燈逆風期）</h4>
+          <ul>
+            <li><b>主力選股</b>：鎖定 <b>⭐ 黃燈強勢股</b>（站穩 MA47 之上、距月線近、頂部終面推薦前 5 檔，優先看亮 <b>⚡ KC1.5點火</b> 領頭羊）。</li>
+            <li><b>資金控管</b>：嚴控 <b>3～5 成輕倉</b>，<b>絕不在逆風期硬追過熱股</b>（撞 -8% 風險暴增、期望 CP 值低）。</li>
+            <li><b>偷跑保護</b>：除 -8% 保命停損外，若<b>連 2 日收破 MA20 月線</b>先減碼一半避險。</li>
+          </ul>
+        </div>
+        <div class="pb-box b-ok">
+          <h4>🟢 大盤站回 MA60 季線（綠燈順風期）</h4>
+          <ul>
+            <li><b>7～8 成主力資金</b>：買 <b>🟢 正式綠燈股（≤ 2 ATR）</b>當穩健主菜，其中亮 <b>🔥 KC1.5點火</b>（破肯特納 1.5× 上軌且 ≤ 2.6 ATR）23.5 年實證台股勝率＋7%、單筆期望翻倍。</li>
+            <li><b>2～3 成衛星資金</b>：用<b>半倉</b>去抓 <b>🟠 過熱續抱燈</b>裡亮 <b>🚀 可輕倉追高</b>的爆量創半年高／主升段連站 ≥3 日大飆股，享受超高期望值同時鎖住停損痛感。</li>
+          </ul>
+        </div>
+        <div class="pb-box b-cyan">
+          <h4>🎯 買進後的賣出 3 條線（抱波段不賣飛）</h4>
+          <ul>
+            <li><b>① 保命底線</b>：收盤破買價 <b>-8%</b> 無條件砍單；曾獲利達 <b>+15%</b> 時<b>只升不降</b>上移鎖定在 <b>-3% 緩衝底線</b>（23.5 年 4 市場實證全勝，兼顧大減風險與防起漲點假洗盤）。</li>
+            <li><b>② 未翻倍（&lt; +100%）</b>：安心抱到收盤跌破 <b>MA47 波段線</b>才全賣，絕不被短震盪洗下車。</li>
+            <li><b>③ 暴賺翻倍（≥ +100%）</b>：啟動分批鎖利——<b>連 2 日收破 MA20 先賣一半收回本金</b>，剩下一半續守 <b>MA47</b> 拚更大主升段！</li>
+          </ul>
+        </div>
+      </div>
+    </details>
+
+    <!-- Region Switcher: TW / US / JP -->
+    <section class="region-bar">
+      <button class="reg-btn active" id="reg-TW" onclick="switchRegion('TW')">
+        <div>
+          <div class="reg-main">🇹🇼 台股</div>
+          <div class="reg-sub">上市櫃個股＋熱門 ETF</div>
+        </div>
+        <span class="reg-badge" id="regBadge-TW">--</span>
+      </button>
+      <button class="reg-btn" id="reg-US" onclick="switchRegion('US')">
+        <div>
+          <div class="reg-main">🇺🇸 美股</div>
+          <div class="reg-sub">S&amp;P 500＋SOX＋32 檔 ETF</div>
+        </div>
+        <span class="reg-badge" id="regBadge-US">--</span>
+      </button>
+      <button class="reg-btn" id="reg-JP" onclick="switchRegion('JP')">
+        <div>
+          <div class="reg-main">🇯🇵 日股</div>
+          <div class="reg-sub">日經 225＋AI 半導體材料</div>
+        </div>
+        <span class="reg-badge" id="regBadge-JP">--</span>
+      </button>
+    </section>
+
+    <!-- Market Gate Banner -->
+    <section class="mkt-card" id="mktCard">
+      <div class="mkt-head">
+        <div>
+          <div class="mkt-title" id="mktTitle">⏳ 正在讀取最新盤前掃描快照…</div>
+          <div class="mkt-meta" id="mktMeta">--</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button class="btn-accent" id="btnCloudScan" onclick="triggerCloudScan()">🚀 雲端重掃全市場</button>
+          <button class="btn-ghost" onclick="loadScreener()">↻ 重新載入</button>
+        </div>
+      </div>
+      <div id="cloudScanBanner" style="display:none;margin-top:8px;padding:8px 11px;border-radius:10px;font-size:0.78rem;line-height:1.5;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:#0369a1;"></div>
+      <div class="mkt-stats" id="mktStats"></div>
+    </section>
+
+    <!-- KPI Category Tabs (Unified 4 core lamps + TW Margin Alert) -->
+    <section class="kpi-tabs cols-5" id="kpiTabs">
+      <button class="kpi-tab t-green active" id="tab-green_buy" onclick="switchTab('green_buy')">
+        <div class="kpi-label" id="lbl-t1">🟢 今日買進綠燈</div>
+        <div class="kpi-num" id="cnt-t1" style="color:#15803d;">--</div>
+        <div class="kpi-desc" id="desc-t1">四道濾網全過・正式進場</div>
+      </button>
+      <button class="kpi-tab t-star" id="tab-strong_candidates" onclick="switchTab('strong_candidates')">
+        <div class="kpi-label" id="lbl-t2">⭐ 黃燈／強勢候選</div>
+        <div class="kpi-num" id="cnt-t2" style="color:#b45309;">--</div>
+        <div class="kpi-desc" id="desc-t2">個股 A格+≥70分（待大盤/拉回）</div>
+      </button>
+      <button class="kpi-tab t-orange" id="tab-overheat_hold" onclick="switchTab('overheat_hold')">
+        <div class="kpi-label" id="lbl-t3">🟠 過熱續抱燈</div>
+        <div class="kpi-num" id="cnt-t3" style="color:#c2410c;">--</div>
+        <div class="kpi-desc" id="desc-t3">強勢但 &gt;2 ATR（續抱勿追高）</div>
+      </button>
+      <button class="kpi-tab t-blue" id="tab-trial_watch" onclick="switchTab('trial_watch')">
+        <div class="kpi-label" id="lbl-t4">🔵 蓄勢／試單觀察</div>
+        <div class="kpi-num" id="cnt-t4" style="color:#0369a1;">--</div>
+        <div class="kpi-desc" id="desc-t4">58～69分結構轉強或 B 格蓄勢</div>
+      </button>
+      <button class="kpi-tab t-purple" id="tab-etf_radar" onclick="switchTab('etf_radar')">
+        <div class="kpi-label" id="lbl-etf">🏦 ETF 雷達</div>
+        <div class="kpi-num" id="cnt-etf" style="color:#6d28d9;">--</div>
+        <div class="kpi-desc" id="desc-etf">獨立掃描・不佔個股前5名</div>
+      </button>
+      <button class="kpi-tab t-red" id="tab-margin_alerts" onclick="switchTab('margin_alerts')">
+        <div class="kpi-label" id="lbl-t5">💣 融資斷頭排雷</div>
+        <div class="kpi-num" id="cnt-t5" style="color:#b91c1c;">--</div>
+        <div class="kpi-desc" id="desc-t5">維持率 &lt;140% 高危警示</div>
+      </button>
+    </section>
+
+    <!-- ETF Radar Sub-Filter Bar (only shown on etf_radar tab) -->
+    <section class="etf-bar" id="etfBar">
+      <div class="flow-top3" id="usFlowTop3" style="display:none;"></div>
+      <div class="etf-bar-row" id="etfLampRow"></div>
+      <div class="etf-bar-row" id="etfCatRow"></div>
+      <div class="etf-tip" id="etfTip">💡 <b>ETF 獨立雷達</b>：與個股及 Top-5 財報體檢完全隔離（已自動排除反1）。</div>
+    </section>
+
+    <!-- Top-5 Fundamental Auto-Audit Panel -->
+    <section class="top5-card" id="top5Card" style="display:none;">
+      <div class="top5-hd">
+        <div>
+          <div class="top5-title" id="top5Title">📘 價量最強前 5 檔・自動基本面體檢（毛利率／營益率／業績／本益比）</div>
+          <div class="top5-sub" id="top5Sub">10–16 年官方財報實證：毛利率與營益率上升最能拉高勝率與單筆報酬；點任一卡片進個股頁試算合理估價 →</div>
+        </div>
+      </div>
+      <div class="top5-grid" id="top5Grid"></div>
+    </section>
+
+    <!-- Filter & Sort Bar -->
+    <section class="toolbar">
+      <div class="seg" id="mktSeg">
+        <button class="on" data-mk="all" onclick="setMarketFilter('all', this)">全部</button>
+        <button data-mk="tse" onclick="setMarketFilter('tse', this)">上市 TWSE</button>
+        <button data-mk="otc" onclick="setMarketFilter('otc', this)">上櫃 TPEx</button>
+      </div>
+      <input type="search" id="qFilter" placeholder="篩選代號／名稱" oninput="renderList()" />
+      <button type="button" class="kc-filter-btn" id="btnKcOnly" onclick="toggleKcOnly()" title="23.5年實證（對決0050）：只顯示已突破肯特納通道 KC(20, 1.5) 上軌且 ≤ 2.6 ATR 的黃金點火股">🔥 僅看 KC1.5 點火</button>
+      <select id="sortSel" onchange="renderList()">
+        <option value="audit_first">🏅 終面推薦優先（基本面＋KC1.5點火優先×各國23.5年冠軍）</option>
+        <option value="kc_first">🔥 純價量 KC 1.5 點火優先（台38.6%・美+7.9%・日14.3%）</option>
+        <option value="etf_rank" id="optEtfRank" style="display:none;">🏆 ETF 專屬預設（台股報酬最大化／美股資金流向）</option>
+        <option value="flow_score" id="optFlowScore" style="display:none;">💰 華爾街資金流向強度（20日RS×60%＋5日加速×25%＋季勢×15%）</option>
+        <option value="dual_mom" id="optDualMom" style="display:none;">🔥 雙動能（20日RS＋60日季漲幅｜台股報酬最大化）</option>
+        <option value="ret60" id="optRet60" style="display:none;">📈 60日季漲幅 高→低</option>
+        <option value="atr_dist">🏆 距月線最近 ATR（台股574檔26年冠軍）</option>
+        <option value="rs_fresh">🏆 強勢剛起漲 RS×新訊號（美股537檔26年冠軍）</option>
+        <option value="rs20">🏆 20日RS 高→低（日股229檔26年冠軍）</option>
+        <option value="rvol">量比最大（爆量發動｜高Calmar）</option>
+        <option value="rs_atr">強勢低乖離（RS×距月線）</option>
+        <option value="score">評分 高→低</option>
+        <option value="fresh">訊號最新（剛起漲優先）</option>
+        <option value="turnover">成交額最大（主流優先）</option>
+        <option value="mr" id="optMr">融資維持率 低→高</option>
+      </select>
+      <div class="tab-explain" id="tabExplain">點任一股票看完整 K 線與部位計算機 →</div>
+    </section>
+
+    <!-- Results Table -->
+    <section class="list-card">
+      <div class="tbl-wrap" id="listWrap">
+        <div class="empty-box">⏳ 載入中…</div>
+      </div>
+    </section>
+
+    <div class="footnote">
+      準時排程（本頁維持策略一篩選）：每個交易日 <b>08:00</b>、<b>13:00</b>、<b>18:00</b> 與 <b>22:00</b>（台北時間）雲端自動掃描台／美／日三大市場並部署，或隨時點上方「🚀 雲端重掃全市場」手動觸發。<br />
+      ※ 台股採四道濾網（含融資維持率）；美／日股無每日個股維持率，採前三道核心濾網（大盤 MA60 × 不追高 ≤2 ATR × A格≥70分）。僅供紀律研究參考，非投資建議。
+    </div>
+  </main>
+
+<script>
+let screenerData = null;
+let cloudScanPollTimer = null;
+let cloudScanInFlight = false;
+
+function showCloudBanner(html, tone = 'info') {
+  const el = document.getElementById('cloudScanBanner');
+  if (!el) return;
+  const styles = {
+    info: { bg: '#e0f2fe', bd: '#0284c7', col: '#075985' },
+    ok:   { bg: '#dcfce7', bd: '#16a34a', col: '#166534' },
+    warn: { bg: '#fef3c7', bd: '#d97706', col: '#92400e' },
+    err:  { bg: '#fee2e2', bd: '#dc2626', col: '#991b1b' },
+  }[tone] || { bg: '#e0f2fe', bd: '#0284c7', col: '#075985' };
+  el.style.background = styles.bg;
+  el.style.borderColor = styles.bd;
+  el.style.color = styles.col;
+  el.innerHTML = html;
+  el.style.display = 'block';
+}
+
+async function triggerCloudScan() {
+  if (cloudScanInFlight) return;
+  const btn = document.getElementById('btnCloudScan');
+  const prevGen = screenerData ? (screenerData.generated_at || '') : '';
+  cloudScanInFlight = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ 觸發中…';
+  }
+  showCloudBanner('⏳ 正在向雲端發送全市場重掃指令（台／美／日約 1,500 檔）…', 'info');
+
+  try {
+    const resp = await fetch('/api/trigger-screener?source=web', { method: 'POST', cache: 'no-store' });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      const linkHtml = data.run_url ? ` <a href="${data.run_url}" target="_blank" rel="noopener" style="color:#0369a1;text-decoration:underline;">前往 GitHub Actions →</a>` : '';
+      showCloudBanner(`⚠️ ${data.error || '觸發失敗'}${linkHtml}`, data.need_token ? 'warn' : 'err');
+      cloudScanInFlight = false;
+      if (btn) { btn.disabled = false; btn.textContent = '🚀 雲端重掃全市場'; }
+      return;
+    }
+
+    if (btn) btn.textContent = '⏳ 雲端掃描中…';
+    let tries = 0;
+    const maxTries = 20; // 20 × 9s = 3 分鐘
+    showCloudBanner(`🚀 ${data.message || '已觸發雲端全市場掃描'}<br>本頁每 9 秒自動偵測新檔，完成後會自動刷新清單（您也可以先去逛其他頁面）。`, 'info');
+
+    if (cloudScanPollTimer) clearInterval(cloudScanPollTimer);
+    cloudScanPollTimer = setInterval(async () => {
+      tries += 1;
+      try {
+        const r = await fetch('/daily_screener.json?t=' + Date.now(), { cache: 'no-store' });
+        if (r.ok) {
+          const fresh = await r.json();
+          if (fresh && fresh.generated_at && fresh.generated_at !== prevGen) {
+            clearInterval(cloudScanPollTimer);
+            cloudScanPollTimer = null;
+            cloudScanInFlight = false;
+            screenerData = fresh;
+            updateRegionBadges();
+            switchRegion(activeRegion, true);
+            if (btn) { btn.disabled = false; btn.textContent = '🚀 雲端重掃全市場'; }
+            showCloudBanner(`✅ 全市場重掃已完成並自動刷新！最新更新時間：<b>${fresh.generated_at}</b>（台股基準 ${fresh.data_date}）`, 'ok');
+            return;
+          }
+        }
+      } catch (e) {}
+      if (tries >= maxTries) {
+        clearInterval(cloudScanPollTimer);
+        cloudScanPollTimer = null;
+        cloudScanInFlight = false;
+        if (btn) { btn.disabled = false; btn.textContent = '🚀 雲端重掃全市場'; }
+        showCloudBanner('ℹ️ 雲端掃描與 Vercel 部署仍在進行中，請稍候約 30 秒再點「↻ 重新載入」即可看到最新結果。', 'warn');
+      }
+    }, 9000);
+  } catch (err) {
+    showCloudBanner(`⚠️ 無法連線雲端觸發介面：${err.message || err}`, 'err');
+    cloudScanInFlight = false;
+    if (btn) { btn.disabled = false; btn.textContent = '🚀 雲端重掃全市場'; }
+  }
+}
+let activeRegion = 'TW'; // 'TW' | 'US' | 'JP'
+let activeTab = 'green_buy';
+let marketFilter = 'all';
+let kcOnlyFilter = false;
+let etfLampFilter = 'all'; // 'all' | 'buy' | 'strong'
+let etfCatFilter = 'all';
+
+function toggleKcOnly() {
+  kcOnlyFilter = !kcOnlyFilter;
+  const btn = document.getElementById('btnKcOnly');
+  if (btn) btn.classList.toggle('on', kcOnlyFilter);
+  renderList();
+}
+
+function fmtSigned(v, suf = '') {
+  if (v === null || v === undefined || Number.isNaN(v)) return '--';
+  return `${v > 0 ? '+' : ''}${Number(v).toFixed(2)}${suf}`;
+}
+function clsSign(v) {
+  if (v === null || v === undefined) return 'flat';
+  return v > 0 ? 'up' : (v < 0 ? 'down' : 'flat');
+}
+
+function getRegionBucket(reg = activeRegion) {
+  if (!screenerData) return null;
+  if (reg === 'TW') return screenerData;
+  return (screenerData.intl && screenerData.intl[reg]) ? screenerData.intl[reg] : null;
+}
+
+async function loadScreener() {
+  try {
+    const r = await fetch('/daily_screener.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('尚未產生每日掃描資料');
+    screenerData = await r.json();
+    updateRegionBadges();
+    const urlMkt = (new URLSearchParams(window.location.search).get('market') || '').toUpperCase();
+    if (urlMkt === 'US' || urlMkt === 'JP' || urlMkt === 'TW') {
+      activeRegion = urlMkt;
+    }
+    switchRegion(activeRegion, true);
+  } catch (e) {
+    document.getElementById('mktTitle').textContent = '⚠️ 尚未取得每日盤前掃描資料';
+    document.getElementById('listWrap').innerHTML = `<div class="empty-box"><b>無法讀取掃描清單</b>${e.message}</div>`;
+  }
+}
+
+function updateRegionBadges() {
+  if (!screenerData) return;
+  const setB = (reg, b) => {
+    const el = document.getElementById(`regBadge-${reg}`);
+    if (!el) return;
+    if (!b || !b.counts) { el.textContent = '--'; return; }
+    const g = b.counts.green_buy || 0;
+    const s = b.counts.strong_candidates || 0;
+    el.innerHTML = g > 0
+      ? `<span style="color:#15803d;">🟢 ${g}</span> · <span style="color:#b45309;">⭐ ${s}</span>`
+      : `<span style="color:#475569;">🟢 0</span> · <span style="color:#b45309;">⭐ ${s}</span>`;
+  };
+  setB('TW', screenerData);
+  setB('US', screenerData.intl && screenerData.intl.US);
+  setB('JP', screenerData.intl && screenerData.intl.JP);
+}
+
+function defaultSortForRegion(reg = activeRegion) {
+  return 'audit_first'; // 台／美／日三國皆預設「終面推薦優先」：基本面通過者排最前，其餘依各國 26 年價量冠軍排序，虧損股自動後移
+}
+
+function switchRegion(reg, isInit = false) {
+  activeRegion = reg;
+  ['TW', 'US', 'JP'].forEach(r => {
+    const btn = document.getElementById(`reg-${r}`);
+    if (btn) btn.classList.toggle('active', r === reg);
+  });
+
+  marketFilter = 'all';
+  const seg = document.getElementById('mktSeg');
+  const bucket = getRegionBucket(reg);
+  const mktOpen = !!(bucket && bucket.market && bucket.market.market_gate_open);
+  const ma47ModeTxt = mktOpen ? '🟢綠燈全速放行' : '🔒黃燈MA47優先';
+  if (reg === 'TW') {
+    seg.innerHTML = `
+      <button class="on" data-mk="all" onclick="setMarketFilter('all', this)">全部</button>
+      <button data-mk="tse" onclick="setMarketFilter('tse', this)">上市 TWSE</button>
+      <button data-mk="otc" onclick="setMarketFilter('otc', this)">上櫃 TPEx</button>
+    `;
+    document.getElementById('optMr').style.display = '';
+    document.getElementById('sortSel').value = 'audit_first';
+    document.getElementById('tabExplain').textContent = `🇹🇼 台股報酬最大化：距月線最近 ATR（26年 23.35%）× 前5檔基本面排雷｜${ma47ModeTxt}`;
+  } else {
+    seg.innerHTML = `
+      <button class="on" data-mk="all" onclick="setMarketFilter('all', this)">全部成分股</button>
+      <button data-mk="custom" onclick="setMarketFilter('custom', this)">★ 我的自選股</button>
+    `;
+    document.getElementById('optMr').style.display = 'none';
+    document.getElementById('sortSel').value = defaultSortForRegion(reg);
+    document.getElementById('tabExplain').textContent = reg === 'US'
+      ? `🇺🇸 美股報酬最大化：強勢剛起漲 RS×新訊號（26年 25.05%）× 前5檔基本面排雷｜${ma47ModeTxt}`
+      : `🇯🇵 日股報酬最大化：20日RS 高→低（26年雙冠）× 前5檔基本面排雷｜${ma47ModeTxt}`;
+  }
+
+  // 若當前分頁在新市場不存在，自動切回對應分頁
+  etfLampFilter = 'all';
+  etfCatFilter = 'all';
+  const hasEtf = !!(bucket && Array.isArray(bucket.etf_radar) && bucket.etf_radar.length > 0);
+  if (reg === 'TW') {
+    const validTw = ['green_buy', 'strong_candidates', 'overheat_hold', 'trial_watch', 'margin_alerts'].concat(hasEtf ? ['etf_radar'] : []);
+    if (!validTw.includes(activeTab)) {
+      activeTab = 'green_buy';
+    }
+  } else {
+    const validIntl = ['green_buy', 'strong_candidates', 'overheat_hold', 'trial_watch'].concat(hasEtf ? ['etf_radar'] : []);
+    if (!validIntl.includes(activeTab)) {
+      activeTab = 'green_buy';
+    }
+    if (!isInit && activeTab !== 'etf_radar' && bucket && bucket.counts && bucket.counts.green_buy === 0 && bucket.counts.strong_candidates > 0) {
+      activeTab = 'strong_candidates';
+    } else if (!isInit && activeTab !== 'etf_radar' && bucket && bucket.counts && bucket.counts.green_buy > 0) {
+      activeTab = 'green_buy';
+    }
+  }
+
+  renderHeaderAndTabs();
+  renderTop5Fundamentals();
+  syncTabActiveStyles();
+  syncEtfUi();
+  renderList();
+}
+
+function renderTop5Fundamentals() {
+  const b = getRegionBucket(activeRegion);
+  const card = document.getElementById('top5Card');
+  const grid = document.getElementById('top5Grid');
+  if (activeTab === 'etf_radar' || !b) {
+    card.style.display = 'none';
+    return;
+  }
+  const regLabel = activeRegion === 'TW' ? '🇹🇼 台股' : (activeRegion === 'US' ? '🇺🇸 美股' : '🇯🇵 日股');
+  const mktOpen = !!(b.market && b.market.market_gate_open);
+  const list = Array.isArray(b.top5_fundamentals) ? b.top5_fundamentals : [];
+  const chg = b.top5_changes || null;
+  const buildDiffBox = () => {
+    if (!chg || !chg.has_prev) return '';
+    const pDate = chg.prev_date ? `較前一日（${chg.prev_date}）` : '較前一日';
+    const added = Array.isArray(chg.added) ? chg.added : [];
+    const dropped = Array.isArray(chg.dropped) ? chg.dropped : [];
+    const rowsHtml = [];
+    if (!added.length && !dropped.length && list.length) {
+      rowsHtml.push(`<div class="top5-diff-row"><span>🔄 <b>${pDate}名單異動</b>：今日前 5 名與前一日完全一致（全數連莊留榜）</span></div>`);
+    } else {
+      if (added.length) {
+        rowsHtml.push(`<div class="top5-diff-row"><span class="diff-tag-in">🆕 ${pDate}新進榜（${added.length}檔）：</span><span>${added.map(x => `<b>#${x.rank} ${x.code} ${x.name}</b>`).join('、')}</span></div>`);
+      }
+      if (dropped.length) {
+        const dropItems = dropped.map(x => `<div>• <b>${x.code} ${x.name}</b>${x.prev_rank ? `（前日#${x.prev_rank}）` : ''}：${x.reason}</div>`).join('');
+        rowsHtml.push(`<div class="top5-diff-row" style="flex-direction:column;gap:2px;"><span class="diff-tag-out">➖ ${pDate}掉出前 5 原因（${dropped.length}檔）：</span><div style="padding-left:4px;color:#0f172a;">${dropItems}</div></div>`);
+      }
+    }
+    return rowsHtml.length ? `<div class="top5-diff-box">${rowsHtml.join('')}</div>` : '';
+  };
+
+  if (!list.length) {
+    const ovCnt = (b.counts && b.counts.overheat_hold != null) ? b.counts.overheat_hold : (b.overheat_hold || []).length;
+    const trCnt = (b.counts && b.counts.trial_watch != null) ? b.counts.trial_watch : (b.trial_watch || []).length;
+    card.style.display = 'block';
+    document.getElementById('top5Title').textContent = `🛡️ ${regLabel}今日無綠燈／黃燈強勢候選 — 暫不產出終面推薦`;
+    document.getElementById('top5Sub').innerHTML =
+      `目前 ${regLabel} <b>🟢 買進綠燈 0 檔、⭐ 黃燈候選 0 檔</b>（其餘僅有 🟠 過熱續抱燈 ${ovCnt} 檔、🔵 蓄勢觀察 ${trCnt} 檔）。依紀律<b>不硬湊推薦、不追高過熱股</b>，耐心保持空手觀望，等有合格訊號再出手！` + buildDiffBox();
+    grid.style.display = 'none';
+    grid.innerHTML = '';
+    return;
+  }
+  card.style.display = 'block';
+  grid.style.display = '';
+  document.getElementById('top5Title').textContent = mktOpen
+    ? `📘 ${regLabel}終面推薦排序前 5 檔（🟢 綠燈順風期：放行底部起漲龍頭 × 基本面＋PEG 重排）`
+    : `📘 ${regLabel}終面推薦排序前 5 檔（🔒 黃燈期自動鎖 MA47 之上 × 基本面＋PEG 重排）`;
+  const rejList = Array.isArray(b.top5_rejected) ? b.top5_rejected : [];
+  const rejNote = rejList.length
+    ? `<div style="margin-top:5px;font-size:0.74rem;color:#b91c1c;">🛡️ 已自動剔除 ${rejList.length} 檔本業虧損／淘汰股並由後方合格股遞補：${rejList.map(x => `<b>${x.code} ${x.name}</b>（原#${x.pv_rank}，${Math.round(x.audit_score ?? 0)}分）`).join('、')}</div>`
+    : '';
+  document.getElementById('top5Sub').innerHTML = (mktOpen
+    ? '大盤已站穩 MA60 季線：自動解除 MA47 硬前置（不錯過熊轉牛起漲第一棒），淘汰虧損股並自動遞補滿 5 檔合格強勢股 →'
+    : '大盤尚在 MA60 季線下：自動啟動「站穩 MA47 之上優先」（26 年實證期望值高 6 倍），淘汰虧損股並自動遞補滿 5 檔合格強勢股 →') + rejNote + buildDiffBox();
+
+  const fmtDelta = (v, lbl) => v == null ? '' : `${lbl}<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${v.toFixed(1)}</span>`;
+  grid.innerHTML = b.top5_fundamentals.map(item => {
+    const f = item.fundamental || {};
+    const avail = !!f.available;
+    const tone = avail ? (f.tone || 'info') : 'info';
+    const badge = avail ? (f.badge || '🔵 基本面已載入') : '📋 點擊手動試算估價';
+
+    const gmDelta = [fmtDelta(f.gm_qoq_diff, '季'), fmtDelta(f.gm_yoy_diff, '年')].filter(Boolean).join(' ');
+    const omDelta = [fmtDelta(f.om_qoq_diff, '季'), fmtDelta(f.om_yoy_diff, '年')].filter(Boolean).join(' ');
+    const gmTxt = f.gross_margin != null ? `${f.gross_margin.toFixed(1)}%${gmDelta ? `<div style="font-size:0.65rem;font-weight:700;color:#475569;">${gmDelta}</div>` : ''}` : '--';
+    const omTxt = f.op_margin != null ? `${f.op_margin.toFixed(1)}%${omDelta ? `<div style="font-size:0.65rem;font-weight:700;color:#475569;">${omDelta}</div>` : ''}` : '--';
+
+    const hasM = f.month_rev_mom != null || f.month_rev_yoy != null;
+    const revLbl = hasM ? `月營收(${(f.month_label || '').slice(2)})` : '季營收';
+    const revParts = hasM
+      ? [
+          f.month_rev_mom != null ? `月<span class="${f.month_rev_mom >= 0 ? 'up' : 'down'}">${f.month_rev_mom >= 0 ? '+' : ''}${f.month_rev_mom.toFixed(1)}%</span>` : '',
+          f.month_rev_yoy != null ? `年<span class="${f.month_rev_yoy >= 0 ? 'up' : 'down'}">${f.month_rev_yoy >= 0 ? '+' : ''}${f.month_rev_yoy.toFixed(1)}%</span>` : '',
+        ].filter(Boolean)
+      : [
+          f.rev_qoq != null ? `季<span class="${f.rev_qoq >= 0 ? 'up' : 'down'}">${f.rev_qoq >= 0 ? '+' : ''}${f.rev_qoq.toFixed(1)}%</span>` : '',
+          f.rev_yoy != null ? `年<span class="${f.rev_yoy >= 0 ? 'up' : 'down'}">${f.rev_yoy >= 0 ? '+' : ''}${f.rev_yoy.toFixed(1)}%</span>` : '',
+        ].filter(Boolean);
+    const revTxt = revParts.length ? revParts.join('<br/>') : '--';
+
+    const epsPeTxt = f.ttm_eps != null
+      ? `${f.ttm_eps.toFixed(1)} / ${f.pe != null ? f.pe.toFixed(1) + '×' : '--'}`
+      : '--';
+    const fwdPeStr = f.forward_pe != null ? `${f.forward_pe.toFixed(1)}×` : '--';
+    const pegStr = f.peg_ratio != null
+      ? `<span class="${f.peg_ratio > 0 && f.peg_ratio < 1.0 ? 'up' : (f.peg_ratio > 2.0 ? 'down' : '')}">${f.peg_ratio.toFixed(2)}</span>`
+      : '--';
+    const fwdPegTxt = `${fwdPeStr} / ${pegStr}`;
+
+    const sTags = [];
+    if ((f.month_mom_streak || 0) >= 2) sTags.push(`🔥連${f.month_mom_streak}月月增`);
+    else if ((f.month_yoy_streak || 0) >= 3) sTags.push(`📈連${f.month_yoy_streak}月年增`);
+    if ((f.gm_up_streak || 0) >= 2) sTags.push(`🔥連${f.gm_up_streak}季毛利升`);
+    else if ((f.om_up_streak || 0) >= 2) sTags.push(`🔥連${f.om_up_streak}季營益升`);
+    if (f.peg_ratio != null && f.peg_ratio > 0 && f.peg_ratio < 1.0) sTags.push(`💎PEG ${f.peg_ratio.toFixed(2)}`);
+    const streakLine = sTags.length
+      ? `<div style="font-size:0.66rem;color:#15803d;font-weight:800;">${sTags.join(' · ')}</div>`
+      : '';
+
+    const url = `/stock?code=${encodeURIComponent(item.code)}&market=${activeRegion}#valuationCard`;
+    const atrStr = item.dist_ma20_atr != null ? `${item.dist_ma20_atr >= 0 ? '+' : ''}${item.dist_ma20_atr.toFixed(2)} ATR` : '--';
+    const isAbv47 = item.above_ma47 != null ? !!item.above_ma47 : (item.ma47 != null ? item.close >= item.ma47 : null);
+    const d47 = item.dist_ma47_pct != null ? item.dist_ma47_pct : (item.ma47 ? ((item.close - item.ma47) / item.ma47 * 100) : null);
+    const ma47Pill = isAbv47 === true
+      ? `<span style="font-size:0.65rem;color:#15803d;font-weight:800;">✅ 站穩MA47${d47 != null ? ' (' + (d47 >= 0 ? '+' : '') + d47.toFixed(1) + '%)' : ''}</span>`
+      : (isAbv47 === false ? `<span style="font-size:0.65rem;color:#b45309;font-weight:800;">⏳ MA47下${d47 != null ? ' (' + d47.toFixed(1) + '%)' : ''}</span>` : '');
+    const kcTopPill = item.kc_ignited
+      ? `<span class="aud-pill ${item.kc_status === 'ignited' ? 'aud-kc' : 'aud-kc-bear'}" style="margin-left:0;" title="已突破 KC(20,1.5) 上軌 ${item.kc_upper_15 ?? '--'}｜23.5年實證勝率+7%、單筆期望翻倍">${item.kc_status === 'ignited' ? '🔥 KC1.5點火' : '⚡ KC1.5逆風點火'}</span>`
+      : (item.kc_upper_15 != null ? `<span style="font-size:0.64rem;color:#475569;font-weight:700;">KC1.5門檻 ${item.kc_upper_15}</span>` : '');
+
+    const pvTag = (item.pv_rank && item.pv_rank !== item.rank)
+      ? `<span class="t5-pv">(原#${item.pv_rank})</span>`
+      : '';
+    const vTone = item.audit_tone || tone;
+    const vTxt = item.audit_verdict || '';
+    const vHtml = vTxt ? `<span class="t5-verdict ${vTone}">${vTxt}${item.audit_score != null ? ' · ' + Math.round(item.audit_score) + '分' : ''}</span>` : '';
+
+    const bizTxt = (item.business || '').trim();
+    const indTxt = (item.industry || '').trim();
+    const bizHtml = (bizTxt || indTxt)
+      ? `<div class="t5-biz" title="${(indTxt ? '[' + indTxt + '] ' : '') + bizTxt}">${indTxt ? `<span class="t5-ind">${indTxt}</span>` : ''}${bizTxt || '主要業務資料載入中'}</div>`
+      : '';
+    const chgReason = (item.change_reason || '').trim();
+    const isNewEntry = item.change_status === 'new';
+    const chgHtml = chgReason
+      ? `<div class="t5-chg ${isNewEntry ? 'is-new' : 'is-kept'}">${isNewEntry ? '🆕 新進榜：' : '📌 '}${chgReason}</div>`
+      : '';
+
+    return `
+      <div class="t5-item tone-${vTone}" onclick="window.location.href='${url}'">
+        <div class="t5-top">
+          <span class="t5-rk">終面 #${item.rank}${pvTag} · ${item.code}</span>
+          <span class="t5-px">${item.score}分 · ${atrStr}</span>
+        </div>
+        <div class="t5-nm" title="${item.name}">${item.name}</div>
+        ${bizHtml}
+        ${chgHtml}
+        <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+          ${vHtml}
+          <span class="t5-badge ${tone}">${badge}</span>
+        </div>
+        ${(ma47Pill || kcTopPill) ? `<div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">${ma47Pill}${kcTopPill}</div>` : ''}
+        ${streakLine}
+        ${avail ? `
+        <div class="t5-kv">
+          <span class="t5-k">毛利率</span><span class="t5-v">${gmTxt}</span>
+          <span class="t5-k">營益率</span><span class="t5-v">${omTxt}</span>
+          <span class="t5-k">${revLbl}</span><span class="t5-v" style="line-height:1.3;">${revTxt}</span>
+          <span class="t5-k">EPS / PE</span><span class="t5-v">${epsPeTxt}</span>
+          <span class="t5-k">FwdPE / PEG</span><span class="t5-v">${fwdPegTxt}</span>
+        </div>` : `
+        <div style="font-size:0.71rem;color:#475569;line-height:1.45;border-top:1px dashed rgba(15, 23, 42, 0.18);padding-top:6px;">
+          ${f.note || '點入個股頁直接填入預估 EPS × 本益比試算合理價'}
+        </div>`}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderHeaderAndTabs() {
+  const b = getRegionBucket(activeRegion);
+  if (!b) {
+    document.getElementById('mktTitle').textContent = `⚠️ 尚未掃描 ${activeRegion} 市場資料`;
+    document.getElementById('mktStats').innerHTML = '';
+    return;
+  }
+
+  const m = b.market || {};
+  const open = !!m.market_gate_open;
+  const card = document.getElementById('mktCard');
+  card.className = `mkt-card ${open ? 'open' : 'locked'}`;
+
+  if (activeRegion === 'TW') {
+    const tw = m.twii || {};
+    const otc = m.twoii || {};
+    const mm = m.margin_markets || {};
+
+    document.getElementById('topSub').textContent =
+      `🇹🇼 台股基準 ${b.data_date}｜掃描 ${b.scanned_count} 檔（上市 ${b.twse_scanned}／上櫃 ${b.tpex_scanned}）｜更新 ${screenerData.generated_at}`;
+    const tsElTw = document.getElementById('pageTsBar');
+    if (tsElTw) {
+      const genShort = (screenerData.generated_at || '--').slice(5, 16);
+      tsElTw.innerHTML = `⏰ <strong>準時排程（策略一全市場綠燈）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong> 雲端自動掃描台／美／日並部署，或點「🚀 雲端重掃全市場」手動觸發。<span class="ts-now">最近 ${genShort}（台股基準 ${b.data_date || '--'}）</span>`;
+    }
+    document.getElementById('mktTitle').textContent = open
+      ? `🟢 台股大盤站穩 MA60 季線順風・開放買進綠燈（今日共 ${b.counts.green_buy} 檔四關全過）`
+      : `🔒 台股加權位於 MA60 季線下方・暫停新買進綠燈（已整理 ${b.counts.strong_candidates} 檔黃燈強勢候選）`;
+    document.getElementById('mktMeta').textContent =
+      `篩選範圍：${b.liquidity_rule}（三市場總耗時 ${screenerData.scan_duration_sec} 秒｜融資基準 ${m.margin_date || '--'}）`;
+
+    document.getElementById('mktStats').innerHTML = `
+      <div class="ms-box">
+        <div class="ms-k">加權指數 vs MA60 季線</div>
+        <div class="ms-v ${clsSign(tw.dist_ma60)}">${tw.close ? tw.close.toLocaleString() : '--'} <span style="font-size:0.78rem;">(${fmtSigned(tw.dist_ma60, '%')})</span></div>
+        <div class="ms-s">季線 MA60：${tw.ma60 ? tw.ma60.toLocaleString() : '--'}｜20日 ${fmtSigned(tw.ret_20d, '%')}</div>
+      </div>
+      <div class="ms-box">
+        <div class="ms-k">櫃買指數 (TPEx)</div>
+        <div class="ms-v ${clsSign(otc.ret_20d)}">${otc.close ? otc.close.toLocaleString() : '--'} <span style="font-size:0.78rem;">(20日 ${fmtSigned(otc.ret_20d, '%')})</span></div>
+        <div class="ms-s">距月線 ${fmtSigned(otc.dist_ma20, '%')}｜距季線 ${fmtSigned(otc.dist_ma60, '%')}</div>
+      </div>
+      <div class="ms-box">
+        <div class="ms-k">上市整體融資維持率</div>
+        <div class="ms-v" style="color:#0369a1;">${mm.TWSE ? mm.TWSE.ratio.toFixed(1) + '%' : '--'}</div>
+        <div class="ms-s">&lt;130%：${mm.TWSE ? mm.TWSE.call : '--'} 檔｜130–140%：${mm.TWSE ? mm.TWSE.near : '--'} 檔</div>
+      </div>
+      <div class="ms-box">
+        <div class="ms-k">上櫃整體融資維持率</div>
+        <div class="ms-v" style="color:#5b21b6;">${mm.TPEX ? mm.TPEX.ratio.toFixed(1) + '%' : '--'}</div>
+        <div class="ms-s">&lt;130%：${mm.TPEX ? mm.TPEX.call : '--'} 檔｜130–140%：${mm.TPEX ? mm.TPEX.near : '--'} 檔</div>
+      </div>
+    `;
+
+    // KPI Tab labels for TW (6 cards when ETF Radar available)
+    const etfCnt = b.counts.etf_radar ?? 0;
+    const etfGreen = b.counts.etf_green ?? 0;
+    const showEtf = etfCnt > 0;
+    document.getElementById('kpiTabs').className = showEtf ? 'kpi-tabs cols-6' : 'kpi-tabs cols-5';
+    document.getElementById('tab-etf_radar').style.display = showEtf ? '' : 'none';
+    document.getElementById('tab-margin_alerts').style.display = '';
+
+    document.getElementById('desc-t1').textContent = '四道濾網全過・正式進場';
+    document.getElementById('cnt-t1').textContent = b.counts.green_buy ?? 0;
+
+    document.getElementById('desc-t2').textContent = '個股 A格+≥70分（待大盤/拉回）';
+    document.getElementById('cnt-t2').textContent = b.counts.strong_candidates ?? 0;
+
+    document.getElementById('cnt-t3').textContent = b.counts.overheat_hold ?? 0;
+    document.getElementById('cnt-t4').textContent = b.counts.trial_watch ?? 0;
+    document.getElementById('lbl-etf').textContent = '🏦 台股 ETF 雷達';
+    document.getElementById('cnt-etf').textContent = etfCnt;
+    document.getElementById('desc-etf').textContent = `報酬率最大化排序 · 🟢 ${etfGreen} 檔`;
+    document.getElementById('cnt-t5').textContent = b.counts.margin_alerts ?? 0;
+  } else {
+    const isUS = activeRegion === 'US';
+    const b1 = m.b1 || {};
+    const b2 = m.b2 || {};
+    const b1Name = m.b1_name || (isUS ? 'S&P 500' : '日經 225');
+    const b2Name = m.b2_name || (isUS ? 'Nasdaq 100' : 'TOPIX');
+
+    document.getElementById('topSub').textContent =
+      `${isUS ? '🇺🇸 美股' : '🇯🇵 日股'}基準 ${b.data_date}｜掃描 ${b.scanned_count} 檔主流成分股＋自選｜更新 ${screenerData.generated_at}`;
+    const tsElIntl = document.getElementById('pageTsBar');
+    if (tsElIntl) {
+      const genShort = (screenerData.generated_at || '--').slice(5, 16);
+      tsElIntl.innerHTML = `⏰ <strong>準時排程（策略一全市場綠燈）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong> 雲端自動掃描台／美／日並部署，或點「🚀 雲端重掃全市場」手動觸發。<span class="ts-now">最近 ${genShort}（${isUS ? '美股' : '日股'}基準 ${b.data_date || '--'}）</span>`;
+    }
+    document.getElementById('mktTitle').textContent = open
+      ? `🟢 ${b1Name} 站穩 MA60 季線順風・開放買進綠燈（共 ${b.counts.green_buy} 檔達標，採 26 年最佳排序）`
+      : `🔒 ${b1Name} 位於 MA60 季線下方・暫停買進綠燈（已為你整理 ${b.counts.strong_candidates} 檔黃燈強勢候選）`;
+    document.getElementById('mktMeta').textContent =
+      `掃描範圍：${b.liquidity_rule}（本區掃描耗時 ${b.scan_duration_sec} 秒）`;
+
+    document.getElementById('mktStats').innerHTML = `
+      <div class="ms-box">
+        <div class="ms-k">${b1Name} vs MA60 季線</div>
+        <div class="ms-v ${clsSign(b1.dist_ma60)}">${b1.close ? b1.close.toLocaleString() : '--'} <span style="font-size:0.78rem;">(${fmtSigned(b1.dist_ma60, '%')})</span></div>
+        <div class="ms-s">季線 MA60：${b1.ma60 ? b1.ma60.toLocaleString() : '--'}｜20日 ${fmtSigned(b1.ret_20d, '%')}</div>
+      </div>
+      <div class="ms-box">
+        <div class="ms-k">${b2Name}</div>
+        <div class="ms-v ${clsSign(b2.ret_20d)}">${b2.close ? b2.close.toLocaleString() : '--'} <span style="font-size:0.78rem;">(20日 ${fmtSigned(b2.ret_20d, '%')})</span></div>
+        <div class="ms-s">距月線 ${fmtSigned(b2.dist_ma20, '%')}｜距季線 ${fmtSigned(b2.dist_ma60, '%')}</div>
+      </div>
+      <div class="ms-box">
+        <div class="ms-k">本次掃描主流池</div>
+        <div class="ms-v" style="color:#0369a1;">${b.scanned_count} 檔</div>
+        <div class="ms-s">🟢 綠燈 ${b.counts.green_buy}｜⭐ 強勢 ${b.counts.strong_candidates}｜🟠 過熱 ${b.counts.overheat_hold}</div>
+      </div>
+      <div class="ms-box">
+        <div class="ms-k">${isUS ? '美股專屬風控提醒' : '日股專屬風控提醒'}</div>
+        <div class="ms-v" style="color:#b45309;font-size:0.86rem;">${isUS ? '無漲跌幅・避開財報日' : '留意日圓匯率・1手=100股'}</div>
+        <div class="ms-s">${isUS ? '財報前 1–2 日勿開新倉，嚴守 MA47 / -8%' : 'AI 材料股波段勝率高，嚴守 MA47 / -8%'}</div>
+      </div>
+    `;
+
+    // KPI Tab labels for US (5 cards with ETF Radar) / JP (4 cards)
+    const etfCnt = b.counts.etf_radar ?? 0;
+    const etfGreen = b.counts.etf_green ?? 0;
+    const showEtf = etfCnt > 0;
+    document.getElementById('kpiTabs').className = showEtf ? 'kpi-tabs cols-5' : 'kpi-tabs';
+    document.getElementById('tab-etf_radar').style.display = showEtf ? '' : 'none';
+    document.getElementById('tab-margin_alerts').style.display = 'none';
+
+    document.getElementById('desc-t1').textContent = isUS ? '三道濾網全過・強勢剛起漲排序' : '三道濾網全過・20日RS強弱排序';
+    document.getElementById('cnt-t1').textContent = b.counts.green_buy ?? 0;
+
+    document.getElementById('desc-t2').textContent = 'A格+≥70分（含過熱／待大盤）';
+    document.getElementById('cnt-t2').textContent = b.counts.strong_candidates ?? 0;
+
+    document.getElementById('cnt-t3').textContent = b.counts.overheat_hold ?? 0;
+    document.getElementById('cnt-t4').textContent = b.counts.trial_watch ?? 0;
+    document.getElementById('lbl-etf').textContent = isUS ? '💰 美股資金流向 ETF' : '🏦 ETF 雷達';
+    document.getElementById('cnt-etf').textContent = etfCnt;
+    document.getElementById('desc-etf').textContent = isUS ? '華爾街產業熱錢流向雷達' : `其中 🟢 綠燈 ${etfGreen} 檔`;
+  }
+}
+
+function syncTabActiveStyles() {
+  document.querySelectorAll('.kpi-tab').forEach(el => el.classList.remove('active'));
+  const t = document.getElementById(`tab-${activeTab}`);
+  if (t) t.classList.add('active');
+}
+
+function setEtfLampFilter(val) {
+  etfLampFilter = val;
+  syncEtfUi();
+  renderList();
+}
+
+function setEtfCatFilter(val) {
+  etfCatFilter = val;
+  syncEtfUi();
+  renderList();
+}
+
+function syncEtfUi() {
+  const isEtfTab = activeTab === 'etf_radar';
+  const bar = document.getElementById('etfBar');
+  const flowTop3 = document.getElementById('usFlowTop3');
+  const optEtf = document.getElementById('optEtfRank');
+  const optFlow = document.getElementById('optFlowScore');
+  const optDual = document.getElementById('optDualMom');
+  const optR60 = document.getElementById('optRet60');
+  const sortSel = document.getElementById('sortSel');
+  if (optEtf) optEtf.style.display = isEtfTab ? '' : 'none';
+  if (optFlow) optFlow.style.display = (isEtfTab && activeRegion === 'US') ? '' : 'none';
+  if (optDual) optDual.style.display = isEtfTab ? '' : 'none';
+  if (optR60) optR60.style.display = isEtfTab ? '' : 'none';
+  if (!isEtfTab) {
+    if (bar) bar.style.display = 'none';
+    if (flowTop3) flowTop3.style.display = 'none';
+    if (sortSel && ['etf_rank', 'flow_score', 'dual_mom', 'ret60'].includes(sortSel.value)) {
+      sortSel.value = activeTab === 'margin_alerts' ? 'mr' : defaultSortForRegion(activeRegion);
+    }
+    return;
+  }
+
+  const bucket = getRegionBucket(activeRegion);
+  const allEtfs = (bucket && bucket.etf_radar) || [];
+  const isUS = activeRegion === 'US';
+
+  // 美股：頂部顯示「今日華爾街熱錢最集中前 3 大產業／主題 ETF」
+  if (isUS && flowTop3) {
+    const sectors = allEtfs
+      .filter(r => r.etf_cat === '科技/半導體' || r.etf_cat === '產業輪動')
+      .slice()
+      .sort((a, b) => ((b.flow_score ?? b.rs20_twii ?? -999) - (a.flow_score ?? a.rs20_twii ?? -999)));
+    const top3 = sectors.slice(0, 3);
+    if (top3.length) {
+      flowTop3.innerHTML = `<span class="flow-lbl">🔥 華爾街資金最集中產業 Top 3：</span>` + top3.map((r, i) => {
+        const rs20 = r.rs20_twii != null ? `20日RS ${r.rs20_twii > 0 ? '+' : ''}${r.rs20_twii.toFixed(1)}` : '';
+        const rs5 = r.rs5_twii != null ? ` · 5日 ${r.rs5_twii > 0 ? '+' : ''}${r.rs5_twii.toFixed(1)}` : '';
+        return `<a class="flow-pill" href="/stock?code=${encodeURIComponent(r.code)}&market=US">#${i + 1} ${r.code} ${r.name} <span style="color:#15803d;">(${rs20}${rs5})</span></a>`;
+      }).join('');
+      flowTop3.style.display = 'flex';
+    } else {
+      flowTop3.style.display = 'none';
+    }
+  } else if (flowTop3) {
+    flowTop3.style.display = 'none';
+  }
+
+  const tipEl = document.getElementById('etfTip');
+  if (tipEl) {
+    tipEl.innerHTML = isUS
+      ? '💡 <b>美股華爾街資金流向雷達</b>：直接依 <b>資金流向強度（20日跑贏S&amp;P500 60%＋5日加速 25%＋季趨勢 15%）</b> 排序，用來判斷熱錢正流向哪個產業，再去美股綠燈找該產業龍頭個股；ETF 部位本身建議長期持有 SPY／QQQ。'
+      : '💡 <b>台股 ETF 報酬率最大化雷達</b>：依 12 年回測三冠王 <b>燈號優先 → 雙動能（20日RS＋60日漲幅）</b> 排序，下方分類亦依歷史報酬爆發力由高到低排列（正向2倍 → 科技/主題 → 市值/海外 → 高股息 → 債券/商品）。';
+  }
+
+  const greenCnt = allEtfs.filter(r => r.lamp === 'buy').length;
+  const strongCnt = allEtfs.filter(r => r.lamp === 'buy' || r.lamp === 'hold_no_chase' || (r.matrix_code === 'A' && r.score >= 70)).length;
+  const inflowCnt = allEtfs.filter(r => (r.rs20_twii ?? -1) > 0).length;
+
+  const lampRow = document.getElementById('etfLampRow');
+  lampRow.innerHTML = isUS
+    ? [
+        { k: 'all', lbl: `全部美股 ETF (${allEtfs.length})`, cls: 'on' },
+        { k: 'inflow', lbl: `💰 資金淨流入：20日跑贏 S&P500 (${inflowCnt})`, cls: 'on-green' },
+        { k: 'strong', lbl: `🔥 強勢多頭燈 (${strongCnt})`, cls: 'on' },
+      ].map(x => `<button class="etf-chip ${etfLampFilter === x.k ? x.cls : ''}" onclick="setEtfLampFilter('${x.k}')">${x.lbl}</button>`).join('')
+    : [
+        { k: 'all', lbl: `全部台股 ETF (${allEtfs.length})`, cls: 'on' },
+        { k: 'buy', lbl: `🟢 只看買進綠燈 (${greenCnt})`, cls: 'on-green' },
+        { k: 'strong', lbl: `🔥 強勢多頭：綠＋橘＋星 (${strongCnt})`, cls: 'on' },
+      ].map(x => `<button class="etf-chip ${etfLampFilter === x.k ? x.cls : ''}" onclick="setEtfLampFilter('${x.k}')">${x.lbl}</button>`).join('');
+
+  // 台股分類依報酬爆發力由高到低排列；美股優先把產業輪動與科技半導體擺前面
+  const catOrder = isUS
+    ? ['科技/半導體', '產業輪動', '大盤指數', '高股息/防禦', '債券/商品']
+    : ['正向2倍', '科技/主題', '市值/海外', '高股息', '債券/商品'];
+  const catCounts = {};
+  allEtfs.forEach(r => {
+    const c = r.etf_cat || '其他';
+    catCounts[c] = (catCounts[c] || 0) + 1;
+  });
+  const cats = catOrder.filter(c => catCounts[c] > 0);
+  Object.keys(catCounts).forEach(c => { if (!cats.includes(c)) cats.push(c); });
+
+  const sectorBothCnt = (catCounts['科技/半導體'] || 0) + (catCounts['產業輪動'] || 0);
+  const catRow = document.getElementById('etfCatRow');
+  catRow.innerHTML = [
+    `<button class="etf-chip ${etfCatFilter === 'all' ? 'on' : ''}" onclick="setEtfCatFilter('all')">全部分類</button>`,
+    ...(isUS && sectorBothCnt > 0 ? [`<button class="etf-chip ${etfCatFilter === '__sectors__' ? 'on-green' : ''}" onclick="setEtfCatFilter('__sectors__')">🏭 只看產業＋科技板塊 (${sectorBothCnt})</button>`] : []),
+    ...cats.map(c => `<button class="etf-chip ${etfCatFilter === c ? 'on' : ''}" onclick="setEtfCatFilter('${c}')">${c} (${catCounts[c]})</button>`),
+  ].join('');
+
+  bar.style.display = 'flex';
+}
+
+function etfCatBadgeHtml(cat) {
+  if (!cat) return '';
+  let cls = 'etf-mkt';
+  if (cat === '正向2倍') cls = 'etf-2x';
+  else if (cat === '債券/商品') cls = 'etf-bond';
+  else if (cat === '高股息' || cat === '高股息/防禦') cls = 'etf-div';
+  else if (cat === '科技/主題' || cat === '科技/半導體') cls = 'etf-tech';
+  else if (cat === '產業輪動') cls = 'etf-sec';
+  return `<span class="etf-pill ${cls}">${cat}</span>`;
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  syncTabActiveStyles();
+  if (tab === 'margin_alerts') {
+    document.getElementById('sortSel').value = 'mr';
+  } else if (tab === 'etf_radar') {
+    document.getElementById('sortSel').value = 'etf_rank';
+  } else if (['mr', 'etf_rank', 'flow_score', 'dual_mom', 'ret60'].includes(document.getElementById('sortSel').value)) {
+    document.getElementById('sortSel').value = defaultSortForRegion(activeRegion);
+  }
+  renderTop5Fundamentals();
+  syncEtfUi();
+  renderList();
+}
+
+function setMarketFilter(mk, btn) {
+  marketFilter = mk;
+  document.querySelectorAll('#mktSeg button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderList();
+}
+
+function renderList() {
+  const bucket = getRegionBucket(activeRegion);
+  if (!bucket) return;
+  const wrap = document.getElementById('listWrap');
+  const q = (document.getElementById('qFilter').value || '').trim().toLowerCase();
+  const sortBy = document.getElementById('sortSel').value;
+  const isTW = activeRegion === 'TW';
+  const isUS = activeRegion === 'US';
+
+  let rows = (bucket[activeTab] || []).slice();
+  if (isTW && marketFilter !== 'all') {
+    rows = rows.filter(r => r.tw_market === marketFilter);
+  } else if (!isTW && marketFilter === 'custom') {
+    rows = rows.filter(r => r.is_custom);
+  }
+  if (activeTab === 'etf_radar') {
+    if (etfLampFilter === 'buy') {
+      rows = rows.filter(r => r.lamp === 'buy');
+    } else if (etfLampFilter === 'inflow') {
+      rows = rows.filter(r => (r.rs20_twii ?? -1) > 0);
+    } else if (etfLampFilter === 'strong') {
+      rows = rows.filter(r => r.lamp === 'buy' || r.lamp === 'hold_no_chase' || (r.matrix_code === 'A' && r.score >= 70));
+    }
+    if (etfCatFilter === '__sectors__') {
+      rows = rows.filter(r => r.etf_cat === '科技/半導體' || r.etf_cat === '產業輪動');
+    } else if (etfCatFilter !== 'all') {
+      rows = rows.filter(r => (r.etf_cat || '其他') === etfCatFilter);
+    }
+  }
+  if (q) {
+    rows = rows.filter(r => (r.code || '').toLowerCase().includes(q) || (r.name || '').toLowerCase().includes(q) || (r.etf_cat || '').toLowerCase().includes(q));
+  }
+
+  // KC 1.5 點火篩選鈕動態計數（ETF / 融資排雷頁自動隱藏）
+  const kcBtn = document.getElementById('btnKcOnly');
+  const kcEligibleTab = activeTab !== 'etf_radar' && activeTab !== 'margin_alerts';
+  if (kcBtn) {
+    if (kcEligibleTab) {
+      const kcCnt = rows.filter(r => !!r.kc_ignited).length;
+      kcBtn.style.display = '';
+      kcBtn.textContent = kcOnlyFilter ? `🔥 僅看 KC1.5 點火 (${kcCnt}) ✓` : `🔥 僅看 KC1.5 點火 (${kcCnt})`;
+    } else {
+      kcBtn.style.display = 'none';
+      if (kcOnlyFilter) {
+        kcOnlyFilter = false;
+        kcBtn.classList.remove('on');
+      }
+    }
+  }
+  if (kcOnlyFilter && kcEligibleTab) {
+    rows = rows.filter(r => !!r.kc_ignited);
+  }
+
+  const calcRsAtr = r => {
+    if (r.rs_atr_score != null) return r.rs_atr_score;
+    const rn = Math.max(0, Math.min(1, (r.rs20_twii ?? 0) / 25));
+    const an = Math.max(0, Math.min(1, 1 - Math.max(0, r.dist_ma20_atr ?? 2.5) / 2));
+    return (0.5 * rn + 0.5 * an) * 100;
+  };
+  const calcRsFresh = r => {
+    if (r.rs_fresh_score != null) return r.rs_fresh_score;
+    const rn = Math.max(0, Math.min(1, (r.rs20_twii ?? 0) / 25));
+    const ed = (r.signal_active && r.elapsed_days != null) ? r.elapsed_days : 20;
+    const fn = Math.max(0, Math.min(1, 1 - Math.min(Math.max(0, ed), 20) / 20));
+    return (0.5 * rn + 0.5 * fn) * 100;
+  };
+  const etfTier = r => {
+    if (r.lamp === 'buy') return 0;
+    if (r.lamp === 'hold_no_chase') return 1;
+    if (r.matrix_code === 'A' && r.score >= 70) return 2;
+    if (r.lamp === 'trial') return 3;
+    if (r.lamp === 'wait') return 4;
+    return 5;
+  };
+  const baseChampCmp = (a, b) => {
+    if (activeTab === 'overheat_hold') {
+      const chOrd = r => r.chase_status === 'allow_half' ? 0 : (r.kc_ignited ? 1 : (r.chase_status === 'locked_bear' ? 2 : 3));
+      const ca = chOrd(a), cb = chOrd(b);
+      if (ca !== cb) return ca - cb;
+      return (b.score - a.score) || ((b.rs20_twii ?? -999) - (a.rs20_twii ?? -999));
+    }
+    if (activeTab === 'strong_candidates') {
+      const ba = a.lamp === 'buy' ? 0 : 1, bb = b.lamp === 'buy' ? 0 : 1;
+      if (ba !== bb) return ba - bb;
+      // 23.5年三市場冠軍：KC 1.5 黃金點火甜點區(≤2.6 ATR)優先 → 其餘 ≤2.0 ATR 不追高 → 過熱延伸股
+      const ka = a.kc_ignited ? 0 : 1, kb = b.kc_ignited ? 0 : 1;
+      if (ka !== kb) return ka - kb;
+      const oa = (a.gates && a.gates.overheat_atr) ? 0 : 1;
+      const ob = (b.gates && b.gates.overheat_atr) ? 0 : 1;
+      if (oa !== ob) return oa - ob;
+    } else if (activeTab === 'green_buy') {
+      // 23.5年三市場冠軍：綠燈清單同樣優先將 KC 1.5 已確認點火股排在最前
+      const ka = a.kc_ignited ? 0 : 1, kb = b.kc_ignited ? 0 : 1;
+      if (ka !== kb) return ka - kb;
+    }
+    if (isTW) return ((a.dist_ma20_atr ?? 99) - (b.dist_ma20_atr ?? 99)) || (b.score - a.score);
+    if (isUS) return (calcRsFresh(b) - calcRsFresh(a)) || ((b.rs20_twii ?? -999) - (a.rs20_twii ?? -999)) || (b.score - a.score);
+    return ((b.rs20_twii ?? -999) - (a.rs20_twii ?? -999)) || (b.score - a.score);
+  };
+  const mktOpen = !!(bucket.market && bucket.market.market_gate_open);
+  if (activeTab === 'overheat_hold') {
+    const chAllow = rows.filter(r => r.chase_status === 'allow_half').length;
+    const chLock = rows.filter(r => r.chase_status === 'locked_bear').length;
+    const kcOv = rows.filter(r => !!r.kc_ignited).length;
+    const exEl = document.getElementById('tabExplain');
+    if (exEl) {
+      exEl.textContent = mktOpen
+        ? `🟠 過熱續抱燈（>2 ATR）：已標出 🚀 ${chAllow} 檔追高標準 ＋ 🔥 ${kcOv} 檔 KC1.5(2.0~2.6 ATR)點火股，其餘純續抱勿追`
+        : `🟠 過熱續抱燈（>2 ATR）：大盤季線下已偵測 ⚡ ${kcOv} 檔 KC1.5點火、🔒 ${chLock} 檔追高型態（大盤逆風鎖定禁追）`;
+    }
+  }
+  const isAbv47 = r => r.above_ma47 != null ? !!r.above_ma47 : (r.ma47 != null ? r.close >= r.ma47 : false);
+  const auditTier = r => {
+    if (r.audit_rank != null && r.audit_tone !== 'danger') return 0; // 終面通過者排最前
+    if (r.audit_tone === 'danger') return 3;                         // 本業虧損／體質警訊踢到最後
+    if (mktOpen) return 1;                                           // 🟢 綠燈順風期：自動放行起漲龍頭，不把 MA47 下方後移
+    return isAbv47(r) ? 1 : 2;                                       // 🔒 黃燈期：站穩 MA47 之上排在 MA47 之下前面
+  };
+  const calcDualMom = r => r.etf_dual_mom != null ? r.etf_dual_mom : (r.rs20_twii ?? -999);
+  const calcFlow = r => r.flow_score != null ? r.flow_score : (r.rs20_twii ?? -999);
+  rows.sort((a, b) => {
+    if (sortBy === 'audit_first') {
+      const ta = auditTier(a), tb = auditTier(b);
+      if (ta !== tb) return ta - tb;
+      if (ta === 0 || ta === 3) return ((a.audit_rank ?? 999) - (b.audit_rank ?? 999)) || ((b.audit_score ?? -999) - (a.audit_score ?? -999));
+      return baseChampCmp(a, b);
+    }
+    if (sortBy === 'kc_first') {
+      const ka = a.kc_ignited ? 0 : 1, kb = b.kc_ignited ? 0 : 1;
+      if (ka !== kb) return ka - kb;
+      return baseChampCmp(a, b);
+    }
+    if (sortBy === 'etf_rank') {
+      if (isUS) {
+        return (calcFlow(b) - calcFlow(a)) || ((b.rs20_twii ?? -999) - (a.rs20_twii ?? -999)) || (b.score - a.score);
+      }
+      const ta = etfTier(a), tb = etfTier(b);
+      if (ta !== tb) return ta - tb;
+      return (calcDualMom(b) - calcDualMom(a)) || (b.score - a.score) || ((b.turnover_m ?? 0) - (a.turnover_m ?? 0));
+    }
+    if (sortBy === 'flow_score') return (calcFlow(b) - calcFlow(a)) || ((b.rs20_twii ?? -999) - (a.rs20_twii ?? -999));
+    if (sortBy === 'dual_mom') return (calcDualMom(b) - calcDualMom(a)) || (b.score - a.score);
+    if (sortBy === 'ret60') return ((b.ret_60d ?? -999) - (a.ret_60d ?? -999)) || (b.score - a.score);
+    if (sortBy === 'rs_fresh') return (calcRsFresh(b) - calcRsFresh(a)) || ((b.rs20_twii ?? -999) - (a.rs20_twii ?? -999)) || (b.score - a.score);
+    if (sortBy === 'rs_atr') return (calcRsAtr(b) - calcRsAtr(a)) || (b.score - a.score);
+    if (sortBy === 'rvol') return ((b.rvol20 ?? 0) - (a.rvol20 ?? 0)) || (b.score - a.score);
+    if (sortBy === 'smart') return (b.pick_score - a.pick_score) || (b.score - a.score) || ((b.turnover_m ?? 0) - (a.turnover_m ?? 0));
+    if (sortBy === 'fresh') return (a.elapsed_days ?? 999) - (b.elapsed_days ?? 999) || (b.score - a.score);
+    if (sortBy === 'score') return (b.score - a.score) || ((b.lamp === 'buy' ? 1 : 0) - (a.lamp === 'buy' ? 1 : 0)) || ((b.pick_score ?? 0) - (a.pick_score ?? 0));
+    if (sortBy === 'rs20') return ((b.rs20_twii ?? -999) - (a.rs20_twii ?? -999)) || (b.score - a.score);
+    if (sortBy === 'turnover') return (b.turnover_m ?? 0) - (a.turnover_m ?? 0);
+    if (sortBy === 'atr_dist') return ((a.dist_ma20_atr ?? 99) - (b.dist_ma20_atr ?? 99)) || (b.score - a.score);
+    if (sortBy === 'mr') return (a.margin_mr ?? 999) - (b.margin_mr ?? 999);
+    return 0;
+  });
+
+  if (!rows.length) {
+    const b1Name = isTW ? '加權指數' : ((bucket.market && bucket.market.b1_name) || '大盤');
+    if (activeTab === 'green_buy' && bucket.market && !bucket.market.market_gate_open) {
+      wrap.innerHTML = `
+        <div class="empty-box">
+          <b>🔒 目前 ${b1Name} 位於 MA60 季線下方，系統已鎖定「正式買進綠燈（0 檔）」</b>
+          依據 20–26 年回測，大盤位於季線下方強行買進容易在空頭補跌被巴。<br />
+          目前共有 <b>${bucket.counts.strong_candidates} 檔</b> 個股本身已達「A 格＋≥70 分」，點下方按鈕即可依分數由高到低查看黃燈強勢候選清單！
+          <div><button class="empty-cta" onclick="switchTab('strong_candidates')">⭐ 查看 ${bucket.counts.strong_candidates} 檔黃燈強勢候選（依分數排序）→</button></div>
+        </div>
+      `;
+    } else {
+      wrap.innerHTML = `<div class="empty-box"><b>此分類目前沒有符合篩選條件的個股</b>可切換上方篩選條件或查看其他燈號分頁。</div>`;
+    }
+    return;
+  }
+
+  const rsSubPrefix = isTW ? '櫃' : (isUS ? 'NDX' : 'TPX');
+  const rsHeadLabel = isTW ? '20日 RS (加權/櫃)' : (isUS ? '20日 RS (S&P/NDX)' : '20日 RS (N225/TPX)');
+
+  const bodyHtml = rows.map(r => {
+    const scCls = r.score >= 70 ? 'sc-hi' : (r.score >= 55 ? 'sc-mid' : (r.score >= 35 ? 'sc-warn' : 'sc-lo'));
+    const atrTxt = r.dist_ma20_atr != null ? `${r.dist_ma20_atr > 0 ? '+' : ''}${r.dist_ma20_atr.toFixed(2)} ATR` : '--';
+    const atrStyle = (r.dist_ma20_atr != null && r.dist_ma20_atr > 2.0) ? 'color:#b45309;font-weight:800;' : '';
+    let turnTxt = '--';
+    if (r.turnover_m != null && r.turnover_m > 0) {
+      if (isTW) {
+        turnTxt = r.turnover_m >= 100 ? `${(r.turnover_m / 100).toFixed(1)}億` : `${r.turnover_m.toFixed(0)}百萬`;
+      } else if (isUS) {
+        turnTxt = r.turnover_m >= 1000 ? `$${(r.turnover_m / 1000).toFixed(1)}B` : `$${r.turnover_m.toFixed(0)}M`;
+      } else {
+        turnTxt = r.turnover_m >= 100 ? `¥${(r.turnover_m / 100).toFixed(1)}億` : `¥${r.turnover_m.toFixed(0)}M`;
+      }
+    }
+    const ageToneMap = { ok: 'sc-hi', info: 'sc-mid', warn: 'sc-warn', danger: 'sc-lo', muted: '' };
+    const ageCls = ageToneMap[r.age_tone] || '';
+    const ageHtml = r.signal_active && r.elapsed_days != null
+      ? `<span class="score-pill ${ageCls}" style="font-size:0.74rem;padding:2px 7px;">${r.elapsed_days === 0 ? '今日首現' : '已過 ' + r.elapsed_days + ' 日'}</span>
+         <div style="font-size:0.71rem;color:var(--muted);margin-top:2px;">${(r.signal_start_date || '').slice(5)} 起 ${fmtSigned(r.since_signal_pct, '%')}</div>`
+      : `<span style="color:#475569;">--</span>`;
+
+    const midCol = isTW
+      ? (() => {
+          const mrTxt = r.margin_mr != null ? `${r.margin_mr.toFixed(1)}%` : '--';
+          const mrCol = r.margin_mr == null ? 'color:#475569;' : (r.margin_mr < 130 ? 'color:#b91c1c;font-weight:900;' : (r.margin_mr < 140 ? 'color:#b45309;font-weight:900;' : 'color:#15803d;'));
+          return `<td><span style="${mrCol}">${mrTxt}</span><div style="font-size:0.71rem;color:var(--muted);">資 ${r.margin_mc != null ? (r.margin_mc > 0 ? '+' : '') + r.margin_mc : '--'}</div></td>`;
+        })()
+      : `<td class="${clsSign(r.ret_20d)}"><b>${fmtSigned(r.ret_20d, '%')}</b><div style="font-size:0.71rem;color:var(--muted);">${r.vp_side || '--'}</div></td>`;
+
+    const custBadge = (!isTW && r.is_custom) ? `<span class="cust-pill">★ 自選</span>` : '';
+    const etfBadge = r.is_etf ? etfCatBadgeHtml(r.etf_cat) : '';
+    const audBadge = (!r.is_etf && (r.audit_rank != null || r.audit_tone === 'danger'))
+      ? (r.audit_tone === 'danger'
+          ? `<span class="aud-pill aud-danger">❌ 虧損淘汰</span>`
+          : `<span class="aud-pill ${r.audit_tone === 'ok' ? 'aud-ok' : 'aud-warn'}">${r.audit_tone === 'ok' ? '🏆' : '⏳'} 終面#${r.audit_rank}</span>`)
+      : '';
+    const abv47Row = r.above_ma47 != null ? !!r.above_ma47 : (r.ma47 != null ? r.close >= r.ma47 : null);
+    const ma47RowBadge = (!r.is_etf && abv47Row === false && (activeTab === 'green_buy' || activeTab === 'strong_candidates'))
+      ? `<span class="aud-pill aud-warn" title="股價尚在 47 日均線下方（反壓牆下）">⏳ MA47下</span>`
+      : '';
+    const chaseRowBadge = (!r.is_etf && r.chase_status === 'allow_half')
+      ? `<span class="aud-pill aud-chase" title="${r.chase_trigger || '符合 26 年追高標準'}｜建議半倉進場、嚴守 -8% 與 MA47">🚀 可輕倉追高</span>`
+      : ((!r.is_etf && r.chase_status === 'locked_bear')
+          ? `<span class="aud-pill aud-chase-lock" title="${r.chase_trigger || '已達追高型態'}｜大盤仍在季線下，依紀律鎖定禁追">🔒 追高型態(大盤鎖)</span>`
+          : '');
+    const kcRowBadge = (!r.is_etf && r.kc_ignited)
+      ? `<span class="aud-pill ${r.kc_status === 'ignited' ? 'aud-kc' : 'aud-kc-bear'}" title="收盤已破肯特納 KC(20,1.5) 上軌 ${r.kc_upper_15 ?? '--'}（≤2.6 ATR 甜點區）｜23.5年實證勝率+7%、單筆期望翻倍">${r.kc_status === 'ignited' ? '🔥 KC1.5點火' : '⚡ KC1.5點火'}</span>`
+      : '';
+    const linkUrl = `/stock?code=${encodeURIComponent(r.code)}&market=${activeRegion}`;
+    const priceStr = r.close >= 1000 ? r.close.toLocaleString(undefined, { maximumFractionDigits: 1 }) : r.close.toFixed(r.close >= 100 ? 1 : 2);
+
+    return `
+      <tr onclick="window.location.href='${linkUrl}'">
+        <td>
+          <span class="st-code">${r.code}</span>
+          <span class="st-name">${r.name}</span>
+          ${audBadge}
+          ${kcRowBadge}
+          ${chaseRowBadge}
+          ${ma47RowBadge}
+          ${etfBadge}
+          ${isTW ? `<span class="ex-pill ${r.tw_market === 'otc' ? 'otc' : ''}">${r.exchange}</span>` : custBadge}
+        </td>
+        <td>
+          <b>${priceStr}</b>
+          <div class="${clsSign(r.change_pct)}" style="font-size:0.73rem;font-weight:700;">${fmtSigned(r.change_pct, '%')}</div>
+        </td>
+        <td><span class="score-pill ${scCls}">${r.score}</span></td>
+        <td style="text-align:center;">${ageHtml}</td>
+        <td style="text-align:left;">
+          <b>${r.matrix_code} 格</b>
+          <div style="font-size:0.72rem;color:var(--muted);">${r.k_name}｜${r.obv_label}</div>
+        </td>
+        <td class="${clsSign(r.rs20_twii)}">
+          <b>${fmtSigned(r.rs20_twii)}</b>
+          <div style="font-size:0.71rem;color:var(--muted);">${
+            activeTab === 'etf_radar'
+              ? (isUS ? '5日加速 ' + fmtSigned(r.rs5_twii) : '60日 ' + fmtSigned(r.ret_60d, '%'))
+              : rsSubPrefix + ' ' + fmtSigned(r.rs20_twoii)
+          }</div>
+        </td>
+        <td style="${atrStyle}">${atrTxt}<div style="font-size:0.71rem;color:var(--muted);">量比 ${r.rvol20 != null ? r.rvol20.toFixed(2) + '×' : '--'}</div></td>
+        ${midCol}
+        <td>
+          <b>${r.stop_price}</b>
+          <div style="font-size:0.7rem;color:var(--muted);">${turnTxt}</div>
+        </td>
+        <td class="note-cell">${r.status_note}</td>
+      </tr>
+    `;
+  }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>${activeTab === 'etf_radar' ? 'ETF / 分類' : '個股'}</th>
+          <th>收盤 / 漲跌</th>
+          <th>評分</th>
+          <th style="text-align:center;">訊號已過天數 / 累漲</th>
+          <th style="text-align:left;">矩陣 / 動能</th>
+          <th>${activeTab === 'etf_radar' ? (isUS ? '20日 RS / 5日加速' : '20日 RS / 60日漲幅') : rsHeadLabel}</th>
+          <th>距MA20 / 量比</th>
+          <th>${isTW ? '融資維持率 / 資增減' : '20日漲跌 / 籌碼位'}</th>
+          <th>防守價 / 成交額</th>
+          <th style="text-align:left;">燈號與備註（點擊看詳情）</th>
+        </tr>
+      </thead>
+      <tbody>${bodyHtml}</tbody>
+    </table>
+  `;
+}
+
+window.addEventListener('DOMContentLoaded', loadScreener);
+</script>
+</body>
+</html>

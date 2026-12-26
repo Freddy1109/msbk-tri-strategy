@@ -780,6 +780,257 @@ def evaluate_bars(info: Dict[str, Any], bars: List[Dict[str, Any]], bench: Dict[
     }
 
 
+def compute_s2_s3_from_bars(
+    bars: List[Dict[str, Any]],
+    s1_score: int,
+    b1_bull: bool,
+    b2_bull: bool,
+    mkt_ma60_ok: bool,
+    rs20_state: str,
+    vp_zone_code: str,
+    dist_ma20_atr: Optional[float],
+    kc15_ignited: bool,
+) -> Dict[str, Any]:
+    """
+    重用 stock_signal_engine 已抓好的日線 bars 與策略一 S1 總分，零額外網路請求即時算出：
+    - 策略二（剛破解 TradingView 原版 V8.1 ＋ Signal Candles）
+    - 策略三（26.5 年雙市場實證冠軍 H1_Blend50）
+    """
+    _load_strategy3_config()
+    n = len(bars)
+    C = [b["close"] for b in bars]
+    O = [b["open"] for b in bars]
+    H = [b["high"] for b in bars]
+    L = [b["low"] for b in bars]
+    V = [b["volume"] for b in bars]
+    c, o, h, v = C[-1], O[-1], H[-1], V[-1]
+
+    s20_s = _sma_series(C, 20)
+    e20_s = _ema_series(C, 20)
+    s47_s = _sma_series(C, 47)
+    s60_s = _sma_series(C, 60)
+    s80_s = _sma_series(C, 80)
+    s100_s = _sma_series(C, 100)
+    s120_s = _sma_series(C, 120)
+
+    ma20 = s20_s[-1]
+    ema20, ema20_prev = e20_s[-1], (e20_s[-2] if n >= 2 else None)
+    ma47 = s47_s[-1]
+    ma60, ma80, ma100, ma120 = s60_s[-1], s80_s[-1], s100_s[-1], s120_s[-1]
+
+    trs = [H[0] - L[0]] + [max(H[i] - L[i], abs(H[i] - C[i - 1]), abs(L[i] - C[i - 1])) for i in range(1, n)]
+    atr10 = _rma_series(trs, 10)[-1]
+    kc20_up = round(ema20 + 2.0 * atr10, 2) if (ema20 and atr10) else None
+    kc20_dn = round(ema20 - 2.0 * atr10, 2) if (ema20 and atr10) else None
+
+    v20_inc = _sma(V, 20)
+    rvol20_s2 = round(v / v20_inc, 2) if (v20_inc and v20_inc > 0) else None
+
+    # OBV & Cracked OBV Z-Score (35.6 * (OBV - SMA21) / STD60 vs EMA9)
+    obv = [0.0] * n
+    for i in range(1, n):
+        if C[i] > C[i - 1]:
+            obv[i] = obv[i - 1] + V[i]
+        elif C[i] < C[i - 1]:
+            obv[i] = obv[i - 1] - V[i]
+        else:
+            obv[i] = obv[i - 1]
+
+    obv_s20 = _sma_series(obv, 20)
+    obv_s21 = _sma_series(obv, 21)
+    obv_e20 = _ema_series(obv, 20)
+    obv_z = [0.0] * n
+    for i in range(59, n):
+        if obv_s21[i] is not None:
+            sub = obv[i - 59 : i + 1]
+            mu = sum(sub) / 60.0
+            sd = math.sqrt(max(0.0, sum((x - mu) ** 2 for x in sub) / 60.0))
+            if sd > 0:
+                obv_z[i] = 35.6 * (obv[i] - obv_s21[i]) / sd
+    obv_z_sig = _ema_series(obv_z, 9)
+    s2_obv_val = round(obv_z[-1], 1)
+    s2_obv_sig_val = obv_z_sig[-1] if obv_z_sig[-1] is not None else 0.0
+    if s2_obv_val > 0 and s2_obv_val > s2_obv_sig_val:
+        s2_obv_state, s2_obv_pts = "持續多頭", 20
+    elif s2_obv_val > 0:
+        s2_obv_state, s2_obv_pts = "多頭轉弱", 12
+    elif s2_obv_val > s2_obv_sig_val:
+        s2_obv_state, s2_obv_pts = "空頭轉強", 8
+    else:
+        s2_obv_state, s2_obv_pts = "持續空頭", 0
+
+    # Strategy 2 Pillars
+    s2_price = (10 if (ema20 and c > ema20) else 0) + (10 if (ma47 and c > ma47) else 0)
+    s2_rs = 20 if rs20_state == "beat_both" else (0 if rs20_state == "lag_both" else 10)
+    if rvol20_s2 is None:
+        s2_vol_label, s2_vol = "正常", 0
+    elif rvol20_s2 >= 2.0:
+        s2_vol_label, s2_vol = "爆量", 15
+    elif rvol20_s2 >= 1.5:
+        s2_vol_label, s2_vol = "放量", 10
+    elif rvol20_s2 < 0.70:
+        s2_vol_label, s2_vol = "量縮", 0
+    else:
+        s2_vol_label, s2_vol = "正常", 0
+
+    hi20_prev = max(H[-21:-1]) if n >= 21 else max(H)
+    if rvol20_s2 and rvol20_s2 >= 2.0 and c < o:
+        s2_abn = "爆量收黑"
+    elif rvol20_s2 and rvol20_s2 < 0.70 and h >= hi20_prev:
+        s2_abn = "量縮創高"
+    else:
+        s2_abn = "正常"
+
+    zc_norm = vp_zone_code or ""
+    if zc_norm == "above_vah":
+        s2_vp = 10
+    elif zc_norm in ("in_above_poc", "in_value_above_poc"):
+        s2_vp = 5
+    else:
+        s2_vp = 0
+
+    s2_env = 15 if (b1_bull and b2_bull) else (8 if (b1_bull or b2_bull) else 0)
+    s2_score = int(s2_price + s2_obv_pts + s2_rs + s2_vol + s2_vp + s2_env)
+
+    obv_gt_s20 = bool(obv_s20[-1] is not None and obv[-1] > obv_s20[-1])
+    obv_gt_e20 = bool(obv_e20[-1] is not None and obv[-1] > obv_e20[-1])
+    s20_gt_s47 = bool(ma20 and ma47 and ma20 > ma47)
+    c_gt_e20 = bool(ema20 and c > ema20)
+    c_gt_s47 = bool(ma47 and c > ma47)
+    prev_c_gt_e20 = bool(n >= 2 and ema20_prev and C[-2] > ema20_prev)
+
+    if c_gt_e20 and s20_gt_s47 and s2_obv_val > 0:
+        v81_k, v81_k_code = "黃K 多方", "yellow"
+    elif (not c_gt_e20) and s2_obv_val <= 0:
+        v81_k, v81_k_code = "黑K 出場", "black"
+    else:
+        v81_k, v81_k_code = "觀察", "neutral"
+
+    if c_gt_e20 and s20_gt_s47 and obv_gt_s20:
+        sc_k, sc_k_code = "🟡 黃K（標準多方）", "yellow"
+    elif c_gt_e20 and obv_gt_s20 and (not s20_gt_s47) and c_gt_s47:
+        sc_k, sc_k_code = "🟣 紫紅K（多方預備／站上MA47）", "purple"
+    elif c_gt_e20 and s20_gt_s47 and (not obv_gt_s20):
+        sc_k, sc_k_code = "🟣 紫紅K（高檔量能分歧）", "purple"
+    elif c_gt_e20 and obv_gt_s20 and (not s20_gt_s47) and (not c_gt_s47):
+        sc_k, sc_k_code = "🔵 藍K（低位抄底觀察）", "blue"
+    elif (not c_gt_e20) and prev_c_gt_e20 and (not obv_gt_s20) and c_gt_s47:
+        sc_k, sc_k_code = "🟩 實心綠K（高檔破EMA20強警示）", "green_exit"
+    elif (not c_gt_e20) and c < o and obv_gt_e20:
+        sc_k, sc_k_code = "⬛ 黑K（破EMA20收黑警示）", "black"
+    else:
+        sc_k, sc_k_code = "⬜ 原色（觀望）", "raw"
+
+    if v81_k_code == "yellow" and s2_score >= 65:
+        s2_lamp, s2_lamp_code, s2_short = "🟡 黃K強勢多方", "green", "黃K強"
+    elif v81_k_code == "yellow":
+        s2_lamp, s2_lamp_code, s2_short = "🟡 黃K偏多（待加溫）", "yellow", "黃K偏多"
+    elif v81_k_code == "black" or sc_k_code in ("green_exit", "black"):
+        s2_lamp, s2_lamp_code, s2_short = "⬛ 黑K出場警示", "red", "黑K出"
+    elif sc_k_code in ("purple", "blue"):
+        s2_lamp, s2_lamp_code, s2_short = "🟣 紫/藍K起漲觀察", "blue", "起漲觀"
+    else:
+        s2_lamp, s2_lamp_code, s2_short = "⚪ 觀察等待", "gray", "觀察"
+
+    # Strategy 3: H1_Blend50 (26.5-Year Champion)
+    cfg = STRATEGY3_CONFIG
+    w1, w2 = float(cfg.get("w_s1", 0.50)), float(cfg.get("w_s2", 0.50))
+    s3_base = w1 * float(s1_score) + w2 * float(s2_score)
+    s3_score = int(round(max(0.0, min(100.0, s3_base))))
+    max_atr = float(cfg.get("max_dist_atr", 2.0))
+    min_blend = float(cfg.get("entry_min_blend", 65))
+    s3_overheat_ok = dist_ma20_atr is None or dist_ma20_atr <= max_atr
+    s3_core_ok = (v81_k_code == "yellow") and (s3_base >= min_blend) and s3_overheat_ok
+    s3_entry_ready = bool(s3_core_ok and mkt_ma60_ok)
+
+    if s3_entry_ready and kc15_ignited:
+        s3_lamp, s3_lamp_code, s3_e, s3_lbl = "🔥 冠軍點火買進", "green", "🔥", "點火買"
+    elif s3_entry_ready:
+        s3_lamp, s3_lamp_code, s3_e, s3_lbl = "🟢 最佳融合買進", "green", "🟢", "融合買"
+    elif s3_core_ok and not mkt_ma60_ok:
+        s3_lamp, s3_lamp_code, s3_e, s3_lbl = "⭐ 雙強達標(大盤鎖)", "yellow", "⭐", "候選"
+    elif v81_k_code == "yellow" and s3_base >= min_blend and not s3_overheat_ok:
+        s3_lamp, s3_lamp_code, s3_e, s3_lbl = "🟠 強勢過熱・續抱勿追", "orange", "🟠", "勿追"
+    elif v81_k_code == "black" or (ma47 and c < ma47):
+        s3_lamp, s3_lamp_code, s3_e, s3_lbl = "🔴 破線退場警戒", "red", "🔴", "警戒"
+    elif s3_base >= 55 and (v81_k_code == "yellow" or sc_k_code in ("purple", "blue")):
+        s3_lamp, s3_lamp_code, s3_e, s3_lbl = "🔵 融合蓄勢觀察", "blue", "🔵", "蓄勢"
+    else:
+        s3_lamp, s3_lamp_code, s3_e, s3_lbl = "⚪ 空手觀望", "gray", "⚪", "觀望"
+
+    s3_checks = [
+        {"key": "blend", "name": f"雙強對稱融合分 ≥ {int(min_blend)}", "passed": s3_base >= min_blend, "detail": f"0.5×S1({s1_score}) + 0.5×S2({s2_score}) = {s3_base:.1f}"},
+        {"key": "yellow_k", "name": "S2 原版黃K多方成立", "passed": v81_k_code == "yellow", "detail": f"目前：{v81_k}（主圖：{sc_k}）"},
+        {"key": "atr", "name": f"不追高乖離 ≤ +{max_atr} ATR", "passed": s3_overheat_ok, "detail": f"距 MA20：{dist_ma20_atr:+.2f} ATR" if dist_ma20_atr is not None else "無資料"},
+        {"key": "mkt", "name": "大盤季線順風 (≥ MA60)", "passed": mkt_ma60_ok, "detail": "順風放行" if mkt_ma60_ok else "大盤在季線下（暫緩買進）"},
+    ]
+    s3_reasons = [
+        f"對稱融合評分：0.5×S1({s1_score}) + 0.5×S2({s2_score}) = {s3_base:.1f}（門檻 ≥ {int(min_blend)}）",
+        f"S2 原版黃K多方：{'✅ 成立（C>EMA20 & SMA20>SMA47 & OBV>SMA20）' if v81_k_code == 'yellow' else '❌ 未成立（目前：' + v81_k + '）'}",
+        f"不追高乖離鎖：{'✅ 健康（' + str(dist_ma20_atr) + ' ATR ≤ ' + str(max_atr) + '）' if s3_overheat_ok else '⚠️ 過熱（' + str(dist_ma20_atr) + ' ATR > ' + str(max_atr) + '）'}",
+        f"大盤季線鎖：{'✅ 順風（≥ MA60）' if mkt_ma60_ok else '🔒 逆風（< MA60，暫緩積極買進）'}",
+        f"挑股加分項：{'🔥 KC 1.5 已點火（第一優先順位）' if kc15_ignited else '未觸發 KC 1.5（依貼月線排序）'}｜OBV {s2_obv_state}",
+    ]
+    if s2_abn != "正常":
+        s3_reasons.append(f"⚠️ 量價異常提醒：{s2_abn}")
+
+    return {
+        "s1_score": int(s1_score),
+        "strategy2": {
+            "name": "策略二｜TV 原版 V8.1 ＋ Signal Candles",
+            "score": s2_score,
+            "lamp": s2_lamp,
+            "lamp_code": s2_lamp_code,
+            "short_label": s2_short,
+            "v81_k": v81_k,
+            "v81_k_code": v81_k_code,
+            "signal_candle": sc_k,
+            "signal_candle_code": sc_k_code,
+            "obv_state": s2_obv_state,
+            "obv_value": s2_obv_val,
+            "vol_label": s2_vol_label,
+            "rvol20_s2": rvol20_s2,
+            "anomaly": s2_abn,
+            "pillars": [
+                {"name": "價格站上 EMA20 / SMA47", "score": s2_price, "max": 20},
+                {"name": "OBV Z-Score vs 訊號白線", "score": s2_obv_pts, "max": 20},
+                {"name": "20日 RS 雙市相對強弱", "score": s2_rs, "max": 20},
+                {"name": "成交量能（爆量/放量）", "score": s2_vol, "max": 15},
+                {"name": "分價量 120 籌碼位置", "score": s2_vp, "max": 10},
+                {"name": "兩市大盤環境", "score": s2_env, "max": 15},
+            ],
+            "mas": {
+                "sma20": round(ma20, 2) if ma20 else None,
+                "ema20": round(ema20, 2) if ema20 else None,
+                "sma47": round(ma47, 2) if ma47 else None,
+                "sma60": round(ma60, 2) if ma60 else None,
+                "sma80": round(ma80, 2) if ma80 else None,
+                "sma100": round(ma100, 2) if ma100 else None,
+                "sma120": round(ma120, 2) if ma120 else None,
+                "kc20_up": kc20_up,
+                "kc20_dn": kc20_dn,
+            },
+        },
+        "strategy3": {
+            "name": cfg.get("name", "雙強融合最佳組合 v2.0（H1_Blend50）"),
+            "config_id": cfg.get("id", "H1_Blend50"),
+            "score": s3_score,
+            "base_blend": round(s3_base, 1),
+            "lamp": s3_lamp,
+            "lamp_code": s3_lamp_code,
+            "short_emoji": s3_e,
+            "short_label": s3_lbl,
+            "core_ok": s3_core_ok,
+            "entry_ready": s3_entry_ready,
+            "kc15_ignited": kc15_ignited,
+            "checks": s3_checks,
+            "reasons": s3_reasons,
+            "entry_rule": cfg.get("entry_desc", ""),
+            "exit_rule": cfg.get("exit_desc", ""),
+        },
+    }
+
+
 def _http_get_text(url: str, timeout: int = 8) -> Optional[str]:
     req_headers = dict(HEADERS)
     req_headers["Accept-Encoding"] = "gzip, deflate"

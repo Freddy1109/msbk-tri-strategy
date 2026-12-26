@@ -181,8 +181,10 @@
       </div>
     </div>
     <nav class="nav-tabs">
-      <a class="nav-tab" href="index.html">🔍 單股三軌評分診斷</a>
-      <a class="nav-tab active" href="top10.html">🏆 台股／美股三軌 Top 10</a>
+      <a class="nav-tab" href="/">🏠 三軌自選</a>
+      <a class="nav-tab" href="/screener">🟢 綠燈</a>
+      <a class="nav-tab" href="/stock">🎯 評分</a>
+      <a class="nav-tab active" href="/top10.html">🏆 Top 10</a>
     </nav>
   </div>
 </header>
@@ -221,7 +223,7 @@ function renderListTable(title, badge, rule, cls, items) {
     const rsAvg = (x.rs20_b1 !== null && x.rs20_b2 !== null) ? ((x.rs20_b1 + x.rs20_b2) / 2).toFixed(1) : (x.rs20_b1 ?? '--');
     const cCount = (x.in_lists || []).length;
     const cTag = cCount === 3 ? '<span class="tag-mini tag-c3">🔥 三軌共識</span>' : (cCount === 2 ? `<span class="tag-mini">${x.in_lists.join('+')}</span>` : `<span class="tag-mini" style="opacity:.65;">${(x.in_lists||[]).join('')}</span>`);
-    return `<tr onclick="window.location.href='index.html?code=${encodeURIComponent(x.code)}'">
+    return `<tr onclick="window.location.href='/stock?code=${encodeURIComponent(x.code)}'">
       <td><span class="rank-num ${idx < 3 ? 'rank-top' : ''}">${idx + 1}</span></td>
       <td><strong class="mono">${x.code}</strong> <span style="color:#cbd5e1;margin-left:4px;">${x.name}</span>${x.is_watchlist ? ' <span class="tag-mini" style="background:rgba(59,130,246,0.18);color:#93c5fd;border-color:rgba(59,130,246,0.4);">⭐自選</span>' : ''}</td>
       <td class="mono"><strong>${x.close}</strong> <span class="${chgCls}" style="font-size:12px;">(${fmtSigned(x.ret_1d,'%')})</span></td>
@@ -310,7 +312,7 @@ function renderMarket(mkt) {
     cBox.innerHTML = `
       <h3>🔥 跨濾網共識強勢股（同時入選 2～3 套濾網 Top 10）</h3>
       <div class="consensus-chips">
-        ${show.map(x => `<a class="c-chip" href="index.html?code=${encodeURIComponent(x.code)}">
+        ${show.map(x => `<a class="c-chip" href="/stock?code=${encodeURIComponent(x.code)}">
           <span class="mono">${x.code}</span> ${x.name}
           <span class="mono" style="font-size:11.5px;color:#c4b5fd;">${x.s1}/${x.s2}/${x.s3}</span>
           <span style="font-size:11px;color:${x.in_lists.length===3?'#fde047':'#94a3b8'};">${x.in_lists.length===3?'三軌全中':x.in_lists.join('+')}</span>
