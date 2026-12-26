@@ -191,6 +191,35 @@
     z-index: 999; display: none;
   }
   .toast.show { display: block; }
+  .modal-bg {
+    display: none; position: fixed; inset: 0; z-index: 120;
+    background: rgba(2,6,23,0.78); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 470px; background: #111827; border: 1.5px solid #2e405e;
+    border-radius: 16px; padding: 18px; color: #f1f5f9;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5); max-height: 92vh; overflow-y: auto;
+  }
+  .modal-box h3 { font-size: 1rem; font-weight: 900; margin-bottom: 4px; }
+  .modal-sub { font-size: 0.78rem; color: #94a3b8; margin-bottom: 12px; }
+  .ratio-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .ratio-btn {
+    background: #162238; color: #cbd5e1; border: 1px solid #334155;
+    border-radius: 8px; padding: 5px 10px; font-size: 0.74rem; font-weight: 800; cursor: pointer;
+  }
+  .ratio-btn:hover, .ratio-btn.active { background: rgba(56,189,248,0.22); color: #7dd3fc; border-color: #38bdf8; }
+  .preview-box {
+    background: #0a1020; border: 1px solid #24334d; border-radius: 11px;
+    padding: 10px 12px; font-size: 0.78rem; color: #cbd5e1; line-height: 1.6; margin: 10px 0 12px;
+  }
+  .lots-details { margin-top: 8px; border-top: 1px dashed #24334d; padding-top: 6px; }
+  .lots-details summary { cursor: pointer; font-size: 0.74rem; color: #94a3b8; font-weight: 700; }
+  .lots-list { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; font-size: 0.73rem; color: #cbd5e1; }
+  .lot-row { display: flex; justify-content: space-between; gap: 8px; background: rgba(15,23,42,0.7); padding: 4px 8px; border-radius: 7px; }
+  .b-purp { background: rgba(139,92,246,0.2); color: #ddd6fe; border-color: rgba(167,139,250,0.5); }
+  .view-pill-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -275,7 +304,7 @@
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <strong style="font-size:0.9rem;color:#7dd3fc;">➕ 新增持股（自動對照即時股價、MA20 月線、-8% 硬停損與近 14 日財報雷）</strong>
+          <strong style="font-size:0.9rem;color:#7dd3fc;">➕ 新增買進／零股加碼（同標的自動合併重算加權均價，支援分批建倉與 MA20 防守監控）</strong>
         </div>
         <div class="form-grid">
           <div class="field sr-box">
@@ -306,27 +335,27 @@
             </select>
           </div>
           <div class="field">
-            <label>持股數（台股填股數，1張=1000）</label>
-            <input type="number" id="hShares" step="1" min="0.01" placeholder="1000" />
+            <label>買進股數（支援零股，如 50、300、1000）</label>
+            <input type="number" id="hShares" step="any" min="0.0001" placeholder="例如 200 或 1000" />
           </div>
           <div class="field">
-            <label>平均成本價</label>
-            <input type="number" id="hCost" step="0.01" min="0.01" placeholder="例如 1050" />
+            <label>本次買進價</label>
+            <input type="number" id="hCost" step="any" min="0.0001" placeholder="例如 1050" />
           </div>
           <div class="field">
             <label>自訂防守價（選填，留空採 -8%／MA20）</label>
-            <input type="number" id="hStop" step="0.01" min="0" placeholder="選填" />
+            <input type="number" id="hStop" step="any" min="0" placeholder="選填" />
           </div>
           <div class="field">
             <label>買進日期 ／ 備註</label>
             <div style="display:flex;gap:5px;">
               <input type="date" id="hDate" style="width:130px;" />
-              <input type="text" id="hNote" placeholder="備註" />
+              <input type="text" id="hNote" placeholder="例：首筆試單" />
             </div>
           </div>
         </div>
         <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-          <button class="btn-primary" onclick="addHolding()">➕ 加入持股防守監控</button>
+          <button class="btn-primary" onclick="addHolding()">➕ 買進建倉／自動併入加碼</button>
         </div>
       </div>
 
@@ -337,34 +366,92 @@
     <div id="panelJournal" style="display:none;">
       <div class="kpi-grid" id="jourKpis"></div>
       <div class="card">
-        <strong style="font-size:0.88rem;color:#c4b5fd;">📊 各策略軌實戰勝率與均報酬覆盤</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <strong style="font-size:0.88rem;color:#c4b5fd;">📊 各策略軌實戰績效（依「完整波段歸戶」計算真實勝率、資金加權報酬與賺賠比）</strong>
+          <span style="font-size:0.72rem;color:#94a3b8;">💡 同一檔多次零股減碼歸戶為 1 個波段，絕不被零股次數灌水勝率</span>
+        </div>
         <div class="table-wrap" style="margin-top:8px;" id="trackStatsTable"></div>
       </div>
 
       <div class="card">
-        <strong style="font-size:0.88rem;color:#7dd3fc;">➕ 手動新增已實現交易紀錄（亦可由持股頁點「✅ 賣出結算」自動帶入）</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <strong style="font-size:0.9rem;color:#f8fafc;">🔍 策略合理性覆盤（波段歸戶 × 逐筆零股明細）</strong>
+          <div class="view-pill-bar" style="margin-bottom:0;">
+            <button class="ratio-btn active" id="jvCampBtn" onclick="switchJournalView('campaign')">🏆 波段歸戶覆盤（看買賣節奏）</button>
+            <button class="ratio-btn" id="jvFillBtn" onclick="switchJournalView('fills')">📜 逐筆分批成交明細</button>
+          </div>
+        </div>
+        <div id="campaignWrap" class="table-wrap"></div>
+        <div id="fillsWrap" class="table-wrap" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <strong style="font-size:0.88rem;color:#7dd3fc;">➕ 手動補登已實現分批賣出（亦可直接從持股頁點「💰 分批賣出」自動計算）</strong>
         <div class="form-grid">
           <div class="field"><label>市場與代號</label><div style="display:flex;gap:5px;"><select id="jMkt" style="width:76px;"><option value="TW">🇹🇼台</option><option value="US">🇺🇸美</option><option value="JP">🇯🇵日</option></select><input type="text" id="jCode" placeholder="2330" /></div></div>
           <div class="field"><label>名稱</label><input type="text" id="jName" placeholder="台積電" /></div>
           <div class="field"><label>進場策略軌</label><select id="jTrack"><option value="三軌共識">🔥 三軌共識</option><option value="策略一">🟢 策略一</option><option value="策略二">🟡 策略二</option><option value="策略三">🟣 策略三</option><option value="基本面波段">📘 基本面波段</option><option value="其他">其他</option></select></div>
-          <div class="field"><label>覆盤標籤</label><select id="jTag"><option value="抱住主升段">🏆 抱住主升段</option><option value="紀律停損">🛡️ 紀律停損</option><option value="財報前避險">📅 財報前避險</option><option value="破月線撤退">📉 破月線撤退</option><option value="追高被洗">⚠️ 追高被洗</option><option value="分批獲利">💰 分批獲利</option></select></div>
-          <div class="field"><label>買價</label><input type="number" id="jBuyPx" step="0.01" /></div>
-          <div class="field"><label>賣價</label><input type="number" id="jSellPx" step="0.01" /></div>
-          <div class="field"><label>股數</label><input type="number" id="jShares" step="1" placeholder="1000" /></div>
+          <div class="field"><label>批次類型 ／ 覆盤標籤</label><div style="display:flex;gap:5px;"><select id="jPartial" style="width:92px;"><option value="1">分批減碼</option><option value="0">全數出清</option></select><select id="jTag"><option value="分批獲利">💰 分批獲利</option><option value="抱住主升段">🏆 抱住主升段</option><option value="紀律停損">🛡️ 紀律停損</option><option value="財報前避險">📅 財報前避險</option><option value="破月線撤退">📉 破月線撤退</option><option value="追高被洗">⚠️ 追高被洗</option></select></div></div>
+          <div class="field"><label>對應買進均價</label><input type="number" id="jBuyPx" step="any" /></div>
+          <div class="field"><label>本次賣出價</label><input type="number" id="jSellPx" step="any" /></div>
+          <div class="field"><label>賣出股數（含零股）</label><input type="number" id="jShares" step="any" placeholder="例 200" /></div>
           <div class="field"><label>賣出日 ／ 檢討筆記</label><div style="display:flex;gap:5px;"><input type="date" id="jSellDate" style="width:130px;" /><input type="text" id="jNote" placeholder="一句話檢討" /></div></div>
         </div>
         <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-          <button class="btn-primary" onclick="addJournalManual()">💾 儲存交易紀錄</button>
+          <button class="btn-primary" onclick="addJournalManual()">💾 補登成交紀錄</button>
         </div>
-      </div>
-
-      <div class="card">
-        <strong style="font-size:0.88rem;color:#f8fafc;">📜 歷史已實現交易明細</strong>
-        <div class="table-wrap" style="margin-top:8px;" id="journalTable"></div>
       </div>
     </div>
   </section>
 </main>
+
+<!-- 分批加碼 Modal -->
+<div id="addLotModalBg" class="modal-bg" onclick="if(event.target===this) closeAddLotModal()">
+  <div class="modal-box">
+    <h3 id="addLotTitle">➕ 分批／零股加碼</h3>
+    <div id="addLotSub" class="modal-sub"></div>
+    <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+      <div class="field"><label>加碼股數（零股皆可）</label><input type="number" id="alShares" step="any" min="0.0001" oninput="updateAddLotPreview()" /></div>
+      <div class="field"><label>加碼成交價</label><input type="number" id="alPrice" step="any" min="0.0001" oninput="updateAddLotPreview()" /></div>
+      <div class="field"><label>加碼日期</label><input type="date" id="alDate" /></div>
+      <div class="field"><label>加碼備註（如：突破加碼／拉回承接）</label><input type="text" id="alNote" placeholder="例：回測月線加碼" /></div>
+    </div>
+    <div id="addLotPreview" class="preview-box"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn-ghost" onclick="closeAddLotModal()">取消</button>
+      <button class="btn-primary" onclick="confirmAddLot()">✅ 確認加碼並重算均價</button>
+    </div>
+  </div>
+</div>
+
+<!-- 分批／零股賣出 Modal -->
+<div id="sellModalBg" class="modal-bg" onclick="if(event.target===this) closeSellModal()">
+  <div class="modal-box">
+    <h3 id="sellTitle">💰 分批／零股賣出結算</h3>
+    <div id="sellSub" class="modal-sub"></div>
+    <div style="font-size:0.74rem;color:#94a3b8;font-weight:700;">快速選擇賣出比例（可直接改填任意零股數）：</div>
+    <div class="ratio-row">
+      <button class="ratio-btn" onclick="setSellRatio(0.1)">10%</button>
+      <button class="ratio-btn" onclick="setSellRatio(0.25)">25%</button>
+      <button class="ratio-btn" onclick="setSellRatio(0.3333)">1/3</button>
+      <button class="ratio-btn" onclick="setSellRatio(0.5)">50%</button>
+      <button class="ratio-btn" onclick="setSellRatio(1)">全部出清</button>
+    </div>
+    <div class="form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+      <div class="field"><label>賣出股數（零股皆可）</label><input type="number" id="smShares" step="any" min="0.0001" oninput="updateSellPreview()" /></div>
+      <div class="field"><label>實際賣出價</label><input type="number" id="smPrice" step="any" min="0.0001" oninput="updateSellPreview()" /></div>
+      <div class="field"><label>成本認列方式</label><select id="smMethod" onchange="updateSellPreview()"><option value="avg">移動加權平均（券商帳面法）</option><option value="fifo">先進先出 FIFO（早買批次先算）</option></select></div>
+      <div class="field"><label>賣出日期</label><input type="date" id="smDate" /></div>
+      <div class="field"><label>覆盤標籤</label><select id="smTag"><option value="分批獲利">💰 分批獲利</option><option value="減碼降本">🛡️ 減碼降本</option><option value="抱住主升段">🏆 抱住主升段</option><option value="紀律停損">🔴 紀律停損</option><option value="破月線撤退">📉 破月線撤退</option><option value="財報前避險">📅 財報前避險</option></select></div>
+      <div class="field"><label>本次檢討筆記</label><input type="text" id="smNote" placeholder="例：正乖離過熱先賣 1/3" /></div>
+    </div>
+    <div id="sellPreview" class="preview-box"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn-ghost" onclick="closeSellModal()">取消</button>
+      <button class="btn-primary" onclick="confirmPartialSell()">✅ 確認賣出並寫入交易日誌</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const OWNER_PIN_STORAGE_KEY = 'msbk_owner_pin_v1';
@@ -645,6 +732,96 @@ function pickHoldSearch(mkt, code, name) {
   document.getElementById('hSearchDd').classList.remove('open');
 }
 
+let ACTIVE_ADDLOT_ID = null;
+let ACTIVE_SELL_ID = null;
+let JOURNAL_VIEW = 'campaign'; // 'campaign' | 'fills'
+
+function fmtShares(n) {
+  const num = Number(n || 0);
+  if (Math.abs(num - Math.round(num)) < 1e-6) return Math.round(num).toLocaleString();
+  return Number(num.toFixed(4)).toLocaleString();
+}
+function fmtPx(n) {
+  const num = Number(n || 0);
+  if (!Number.isFinite(num)) return '--';
+  return Number(num.toFixed(2)).toLocaleString();
+}
+
+function ensureHoldingLots(h) {
+  if (!h.campaign_id) h.campaign_id = h.id;
+  if (!Array.isArray(h.buy_lots) || !h.buy_lots.length) {
+    h.buy_lots = [{ date: h.buy_date || '', shares: h.shares, orig_shares: h.shares, price: h.cost, note: h.note || '' }];
+  }
+  if (!h.first_buy_price) h.first_buy_price = h.buy_lots[0].price || h.cost;
+  h.buy_count = Math.max(h.buy_count || 0, h.buy_lots.length);
+  h.sell_count = h.sell_count || 0;
+  h.realized_pnl = Number(h.realized_pnl || 0);
+  h.realized_sold_shares = Number(h.realized_sold_shares || 0);
+  h.realized_sold_amt = Number(h.realized_sold_amt || 0);
+  h.realized_cost_amt = Number(h.realized_cost_amt || 0);
+  return h;
+}
+
+function mergeBuyIntoHolding(h, addShares, addPrice, addDate, addNote) {
+  ensureHoldingLots(h);
+  const oldVal = h.shares * h.cost;
+  const newShares = Number((h.shares + addShares).toFixed(4));
+  const newAvgCost = Number(((oldVal + addShares * addPrice) / newShares).toFixed(4));
+  h.shares = newShares;
+  h.cost = newAvgCost;
+  h.buy_lots.push({ date: addDate || new Date().toISOString().slice(0, 10), shares: Number(addShares.toFixed(4)), orig_shares: Number(addShares.toFixed(4)), price: Number(addPrice.toFixed(4)), note: addNote || '' });
+  h.buy_count = (h.buy_count || 1) + 1;
+  if (!h.buy_date && addDate) h.buy_date = addDate;
+  return h;
+}
+
+function computeSellSimulation(h, sellShares, sellPrice, method) {
+  ensureHoldingLots(h);
+  const sh = Math.min(Number(sellShares || 0), Number(h.shares || 0));
+  const remain = Math.max(0, Number((h.shares - sh).toFixed(4)));
+  const isFull = remain <= 1e-6;
+  let unitCost = h.cost;
+  let nextLots = h.buy_lots.map(l => ({ ...l }));
+  let nextAvgCost = h.cost;
+
+  if (method === 'fifo' && sh > 0) {
+    let toDeduct = sh;
+    let fifoCostSum = 0;
+    const kept = [];
+    for (const lot of nextLots) {
+      if (toDeduct <= 1e-6) {
+        kept.push(lot);
+        continue;
+      }
+      if (lot.shares <= toDeduct + 1e-6) {
+        fifoCostSum += lot.shares * lot.price;
+        toDeduct = Math.max(0, toDeduct - lot.shares);
+      } else {
+        fifoCostSum += toDeduct * lot.price;
+        kept.push({ ...lot, shares: Number((lot.shares - toDeduct).toFixed(4)) });
+        toDeduct = 0;
+      }
+    }
+    unitCost = sh > 0 ? Number((fifoCostSum / sh).toFixed(4)) : h.cost;
+    nextLots = kept;
+    const remShares = kept.reduce((a, l) => a + l.shares, 0);
+    const remCostAmt = kept.reduce((a, l) => a + l.shares * l.price, 0);
+    nextAvgCost = remShares > 1e-6 ? Number((remCostAmt / remShares).toFixed(4)) : h.cost;
+  } else if (sh > 0 && !isFull) {
+    // 移動加權平均：按比例縮減各批剩餘股數，維持加權均價不變
+    const keepRatio = remain / h.shares;
+    nextLots = nextLots.map(l => ({ ...l, shares: Number((l.shares * keepRatio).toFixed(4)) })).filter(l => l.shares > 1e-6);
+  } else if (isFull) {
+    nextLots = [];
+  }
+
+  const pnl = Number(((sellPrice - unitCost) * sh).toFixed(2));
+  const retPct = unitCost > 0 ? Number(((sellPrice - unitCost) / unitCost * 100).toFixed(2)) : 0;
+  const newCumRealized = Number((Number(h.realized_pnl || 0) + pnl).toFixed(2));
+  const effectiveCost = !isFull ? Number(((remain * nextAvgCost - newCumRealized) / remain).toFixed(2)) : 0;
+  return { sh, remain: isFull ? 0 : remain, isFull, unitCost, pnl, retPct, nextLots, nextAvgCost, newCumRealized, effectiveCost };
+}
+
 async function addHolding() {
   const mkt = document.getElementById('hMkt').value;
   const code = (document.getElementById('hCode').value || '').trim().toUpperCase();
@@ -653,59 +830,224 @@ async function addHolding() {
   const cost = parseFloat(document.getElementById('hCost').value);
   const stopVal = parseFloat(document.getElementById('hStop').value);
   const track = document.getElementById('hTrack').value;
-  const buy_date = document.getElementById('hDate').value;
+  const buy_date = document.getElementById('hDate').value || new Date().toISOString().slice(0, 10);
   const note = (document.getElementById('hNote').value || '').trim();
   if (!code || !shares || shares <= 0 || !cost || cost <= 0) {
-    showToast('⚠️ 請完整填寫代號、持股數與平均成本價');
+    showToast('⚠️ 請完整填寫代號、買進股數與成交價');
     return;
   }
+
+  // 若已有同一檔未結案持股，自動合併為同波段分批加碼並重算加權均價！
+  const existing = PORTFOLIO.holdings.find(x => x.market === mkt && x.code === code);
+  if (existing) {
+    mergeBuyIntoHolding(existing, shares, cost, buy_date, note);
+    if (stopVal > 0) existing.stop_price = stopVal;
+    await persistPortfolio();
+    ['hSearch', 'hCode', 'hName', 'hShares', 'hCost', 'hStop', 'hNote'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    renderAllPortfolio();
+    showToast(`➕ 已併入 ${existing.name} 加碼！現共 ${fmtShares(existing.shares)} 股 · 均價 ${fmtPx(existing.cost)}`);
+    return;
+  }
+
+  const hid = `h_${Date.now()}_${code}`;
   PORTFOLIO.holdings.unshift({
-    id: `h_${Date.now()}_${code}`,
+    id: hid,
+    campaign_id: hid,
     code, symbol: mkt === 'TW' ? `${code}.TW` : (mkt === 'JP' ? `${code}.T` : code),
-    market: mkt, name, shares, cost,
+    market: mkt, name, shares: Number(shares.toFixed(4)), cost: Number(cost.toFixed(4)),
+    first_buy_price: Number(cost.toFixed(4)),
     stop_price: stopVal > 0 ? stopVal : null,
     track, buy_date, note,
+    buy_lots: [{ date: buy_date, shares: Number(shares.toFixed(4)), orig_shares: Number(shares.toFixed(4)), price: Number(cost.toFixed(4)), note }],
+    buy_count: 1, sell_count: 0,
+    realized_pnl: 0, realized_sold_shares: 0, realized_sold_amt: 0, realized_cost_amt: 0,
   });
   await persistPortfolio();
   ['hSearch', 'hCode', 'hName', 'hShares', 'hCost', 'hStop', 'hNote'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   renderHoldings();
   refreshPortfolioLive();
-  showToast(`✅ 已新增持股 ${name} (${code})`);
+  showToast(`✅ 已新增持股 ${name} (${code}) ${fmtShares(shares)} 股`);
+}
+
+function openAddLotModal(id) {
+  const h = PORTFOLIO.holdings.find(x => x.id === id);
+  if (!h) return;
+  ACTIVE_ADDLOT_ID = id;
+  const key = `${h.market}:${h.code}`;
+  const livePx = LIVE_STOCK_CACHE[key]?.close || SCREENER_MAP[key]?.close || h.cost;
+  document.getElementById('addLotTitle').textContent = `➕ 分批／零股加碼：${h.name} (${h.code})`;
+  document.getElementById('addLotSub').textContent = `目前持有 ${fmtShares(h.shares)} 股｜目前均價 ${fmtPx(h.cost)}｜已買進 ${h.buy_count || 1} 批`;
+  document.getElementById('alShares').value = '';
+  document.getElementById('alPrice').value = livePx;
+  document.getElementById('alDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('alNote').value = '';
+  updateAddLotPreview();
+  document.getElementById('addLotModalBg').classList.add('open');
+  setTimeout(() => document.getElementById('alShares').focus(), 60);
+}
+function closeAddLotModal() {
+  ACTIVE_ADDLOT_ID = null;
+  document.getElementById('addLotModalBg').classList.remove('open');
+}
+function updateAddLotPreview() {
+  const h = PORTFOLIO.holdings.find(x => x.id === ACTIVE_ADDLOT_ID);
+  const box = document.getElementById('addLotPreview');
+  if (!h || !box) return;
+  const sh = parseFloat(document.getElementById('alShares').value) || 0;
+  const px = parseFloat(document.getElementById('alPrice').value) || 0;
+  if (sh <= 0 || px <= 0) {
+    box.innerHTML = '輸入加碼股數與價格後，會即時試算合併後的總持股與新加權均價。';
+    return;
+  }
+  const newShares = h.shares + sh;
+  const newCost = (h.shares * h.cost + sh * px) / newShares;
+  const diffPct = ((newCost - h.cost) / h.cost * 100);
+  const dirTxt = px > h.cost ? '📈 順勢向上加碼（金字塔）' : (px < h.cost ? '🧲 逢低拉回承接（降均價）' : '平價加碼');
+  box.innerHTML = `
+    <div>加碼後總持股：<strong>${fmtShares(newShares)} 股</strong>（+${fmtShares(sh)} 股）</div>
+    <div>加權新均價：<strong>${fmtPx(newCost)}</strong>（原 ${fmtPx(h.cost)}，變動 ${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(2)}%）</div>
+    <div style="color:#7dd3fc;">策略屬性：${dirTxt}</div>
+  `;
+}
+async function confirmAddLot() {
+  const h = PORTFOLIO.holdings.find(x => x.id === ACTIVE_ADDLOT_ID);
+  if (!h) return;
+  const sh = parseFloat(document.getElementById('alShares').value);
+  const px = parseFloat(document.getElementById('alPrice').value);
+  const dt = document.getElementById('alDate').value || new Date().toISOString().slice(0, 10);
+  const nt = (document.getElementById('alNote').value || '').trim();
+  if (!sh || sh <= 0 || !px || px <= 0) { showToast('⚠️ 請輸入正確加碼股數與價格'); return; }
+  mergeBuyIntoHolding(h, sh, px, dt, nt);
+  await persistPortfolio();
+  closeAddLotModal();
+  renderAllPortfolio();
+  showToast(`➕ ${h.name} 已加碼 ${fmtShares(sh)} 股，新均價 ${fmtPx(h.cost)}`);
 }
 
 async function removeHolding(id) {
-  if (!confirm('確定移除這筆持股嗎？')) return;
-  PORTFOLIO.holdings = PORTFOLIO.holdings.filter(x => x.id !== id);
-  await persistPortfolio();
-  renderHoldings();
-  showToast('🗑️ 已移除持股');
-}
-
-async function settleHoldingToJournal(id) {
-  const h = PORTFOLIO.holdings.find(x => x.id === id);
-  if (!h) return;
-  const key = `${h.market}:${h.code}`;
-  const livePx = LIVE_STOCK_CACHE[key]?.close || SCREENER_MAP[key]?.close || h.cost;
-  const sellStr = prompt(`賣出結算「${h.name} (${h.code})」\n請輸入實際賣出均價（預設帶入現價 ${livePx}）：`, String(livePx));
-  if (sellStr === null) return;
-  const sellPx = parseFloat(sellStr);
-  if (!sellPx || sellPx <= 0) { showToast('⚠️ 賣出價不正確'); return; }
-  const tag = prompt('覆盤標籤（如：抱住主升段／紀律停損／破月線撤退／財報前避險）：', sellPx >= h.cost ? '抱住主升段' : '紀律停損') || '';
-  const note = prompt('一句話檢討筆記（可留空）：', h.note || '') || '';
-
-  const retPct = Number(((sellPx - h.cost) / h.cost * 100).toFixed(2));
-  const pnl = Number(((sellPx - h.cost) * h.shares).toFixed(2));
-  PORTFOLIO.journal.unshift({
-    id: `j_${Date.now()}_${h.code}`,
-    code: h.code, market: h.market, name: h.name, track: h.track || '三軌共識',
-    buy_date: h.buy_date || '', sell_date: new Date().toISOString().slice(0, 10),
-    buy_price: h.cost, sell_price: sellPx, shares: h.shares,
-    ret_pct: retPct, pnl, tag, note,
-  });
+  if (!confirm('確定移除這筆持股嗎？（已寫入交易日誌的歷史分批紀錄不會受影響）')) return;
   PORTFOLIO.holdings = PORTFOLIO.holdings.filter(x => x.id !== id);
   await persistPortfolio();
   renderAllPortfolio();
-  showToast(`✅ 已結算 ${h.name}（${retPct >= 0 ? '+' : ''}${retPct}%）並寫入交易日誌！`);
+  showToast('🗑️ 已移除持股');
+}
+
+function openSellModal(id) {
+  const h = PORTFOLIO.holdings.find(x => x.id === id);
+  if (!h) return;
+  ensureHoldingLots(h);
+  ACTIVE_SELL_ID = id;
+  const key = `${h.market}:${h.code}`;
+  const livePx = LIVE_STOCK_CACHE[key]?.close || SCREENER_MAP[key]?.close || h.cost;
+  document.getElementById('sellTitle').textContent = `💰 分批／零股賣出：${h.name} (${h.code})`;
+  document.getElementById('sellSub').textContent = `目前持有 ${fmtShares(h.shares)} 股｜目前均價 ${fmtPx(h.cost)}｜已分批賣出 ${h.sell_count || 0} 次`;
+  document.getElementById('smShares').value = h.shares;
+  document.getElementById('smPrice').value = livePx;
+  document.getElementById('smMethod').value = 'avg';
+  document.getElementById('smDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('smTag').value = livePx >= h.cost ? '分批獲利' : '紀律停損';
+  document.getElementById('smNote').value = '';
+  updateSellPreview();
+  document.getElementById('sellModalBg').classList.add('open');
+}
+function closeSellModal() {
+  ACTIVE_SELL_ID = null;
+  document.getElementById('sellModalBg').classList.remove('open');
+}
+function setSellRatio(ratio) {
+  const h = PORTFOLIO.holdings.find(x => x.id === ACTIVE_SELL_ID);
+  if (!h) return;
+  let target = h.shares * ratio;
+  if (ratio >= 0.999) {
+    target = h.shares;
+  } else if (h.market === 'TW' && h.shares >= 10) {
+    target = Math.max(1, Math.round(target));
+  } else {
+    target = Number(target.toFixed(4));
+  }
+  document.getElementById('smShares').value = target;
+  updateSellPreview();
+}
+function updateSellPreview() {
+  const h = PORTFOLIO.holdings.find(x => x.id === ACTIVE_SELL_ID);
+  const box = document.getElementById('sellPreview');
+  if (!h || !box) return;
+  const sh = parseFloat(document.getElementById('smShares').value) || 0;
+  const px = parseFloat(document.getElementById('smPrice').value) || 0;
+  const method = document.getElementById('smMethod').value;
+  if (sh <= 0 || px <= 0) {
+    box.innerHTML = '請輸入本次欲賣出的股數（可為零股）與賣出價。';
+    return;
+  }
+  if (sh > h.shares + 1e-6) {
+    box.innerHTML = `<span style="color:#fca5a5;">⚠️ 賣出股數 (${fmtShares(sh)}) 超過目前持股 (${fmtShares(h.shares)})</span>`;
+    return;
+  }
+  const sim = computeSellSimulation(h, sh, px, method);
+  const cSym = h.market === 'TW' ? 'NT$' : (h.market === 'US' ? '$' : '¥');
+  const cls = sim.pnl >= 0 ? 'up' : 'dn';
+  const effLine = sim.isFull
+    ? `<div style="color:#fde047;">🏁 <strong>本次全數出清，波段正式結案</strong>（整波段累計已實現：${sim.newCumRealized >= 0 ? '+' : ''}${cSym}${Math.round(sim.newCumRealized).toLocaleString()}）</div>`
+    : `<div>減碼後剩餘：<strong>${fmtShares(sim.remain)} 股</strong>（帳面均價 ${cSym}${fmtPx(sim.nextAvgCost)}）｜計入本波已落袋獲利後之<strong>有效淨成本：${sim.effectiveCost <= 0 ? '🎉 零成本免費股' : cSym + fmtPx(sim.effectiveCost)}</strong></div>`;
+  box.innerHTML = `
+    <div>本次認列成本：<strong>${cSym}${fmtPx(sim.unitCost)}</strong>（${method === 'fifo' ? '先進先出 FIFO' : '移動加權平均'}）</div>
+    <div>本次預估損益：<strong class="${cls}">${sim.pnl >= 0 ? '+' : ''}${cSym}${Math.round(sim.pnl).toLocaleString()} (${sim.retPct >= 0 ? '+' : ''}${sim.retPct}%)</strong></div>
+    ${effLine}
+  `;
+}
+async function confirmPartialSell() {
+  const h = PORTFOLIO.holdings.find(x => x.id === ACTIVE_SELL_ID);
+  if (!h) return;
+  const sh = parseFloat(document.getElementById('smShares').value);
+  const px = parseFloat(document.getElementById('smPrice').value);
+  const method = document.getElementById('smMethod').value;
+  const sellDate = document.getElementById('smDate').value || new Date().toISOString().slice(0, 10);
+  const tag = document.getElementById('smTag').value || '';
+  const note = (document.getElementById('smNote').value || '').trim();
+  if (!sh || sh <= 0 || !px || px <= 0) { showToast('⚠️ 請輸入正確賣出股數與賣價'); return; }
+  if (sh > h.shares + 1e-6) { showToast('⚠️ 賣出股數不可超過目前持股'); return; }
+
+  const sim = computeSellSimulation(h, sh, px, method);
+  const nextSeq = (h.sell_count || 0) + 1;
+  PORTFOLIO.journal.unshift({
+    id: `j_${Date.now()}_${h.code}`,
+    campaign_id: h.campaign_id || h.id,
+    code: h.code, market: h.market, name: h.name, track: h.track || '三軌共識',
+    buy_date: h.buy_date || '', sell_date: sellDate,
+    buy_price: sim.unitCost,
+    first_buy_price: h.first_buy_price || h.cost,
+    sell_price: Number(px.toFixed(4)),
+    shares: Number(sim.sh.toFixed(4)),
+    remain_after: sim.remain,
+    partial: !sim.isFull,
+    batch_seq: nextSeq,
+    buy_count: h.buy_count || (h.buy_lots ? h.buy_lots.length : 1),
+    cost_method: method,
+    ret_pct: sim.retPct,
+    pnl: sim.pnl,
+    tag, note,
+  });
+
+  if (sim.isFull) {
+    PORTFOLIO.holdings = PORTFOLIO.holdings.filter(x => x.id !== h.id);
+  } else {
+    h.shares = sim.remain;
+    h.cost = sim.nextAvgCost;
+    h.buy_lots = sim.nextLots;
+    h.sell_count = nextSeq;
+    h.realized_pnl = sim.newCumRealized;
+    h.realized_sold_shares = Number((Number(h.realized_sold_shares || 0) + sim.sh).toFixed(4));
+    h.realized_sold_amt = Number((Number(h.realized_sold_amt || 0) + sim.sh * px).toFixed(2));
+    h.realized_cost_amt = Number((Number(h.realized_cost_amt || 0) + sim.sh * sim.unitCost).toFixed(2));
+  }
+
+  await persistPortfolio();
+  closeSellModal();
+  renderAllPortfolio();
+  showToast(sim.isFull
+    ? `🏁 已全數出清 ${h.name}（本批 ${sim.retPct >= 0 ? '+' : ''}${sim.retPct}%），波段結案寫入日誌！`
+    : `💰 已分批減碼 ${h.name} ${fmtShares(sim.sh)} 股（剩 ${fmtShares(sim.remain)} 股），已寫入交易日誌！`
+  );
 }
 
 async function addJournalManual() {
@@ -713,6 +1055,7 @@ async function addJournalManual() {
   const code = (document.getElementById('jCode').value || '').trim().toUpperCase();
   const name = (document.getElementById('jName').value || code).trim();
   const track = document.getElementById('jTrack').value;
+  const partial = document.getElementById('jPartial').value === '1';
   const tag = document.getElementById('jTag').value;
   const buy_price = parseFloat(document.getElementById('jBuyPx').value);
   const sell_price = parseFloat(document.getElementById('jSellPx').value);
@@ -722,18 +1065,28 @@ async function addJournalManual() {
   if (!code || !buy_price || !sell_price) { showToast('⚠️ 請填寫代號、買價與賣價'); return; }
   const ret_pct = Number(((sell_price - buy_price) / buy_price * 100).toFixed(2));
   const pnl = shares > 0 ? Number(((sell_price - buy_price) * shares).toFixed(2)) : 0;
+
+  // 若目前仍持有同一檔，或近期已有未結案同股分批紀錄，自動歸戶至同波段 campaign_id
+  const openHold = (PORTFOLIO.holdings || []).find(x => x.market === mkt && x.code === code);
+  const recentPartial = (PORTFOLIO.journal || []).find(x => x.market === mkt && x.code === code && x.partial);
+  const cid = (openHold && (openHold.campaign_id || openHold.id)) || (recentPartial && recentPartial.campaign_id) || `j_${Date.now()}_${code}`;
+  const prevBatch = (PORTFOLIO.journal || []).filter(x => x.campaign_id === cid).length;
+
   PORTFOLIO.journal.unshift({
-    id: `j_${Date.now()}_${code}`, code, market: mkt, name, track,
-    buy_date: '', sell_date, buy_price, sell_price, shares, ret_pct, pnl, tag, note,
+    id: `j_${Date.now()}_${code}`, campaign_id: cid, code, market: mkt, name, track,
+    buy_date: '', sell_date, buy_price, first_buy_price: buy_price, sell_price, shares,
+    remain_after: partial ? (openHold ? openHold.shares : 1) : 0,
+    partial, batch_seq: prevBatch + 1, buy_count: openHold ? (openHold.buy_count || 1) : 1,
+    cost_method: 'avg', ret_pct, pnl, tag, note,
   });
   await persistPortfolio();
   ['jCode', 'jName', 'jBuyPx', 'jSellPx', 'jShares', 'jNote'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   renderJournal();
-  showToast('✅ 已新增交易日誌');
+  showToast('✅ 已補登成交紀錄並自動歸戶波段');
 }
 
 async function removeJournal(id) {
-  if (!confirm('確定刪除此筆交易紀錄？')) return;
+  if (!confirm('確定刪除此筆成交紀錄？')) return;
   PORTFOLIO.journal = PORTFOLIO.journal.filter(x => x.id !== id);
   await persistPortfolio();
   renderJournal();
@@ -746,6 +1099,14 @@ function switchSubTab(tab) {
   document.getElementById('panelJournal').style.display = (tab === 'journal') ? 'block' : 'none';
 }
 
+function switchJournalView(v) {
+  JOURNAL_VIEW = v;
+  document.getElementById('jvCampBtn').classList.toggle('active', v === 'campaign');
+  document.getElementById('jvFillBtn').classList.toggle('active', v === 'fills');
+  document.getElementById('campaignWrap').style.display = (v === 'campaign') ? 'block' : 'none';
+  document.getElementById('fillsWrap').style.display = (v === 'fills') ? 'block' : 'none';
+}
+
 function renderAllPortfolio() {
   renderHoldings();
   renderJournal();
@@ -756,6 +1117,7 @@ function renderHoldings() {
   let alertCnt = 0, twVal = 0, twCost = 0, usVal = 0, usCost = 0;
 
   const cards = list.map(h => {
+    ensureHoldingLots(h);
     const key = `${h.market}:${h.code}`;
     const lv = LIVE_STOCK_CACHE[key] || {};
     const scr = SCREENER_MAP[key] || {};
@@ -797,6 +1159,24 @@ function renderHoldings() {
     const retCls = retPct == null ? '' : (retPct >= 0 ? 'up' : 'dn');
     const stockHref = `/stock?code=${encodeURIComponent(h.market === 'TW' ? h.code : (h.symbol || h.code))}&market=${encodeURIComponent(h.market)}`;
 
+    // 分批減碼後的「已落袋獲利 ＋ 剩餘有效淨成本」
+    let partialBanner = '';
+    if ((h.sell_count || 0) > 0 || Math.abs(h.realized_pnl || 0) > 0) {
+      const effCost = h.shares > 0 ? ((h.shares * h.cost - (h.realized_pnl || 0)) / h.shares) : 0;
+      const effText = effCost <= 0 ? '🎉 已零成本免費股' : `${cSym}${fmtPx(effCost)}`;
+      partialBanner = `<div style="margin-top:5px;font-size:0.74rem;color:#fde68a;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:4px 8px;display:inline-block;">
+        💰 已分批賣出 ${h.sell_count} 次（共 ${fmtShares(h.realized_sold_shares)} 股）｜已落袋 <b class="${h.realized_pnl >= 0 ? 'up' : 'dn'}">${h.realized_pnl >= 0 ? '+' : ''}${cSym}${Math.round(h.realized_pnl).toLocaleString()}</b>｜剩餘有效淨成本 <b>${effText}</b>
+      </div>`;
+    }
+
+    const lotsHtml = (h.buy_lots && h.buy_lots.length > 1) ? `
+      <details class="lots-details">
+        <summary>📋 查看分批買進明細（共 ${h.buy_lots.length} 批 · 首買 ${cSym}${fmtPx(h.first_buy_price)} → 現均價 ${cSym}${fmtPx(h.cost)}）</summary>
+        <div class="lots-list">
+          ${h.buy_lots.map((l, idx) => `<div class="lot-row"><span>第 ${idx + 1} 批｜${esc(l.date || '--')} ${l.note ? '· ' + esc(l.note) : ''}</span><span class="mono">${fmtShares(l.shares)} 股 @ ${cSym}${fmtPx(l.price)}</span></div>`).join('')}
+        </div>
+      </details>` : '';
+
     return `
       <div class="hold-card ${sev}">
         <div class="hold-top">
@@ -805,15 +1185,17 @@ function renderHoldings() {
               <strong style="font-size:1rem;">${flag} ${esc(h.name)}</strong>
               <span style="color:#38bdf8;font-weight:800;font-size:0.84rem;">${esc(h.code)}</span>
               <span class="badge b-info">${esc(h.track || '三軌')}</span>
+              ${h.buy_count > 1 ? `<span class="badge b-purp">買 ${h.buy_count} 批</span>` : ''}
               ${alerts.join(' ')}
             </div>
             <div class="hold-meta">
-              <span>持股：<b>${h.shares.toLocaleString()}</b> 股</span>
-              <span>成本：<b>${cSym}${h.cost}</b></span>
+              <span>現持：<b>${fmtShares(h.shares)}</b> 股</span>
+              <span>加權均價：<b>${cSym}${fmtPx(h.cost)}</b></span>
               <span>硬停損線：<b style="color:#fca5a5;">${cSym}${hardStop}</b></span>
               ${ma20 ? `<span>MA20 月線：<b>${cSym}${Number(ma20).toFixed(1)}</b></span>` : ''}
-              ${h.buy_date ? `<span>買進：${esc(h.buy_date)}</span>` : ''}
+              ${h.buy_date ? `<span>首買：${esc(h.buy_date)}</span>` : ''}
             </div>
+            ${partialBanner}
             ${h.note ? `<div style="font-size:0.74rem;color:#94a3b8;margin-top:4px;">📝 ${esc(h.note)}</div>` : ''}
           </div>
           <div style="text-align:right;">
@@ -823,74 +1205,203 @@ function renderHoldings() {
             </div>
             <div style="margin-top:6px;display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;">
               <a class="btn-ghost" style="padding:4px 8px;font-size:0.72rem;text-decoration:none;" href="${stockHref}">🎯 評分</a>
-              <button class="btn-ok" onclick="settleHoldingToJournal('${esc(h.id)}')">✅ 賣出結算</button>
+              <button class="btn-ghost" style="padding:4px 8px;font-size:0.72rem;color:#7dd3fc;border-color:rgba(56,189,248,0.45);" onclick="openAddLotModal('${esc(h.id)}')">➕ 加碼</button>
+              <button class="btn-ok" onclick="openSellModal('${esc(h.id)}')">💰 分批賣出</button>
               <button class="btn-danger" onclick="removeHolding('${esc(h.id)}')">🗑️</button>
             </div>
           </div>
         </div>
+        ${lotsHtml}
       </div>`;
   }).join('');
 
   const twPnl = twVal - twCost;
   const twPct = twCost > 0 ? (twPnl / twCost * 100) : 0;
   document.getElementById('holdKpis').innerHTML = `
-    <div class="kpi-box"><div class="kpi-k">監控持股檔數</div><div class="kpi-v mono">${list.length} 檔</div><div class="kpi-s">台/美/日跨市場</div></div>
+    <div class="kpi-box"><div class="kpi-k">監控持股檔數</div><div class="kpi-v mono">${list.length} 檔</div><div class="kpi-s">支援零股分批合併</div></div>
     <div class="kpi-box"><div class="kpi-k">防守警示檔數</div><div class="kpi-v mono" style="color:${alertCnt > 0 ? '#fb7185' : '#34d399'};">${alertCnt} 檔</div><div class="kpi-s">停損/破月線/財報</div></div>
     <div class="kpi-box"><div class="kpi-k">台股持倉估值</div><div class="kpi-v mono">${twVal > 0 ? (twVal / 10000).toFixed(1) + ' 萬' : '--'}</div><div class="kpi-s ${twPnl >= 0 ? 'up' : 'dn'}">${twCost > 0 ? `${twPnl >= 0 ? '+' : ''}${(twPnl / 10000).toFixed(1)}萬 (${twPct >= 0 ? '+' : ''}${twPct.toFixed(1)}%)` : '尚無台股'}</div></div>
     <div class="kpi-box"><div class="kpi-k">美股持倉估值</div><div class="kpi-v mono">${usVal > 0 ? '$' + Math.round(usVal).toLocaleString() : '--'}</div><div class="kpi-s">${usCost > 0 ? `成本 $${Math.round(usCost).toLocaleString()}` : '尚無美股'}</div></div>
   `;
 
-  document.getElementById('holdingsList').innerHTML = cards || '<div class="card" style="text-align:center;color:#94a3b8;padding:28px;">尚無持股紀錄，請在上方新增您的持股以啟用自動防守監控。</div>';
+  document.getElementById('holdingsList').innerHTML = cards || '<div class="card" style="text-align:center;color:#94a3b8;padding:28px;">尚無持股紀錄，請在上方新增您的買進紀錄（支援零股與分批加碼）。</div>';
+}
+
+function buildCampaigns() {
+  const openByCid = {};
+  for (const h of (PORTFOLIO.holdings || [])) {
+    openByCid[h.campaign_id || h.id] = h;
+  }
+  const map = {};
+  for (const j of (PORTFOLIO.journal || [])) {
+    const cid = j.campaign_id || j.id;
+    if (!map[cid]) {
+      map[cid] = {
+        cid, code: j.code, name: j.name, market: j.market, track: j.track || '其他',
+        fills: [], firstBuyPx: j.first_buy_price || j.buy_price,
+        buyCount: j.buy_count || 1,
+      };
+    }
+    const c = map[cid];
+    c.fills.push(j);
+    c.buyCount = Math.max(c.buyCount, j.buy_count || 1);
+    if (j.first_buy_price > 0) c.firstBuyPx = j.first_buy_price;
+  }
+
+  const campaigns = Object.values(map).map(c => {
+    // 依時間由早到晚排列以檢驗賣出節奏
+    const chrono = [...c.fills].sort((a, b) => String(a.sell_date || '').localeCompare(String(b.sell_date || '')) || (a.batch_seq || 1) - (b.batch_seq || 1));
+    const openH = openByCid[c.cid] || null;
+    if (openH) {
+      c.buyCount = Math.max(c.buyCount, openH.buy_count || 1);
+      if (openH.first_buy_price > 0) c.firstBuyPx = openH.first_buy_price;
+    }
+    let soldShares = 0, costAmt = 0, soldAmt = 0, totalPnl = 0;
+    for (const f of chrono) {
+      const sh = Number(f.shares || 0);
+      soldShares += sh;
+      costAmt += sh * Number(f.buy_price || 0);
+      soldAmt += sh * Number(f.sell_price || 0);
+      totalPnl += Number(f.pnl || 0);
+    }
+    const avgBuy = soldShares > 0 ? (costAmt / soldShares) : (chrono[0]?.buy_price || 0);
+    const avgSell = soldShares > 0 ? (soldAmt / soldShares) : (chrono[0]?.sell_price || 0);
+    const weightedRet = costAmt > 0 ? (totalPnl / costAmt * 100) : (chrono.reduce((a, f) => a + (f.ret_pct || 0), 0) / Math.max(1, chrono.length));
+    const firstSellPx = chrono[0]?.sell_price || avgSell;
+    const lastDate = chrono[chrono.length - 1]?.sell_date || '';
+    const isOngoing = Boolean(openH && openH.shares > 0);
+
+    // 策略節奏診斷：觀察分批買進與分批賣出的合理性
+    const diagBadges = [];
+    if (c.buyCount >= 2 && c.firstBuyPx > 0) {
+      if (avgBuy > c.firstBuyPx * 1.005) diagBadges.push('<span class="badge b-info">📈 金字塔順勢加碼</span>');
+      else if (avgBuy < c.firstBuyPx * 0.995) diagBadges.push('<span class="badge b-warn">🧲 逢低攤平建倉</span>');
+    }
+    if (chrono.length >= 2 && firstSellPx > 0) {
+      if (avgSell > firstSellPx * 1.005) diagBadges.push('<span class="badge b-ok">🚀 越漲越賣（抱住段）</span>');
+      else if (avgSell < firstSellPx * 0.995) diagBadges.push('<span class="badge b-purp">🛡️ 高檔先落袋（防回吐）</span>');
+      else diagBadges.push('<span class="badge">⚖️ 均價分批出</span>');
+    }
+
+    return {
+      ...c,
+      sellCount: chrono.length,
+      soldShares, costAmt, soldAmt, totalPnl,
+      avgBuy, avgSell, weightedRet,
+      lastDate, isOngoing,
+      remainShares: openH ? openH.shares : 0,
+      diagBadges,
+    };
+  });
+
+  campaigns.sort((a, b) => String(b.lastDate || '').localeCompare(String(a.lastDate || '')));
+  return campaigns;
 }
 
 function renderJournal() {
-  const list = PORTFOLIO.journal || [];
-  const total = list.length;
-  const wins = list.filter(x => x.ret_pct > 0).length;
-  const winRate = total ? (wins / total * 100) : 0;
-  const avgRet = total ? (list.reduce((a, x) => a + (x.ret_pct || 0), 0) / total) : 0;
-  const twPnlSum = list.filter(x => x.market === 'TW').reduce((a, x) => a + (x.pnl || 0), 0);
+  const fills = PORTFOLIO.journal || [];
+  const camps = buildCampaigns();
+  const campTotal = camps.length;
+  const closedCnt = camps.filter(c => !c.isOngoing).length;
+  const ongoingCnt = campTotal - closedCnt;
+  const campWins = camps.filter(c => c.totalPnl > 0 || (c.totalPnl === 0 && c.weightedRet > 0)).length;
+  const campWinRate = campTotal ? (campWins / campTotal * 100) : 0;
+
+  // 資金加權報酬率（排除零股筆數扭曲，依實際賣出投入成本加權）
+  const twCamps = camps.filter(c => c.market === 'TW');
+  const sumCostAll = camps.reduce((a, c) => a + (c.costAmt || 0), 0);
+  const sumPnlAll = camps.reduce((a, c) => a + (c.totalPnl || 0), 0);
+  const capWeightedRet = sumCostAll > 0
+    ? (sumPnlAll / sumCostAll * 100)
+    : (campTotal ? camps.reduce((a, c) => a + c.weightedRet, 0) / campTotal : 0);
+
+  const grossProfit = camps.filter(c => c.totalPnl > 0).reduce((a, c) => a + c.totalPnl, 0);
+  const grossLoss = Math.abs(camps.filter(c => c.totalPnl < 0).reduce((a, c) => a + c.totalPnl, 0));
+  const pfStr = grossLoss > 0 ? (grossProfit / grossLoss).toFixed(2) : (grossProfit > 0 ? '∞' : '--');
+  const twPnlSum = twCamps.reduce((a, c) => a + c.totalPnl, 0);
 
   document.getElementById('jourKpis').innerHTML = `
-    <div class="kpi-box"><div class="kpi-k">已實現交易筆數</div><div class="kpi-v mono">${total} 筆</div><div class="kpi-s">勝 ${wins} / 敗 ${total - wins}</div></div>
-    <div class="kpi-box"><div class="kpi-k">總體實戰勝率</div><div class="kpi-v mono" style="color:${winRate >= 50 ? '#34d399' : '#fbbf24'};">${total ? winRate.toFixed(1) + '%' : '--'}</div><div class="kpi-s">目標 ≥ 50%</div></div>
-    <div class="kpi-box"><div class="kpi-k">單筆平均報酬</div><div class="kpi-v mono ${avgRet >= 0 ? 'up' : 'dn'}">${total ? `${avgRet >= 0 ? '+' : ''}${avgRet.toFixed(2)}%` : '--'}</div><div class="kpi-s">跨策略平均</div></div>
-    <div class="kpi-box"><div class="kpi-k">台股累計已實現</div><div class="kpi-v mono ${twPnlSum >= 0 ? 'up' : 'dn'}">${twPnlSum !== 0 ? `${twPnlSum >= 0 ? '+' : ''}${(twPnlSum / 10000).toFixed(1)} 萬` : '--'}</div><div class="kpi-s">不含手續費</div></div>
+    <div class="kpi-box"><div class="kpi-k">歸戶波段數（結案 / 進行中）</div><div class="kpi-v mono">${campTotal} 波段</div><div class="kpi-s">結案 ${closedCnt} · 進行中 ${ongoingCnt}（共 ${fills.length} 筆成交）</div></div>
+    <div class="kpi-box"><div class="kpi-k">波段真實勝率（不被零股灌水）</div><div class="kpi-v mono" style="color:${campWinRate >= 50 ? '#34d399' : '#fbbf24'};">${campTotal ? campWinRate.toFixed(1) + '%' : '--'}</div><div class="kpi-s">波段 ${campWins} 勝 / ${campTotal - campWins} 敗</div></div>
+    <div class="kpi-box"><div class="kpi-k">資金加權報酬率</div><div class="kpi-v mono ${capWeightedRet >= 0 ? 'up' : 'dn'}">${campTotal ? `${capWeightedRet >= 0 ? '+' : ''}${capWeightedRet.toFixed(2)}%` : '--'}</div><div class="kpi-s">大部位高權重 · 零股不失真</div></div>
+    <div class="kpi-box"><div class="kpi-k">賺賠比 PF ／ 台股已實現</div><div class="kpi-v mono ${twPnlSum >= 0 ? 'up' : 'dn'}">PF ${pfStr}</div><div class="kpi-s">${twPnlSum !== 0 ? `台股 ${twPnlSum >= 0 ? '+' : ''}${(twPnlSum / 10000).toFixed(1)} 萬` : '累積損益後自動計算'}</div></div>
   `;
 
-  // Per-track breakdown
+  // Per-track breakdown (Campaign-level & Capital-Weighted!)
   const byTrack = {};
-  for (const x of list) {
-    const t = x.track || '其他';
-    if (!byTrack[t]) byTrack[t] = { n: 0, w: 0, sumRet: 0 };
-    byTrack[t].n++;
-    if (x.ret_pct > 0) byTrack[t].w++;
-    byTrack[t].sumRet += (x.ret_pct || 0);
+  for (const c of camps) {
+    const t = c.track || '其他';
+    if (!byTrack[t]) byTrack[t] = { n: 0, fills: 0, w: 0, costAmt: 0, pnl: 0, winPnl: 0, lossPnl: 0, sumRet: 0 };
+    const st = byTrack[t];
+    st.n++;
+    st.fills += c.sellCount;
+    if (c.totalPnl > 0 || (c.totalPnl === 0 && c.weightedRet > 0)) st.w++;
+    st.costAmt += c.costAmt;
+    st.pnl += c.totalPnl;
+    st.sumRet += c.weightedRet;
+    if (c.totalPnl > 0) st.winPnl += c.totalPnl;
+    else if (c.totalPnl < 0) st.lossPnl += Math.abs(c.totalPnl);
   }
   const tRows = Object.entries(byTrack).map(([trk, s]) => {
     const wr = (s.w / s.n * 100).toFixed(1);
-    const ar = (s.sumRet / s.n).toFixed(2);
-    return `<tr><td><strong>${esc(trk)}</strong></td><td>${s.n} 筆</td><td>${s.w} 勝 / ${s.n - s.w} 敗</td><td style="color:${Number(wr)>=50?'#34d399':'#fbbf24'};font-weight:800;">${wr}%</td><td class="${Number(ar)>=0?'up':'dn'}" style="font-weight:800;">${Number(ar)>=0?'+':''}${ar}%</td></tr>`;
+    const capRet = (s.costAmt > 0 ? (s.pnl / s.costAmt * 100) : (s.sumRet / s.n)).toFixed(2);
+    const pf = s.lossPnl > 0 ? (s.winPnl / s.lossPnl).toFixed(2) : (s.winPnl > 0 ? '∞' : '--');
+    return `<tr>
+      <td><strong>${esc(trk)}</strong></td>
+      <td>${s.n} 波段 <span style="color:#94a3b8;font-size:0.72rem;">(${s.fills}筆)</span></td>
+      <td>${s.w} 勝 / ${s.n - s.w} 敗</td>
+      <td style="color:${Number(wr)>=50?'#34d399':'#fbbf24'};font-weight:800;">${wr}%</td>
+      <td class="${Number(capRet)>=0?'up':'dn'}" style="font-weight:800;">${Number(capRet)>=0?'+':''}${capRet}%</td>
+      <td class="mono" style="font-weight:800;color:#ddd6fe;">${pf}</td>
+    </tr>`;
   }).join('');
   document.getElementById('trackStatsTable').innerHTML = tRows
-    ? `<table><thead><tr><th>策略軌</th><th>筆數</th><th>勝敗</th><th>勝率</th><th>平均報酬</th></tr></thead><tbody>${tRows}</tbody></table>`
-    : '<div style="color:#94a3b8;font-size:0.8rem;">累積已實現交易後，這裡會自動比較「策略一 / 二 / 三 / 三軌共識」的實戰勝率。</div>';
+    ? `<table><thead><tr><th>策略軌</th><th>波段數</th><th>波段勝敗</th><th>波段勝率</th><th>資金加權報酬</th><th>賺賠比 PF</th></tr></thead><tbody>${tRows}</tbody></table>`
+    : '<div style="color:#94a3b8;font-size:0.8rem;">累積賣出紀錄後，這裡會以「完整波段＋資金加權」比較策略一 / 二 / 三 / 三軌共識的真實績效。</div>';
 
-  const jRows = list.map(x => `
-    <tr>
+  // View A: Campaign Summary Table
+  const cRows = camps.map(c => {
+    const cSym = c.market === 'TW' ? 'NT$' : (c.market === 'US' ? '$' : '¥');
+    const stBadge = c.isOngoing
+      ? `<span class="badge b-warn">🔄 進行中（剩 ${fmtShares(c.remainShares)} 股）</span>`
+      : `<span class="badge b-ok">✅ 已結案</span>`;
+    return `<tr>
+      <td>${esc(c.lastDate)}</td>
+      <td><strong>${esc(c.code)}</strong> ${esc(c.name)} ${stBadge}</td>
+      <td><span class="badge b-info">${esc(c.track)}</span></td>
+      <td class="mono">買 ${c.buyCount} 批 → 賣 ${c.sellCount} 批<div style="font-size:0.71rem;color:#94a3b8;">累計賣 ${fmtShares(c.soldShares)} 股</div></td>
+      <td class="mono">${fmtPx(c.avgBuy)} → ${fmtPx(c.avgSell)}</td>
+      <td class="mono ${c.weightedRet >= 0 ? 'up' : 'dn'}" style="font-weight:800;">${c.weightedRet >= 0 ? '+' : ''}${c.weightedRet.toFixed(2)}%</td>
+      <td class="mono ${c.totalPnl >= 0 ? 'up' : 'dn'}">${c.totalPnl ? `${c.totalPnl >= 0 ? '+' : ''}${cSym}${Math.round(c.totalPnl).toLocaleString()}` : '--'}</td>
+      <td style="text-align:left;">${c.diagBadges.join(' ') || '<span style="color:#94a3b8;font-size:0.73rem;">單筆進出</span>'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('campaignWrap').innerHTML = cRows
+    ? `<table><thead><tr><th>最近賣出日</th><th>標的 ／ 波段狀態</th><th>策略軌</th><th>分批節奏</th><th>加權買→賣</th><th>加權報酬%</th><th>波段總損益</th><th style="text-align:left;">分批操作品質診斷</th></tr></thead><tbody>${cRows}</tbody></table>`
+    : '<div style="color:#94a3b8;font-size:0.8rem;">尚無已實現交易波段。</div>';
+
+  // View B: Individual Partial / Final Fills Table
+  const fRows = fills.map(x => {
+    const seqBadge = x.partial
+      ? `<span class="badge b-warn">第 ${x.batch_seq || 1} 批減碼（剩 ${fmtShares(x.remain_after)}）</span>`
+      : `<span class="badge b-ok">${(x.batch_seq || 1) > 1 ? `第 ${x.batch_seq} 批・結案` : '全數出清'}</span>`;
+    const mTag = x.cost_method === 'fifo' ? '<span class="badge b-purp">FIFO</span>' : '';
+    return `<tr>
       <td>${esc(x.sell_date || '')}</td>
       <td><strong>${esc(x.code)}</strong> ${esc(x.name)}</td>
-      <td><span class="badge b-info">${esc(x.track)}</span></td>
-      <td class="mono">${x.buy_price} → ${x.sell_price}</td>
+      <td>${seqBadge} ${mTag}</td>
+      <td class="mono">${fmtShares(x.shares)} 股</td>
+      <td class="mono">${fmtPx(x.buy_price)} → ${fmtPx(x.sell_price)}</td>
       <td class="mono ${x.ret_pct >= 0 ? 'up' : 'dn'}" style="font-weight:800;">${x.ret_pct >= 0 ? '+' : ''}${x.ret_pct}%</td>
       <td class="mono ${x.pnl >= 0 ? 'up' : 'dn'}">${x.pnl ? `${x.pnl >= 0 ? '+' : ''}${Math.round(x.pnl).toLocaleString()}` : '--'}</td>
       <td>${x.tag ? `<span class="badge">${esc(x.tag)}</span>` : ''}</td>
-      <td style="text-align:left;max-width:200px;overflow:hidden;text-overflow:ellipsis;">${esc(x.note || '')}</td>
+      <td style="text-align:left;max-width:190px;overflow:hidden;text-overflow:ellipsis;">${esc(x.note || '')}</td>
       <td><button class="btn-danger" onclick="removeJournal('${esc(x.id)}')">🗑️</button></td>
-    </tr>`).join('');
-  document.getElementById('journalTable').innerHTML = jRows
-    ? `<table><thead><tr><th>賣出日</th><th>標的</th><th>策略軌</th><th>買→賣</th><th>報酬%</th><th>損益</th><th>標籤</th><th style="text-align:left;">檢討</th><th></th></tr></thead><tbody>${jRows}</tbody></table>`
-    : '<div style="color:#94a3b8;font-size:0.8rem;">尚無已實現交易紀錄。</div>';
+    </tr>`;
+  }).join('');
+  document.getElementById('fillsWrap').innerHTML = fRows
+    ? `<table><thead><tr><th>賣出日</th><th>標的</th><th>分批狀態</th><th>賣出股數</th><th>買均→賣價</th><th>單批報酬%</th><th>單批損益</th><th>標籤</th><th style="text-align:left;">檢討</th><th></th></tr></thead><tbody>${fRows}</tbody></table>`
+    : '<div style="color:#94a3b8;font-size:0.8rem;">尚無逐筆成交明細。</div>';
 }
 
 bootPortfolio();
