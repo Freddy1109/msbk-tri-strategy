@@ -1922,5 +1922,166 @@ def run_full_market_scan(max_workers: int = 12, save: bool = True) -> Dict[str, 
     return payload
 
 
+def build_top10_from_screener(doc: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    單一真相來源（Single Source of Truth）：
+    直接由 daily_screener.json 衍生台股（TW）、美股（US）、日股（JP）之 S3／S1／S2 Top 10，
+    保證「三軌自選」、「強勢股選股」、「個股體質評分」與「Top 10」四個頁面的分數、燈號與排序 100% 零落差。
+    """
+    gen_at = doc.get("generated_at") or datetime.datetime.now(TZ_TAIPEI).strftime("%Y-%m-%d %H:%M:%S")
+    watch_tw = {w["code"] for w in TW_WATCHLIST}
+    watch_us = {u["code"] for u in TOP10_CONFIG.get("US", [])}
+    watch_jp = {j["ticker"] for j in JP_AI_LIST} | {j["symbol"] for j in TOP10_CONFIG.get("JP", [])}
+    try:
+        pr = load_cloud_prefs().get("prefs") or {}
+        for mkt, wset in (("TW", watch_tw), ("US", watch_us), ("JP", watch_jp)):
+            for item in (pr.get("custom", {}).get(mkt) or []):
+                if isinstance(item, dict):
+                    c = str(item.get("code") or "").strip().upper()
+                    s = str(item.get("symbol") or "").strip().upper()
+                    if c:
+                        wset.add(c)
+                    if s:
+                        wset.add(s)
+    except Exception:
+        pass
+
+    def _pick_top10(sub: Dict[str, Any], strat: str, wset: set, region: str) -> List[Dict[str, Any]]:
+        picked: List[Dict[str, Any]] = []
+        seen = set()
+        tiers = [
+            ("green_buy", "🟢 綠燈", "green"),
+            ("strong_candidates", "⭐ 候選", "yellow"),
+            ("trial_watch", "🔵 蓄勢", "blue"),
+        ]
+        for key, tier_lbl, tier_cls in tiers:
+            for r in (sub.get(key) or []):
+                code = r.get("code")
+                if not code or code in seen:
+                    continue
+                # S2 強制避免 >2.5 ATR 過熱股在綠燈/候選階段擠掉真正的 S2 綠燈股
+                if strat == "S2" and key == "strong_candidates":
+                    atr_v = r.get("dist_ma20_atr")
+                    if atr_v is not None and float(atr_v) > 2.5:
+                        continue
+                seen.add(code)
+                s1_v = r.get("score")
+                s2_v = r.get("s2_score") if r.get("s2_score") is not None else s1_v
+                s3_v = r.get("s3_score") if r.get("s3_score") is not None else s1_v
+                picked.append({
+                    "code": code,
+                    "symbol": code if region != "TW" else f"{code}.{'TWO' if r.get('tw_market') == 'otc' else 'TW'}",
+                    "name": r.get("name", code),
+                    "region": region,
+                    "exchange": r.get("exchange", region),
+                    "close": r.get("close"),
+                    "ret_1d": r.get("change_pct"),
+                    "ret_20d": r.get("ret_20d"),
+                    "rs20_b1": r.get("rs20_twii"),
+                    "rs20_b2": r.get("rs20_twoii"),
+                    "dist_ma20_atr": r.get("dist_ma20_atr"),
+                    "rvol20": r.get("rvol20"),
+                    "s1": s1_v,
+                    "s1_lamp": r.get("lamp_label", ""),
+                    "s1_matrix": r.get("matrix_code", ""),
+                    "s2": s2_v,
+                    "s2_lamp": r.get("s2_lamp_label") or r.get("s2_k") or "",
+                    "v81_k": r.get("s2_k") or r.get("k_name") or "",
+                    "v81_k_code": "yellow" if r.get("s2_k") == "黃K 多方" else ("black" if r.get("s2_k") == "黑K 出場" else "neutral"),
+                    "obv_state": r.get("s2_obv_state") or r.get("obv_label") or "",
+                    "s3": s3_v,
+                    "s3_lamp": r.get("s3_lamp_label") or "",
+                    "kc15": bool(r.get("kc_ignited")),
+                    "above_ma47": bool(r.get("above_ma47")),
+                    "is_watchlist": bool(r.get("is_custom") or (code in wset) or (code.replace(".T", "") in wset)),
+                    "lamp_tier": tier_lbl,
+                    "lamp_tier_cls": tier_cls,
+                    "in_lists": [],
+                })
+                if len(picked) >= 10:
+                    return picked
+        return picked
+
+    def _build_region(region: str, b: Dict[str, Any], wset: set) -> Dict[str, Any]:
+        st_map = b.get("strategies") or {}
+        s3_sub = st_map.get("S3") or b
+        s2_sub = st_map.get("S2") or b
+        t3 = _pick_top10(s3_sub, "S3", wset, region)
+        t1 = _pick_top10(b, "S1", wset, region)
+        t2 = _pick_top10(s2_sub, "S2", wset, region)
+
+        c1 = {x["code"] for x in t1}
+        c2 = {x["code"] for x in t2}
+        c3 = {x["code"] for x in t3}
+        for lst in (t3, t1, t2):
+            for x in lst:
+                tags = []
+                if x["code"] in c1:
+                    tags.append("S1")
+                if x["code"] in c2:
+                    tags.append("S2")
+                if x["code"] in c3:
+                    tags.append("S3")
+                x["in_lists"] = tags
+
+        mkt = b.get("market") or {}
+        if region == "TW":
+            b1_raw, b2_raw = mkt.get("twii") or {}, mkt.get("twoii") or {}
+            b1_lbl, b2_lbl = "加權指數", "櫃買指數"
+        else:
+            b1_raw, b2_raw = mkt.get("b1") or {}, mkt.get("b2") or {}
+            b1_lbl = mkt.get("b1_name") or ("S&P 500" if region == "US" else "日經 225")
+            b2_lbl = mkt.get("b2_name") or ("Nasdaq 100" if region == "US" else "TOPIX")
+
+        def _fmt_b(raw, lbl):
+            return {
+                "label": lbl,
+                "ok": bool(raw.get("close")),
+                "date": raw.get("date") or b.get("data_date") or "",
+                "close": raw.get("close"),
+                "ret_20d": raw.get("ret_20d"),
+                "above_ma60": bool(raw.get("above_ma60")),
+            }
+
+        return {
+            "region": region,
+            "generated_at": gen_at,
+            "updated_at": gen_at,
+            "data_date": b.get("data_date") or "",
+            "universe_mode": b.get("liquidity_rule") or "",
+            "scanned": b.get("stock_scanned") or b.get("scanned_count") or 0,
+            "elapsed_sec": b.get("scan_duration_sec") or doc.get("scan_duration_sec") or 0,
+            "bench": {"region": region, "b1": _fmt_b(b1_raw, b1_lbl), "b2": _fmt_b(b2_raw, b2_lbl)},
+            "counts": {
+                "S3": (s3_sub.get("counts") or {}),
+                "S1": (b.get("counts") or {}),
+                "S2": (s2_sub.get("counts") or {}),
+            },
+            "top10_s3": t3,
+            "top10_s1": t1,
+            "top10_s2": t2,
+        }
+
+    out = {
+        "updated_at": gen_at,
+        "source": "unified-screener-ssot",
+        "TW": _build_region("TW", doc, watch_tw),
+    }
+    intl = doc.get("intl") or {}
+    if intl.get("US"):
+        out["US"] = _build_region("US", intl["US"], watch_us)
+    if intl.get("JP"):
+        out["JP"] = _build_region("JP", intl["JP"], watch_jp)
+    return out
+
+
 if __name__ == "__main__":
-    run_full_market_scan(max_workers=12, save=True)
+    payload = run_full_market_scan(max_workers=12, save=True)
+    if payload and payload.get("ok") and (payload.get("scanned_count") or 0) >= 50:
+        t10 = build_top10_from_screener(payload)
+        t10_path = os.path.join(BASE_DIR, "top10_snapshot.json")
+        tmp_t10 = t10_path + ".tmp"
+        with open(tmp_t10, "w", encoding="utf-8") as f:
+            json.dump(t10, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_t10, t10_path)
+        print(f"[Screener] Synced unified {t10_path} (TW/US/JP) from single source of truth!")

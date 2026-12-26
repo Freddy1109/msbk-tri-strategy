@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="三軌實驗室" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-<title>MSBK 三軌策略實驗室｜台股／美股三軌 Top 10 強勢股</title>
+<title>MSBK 三軌策略｜台／美／日三軌 Top 10 強勢股</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
 <style>
@@ -177,14 +177,14 @@
     <div class="brand">
       <div class="brand-badge">TRI-LAB</div>
       <div>
-        <h1>MSBK 三軌策略獨立實驗室</h1>
-        <small>獨立研究報告｜三種濾網全市場掃描 Top 10 強勢股（點選任一列直達三軌診斷）</small>
+        <h1>MSBK 三軌策略 Top 10 強勢榜</h1>
+        <small>與「強勢股選股／三軌自選／個股體質評分」100% 單一評分來源同步（點任一列直達個股體質評分）</small>
       </div>
     </div>
     <nav class="nav-tabs">
       <a class="nav-tab" href="/">🏠 三軌自選</a>
-      <a class="nav-tab" href="/screener">🟢 綠燈</a>
-      <a class="nav-tab" href="/stock">🎯 評分</a>
+      <a class="nav-tab" href="/screener">🟢 強勢股選股</a>
+      <a class="nav-tab" href="/stock">🎯 個股體質評分</a>
       <a class="nav-tab active" href="/top10.html">🏆 Top 10</a>
     </nav>
   </div>
@@ -194,14 +194,15 @@
   <section class="toolbar">
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
       <div class="mkt-tabs">
-        <button class="mkt-tab active" id="tabTW" onclick="switchMarket('TW')">🇹🇼 台股三軌 Top 10</button>
-        <button class="mkt-tab" id="tabUS" onclick="switchMarket('US')">🇺🇸 美股三軌 Top 10</button>
+        <button class="mkt-tab active" id="tabTW" onclick="switchMarket('TW')">🇹🇼 台股 Top 10</button>
+        <button class="mkt-tab" id="tabUS" onclick="switchMarket('US')">🇺🇸 美股 Top 10</button>
+        <button class="mkt-tab" id="tabJP" onclick="switchMarket('JP')">🇯🇵 日股 Top 10</button>
       </div>
       <div id="scanMeta" style="font-size:12.5px;color:var(--muted);">載入中...</div>
     </div>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
       <div id="benchStrip" class="bench-strip"></div>
-      <button id="rescanBtn" class="btn-rescan" onclick="triggerRescan()">🔄 重掃目前市場</button>
+      <button id="rescanBtn" class="btn-rescan" onclick="reloadTop10()">🔄 同步最新快照</button>
     </div>
   </section>
 
@@ -224,9 +225,15 @@ function renderListTable(title, badge, rule, cls, items) {
     const rsAvg = (x.rs20_b1 !== null && x.rs20_b2 !== null) ? ((x.rs20_b1 + x.rs20_b2) / 2).toFixed(1) : (x.rs20_b1 ?? '--');
     const cCount = (x.in_lists || []).length;
     const cTag = cCount === 3 ? '<span class="tag-mini tag-c3">🔥 三軌共識</span>' : (cCount === 2 ? `<span class="tag-mini">${x.in_lists.join('+')}</span>` : `<span class="tag-mini" style="opacity:.65;">${(x.in_lists||[]).join('')}</span>`);
-    return `<tr onclick="window.location.href='/stock?code=${encodeURIComponent(x.code)}'">
+    const tierStyle = x.lamp_tier_cls === 'green'
+      ? 'background:rgba(34,197,94,0.2);color:#86efac;border-color:rgba(74,222,128,0.5);'
+      : (x.lamp_tier_cls === 'yellow'
+          ? 'background:rgba(245,158,11,0.2);color:#fde047;border-color:rgba(251,191,36,0.5);'
+          : 'background:rgba(56,189,248,0.18);color:#7dd3fc;border-color:rgba(56,189,248,0.45);');
+    return `<tr onclick="window.location.href='/stock?code=${encodeURIComponent(x.code)}&market=${CUR_MKT}'">
       <td><span class="rank-num ${idx < 3 ? 'rank-top' : ''}">${idx + 1}</span></td>
       <td><strong class="mono">${x.code}</strong> <span style="color:#cbd5e1;margin-left:4px;">${x.name}</span>${x.is_watchlist ? ' <span class="tag-mini" style="background:rgba(59,130,246,0.18);color:#93c5fd;border-color:rgba(59,130,246,0.4);">⭐自選</span>' : ''}</td>
+      <td><span class="tag-mini" style="${tierStyle}">${x.lamp_tier || '候選'}</span></td>
       <td class="mono"><strong>${x.close}</strong> <span class="${chgCls}" style="font-size:12px;">(${fmtSigned(x.ret_1d,'%')})</span></td>
       <td><span class="score-pill sp-s1 mono">${x.s1}</span></td>
       <td><span class="score-pill sp-s2 mono">${x.s2}</span></td>
@@ -238,7 +245,7 @@ function renderListTable(title, badge, rule, cls, items) {
         <span class="tag-mini">${x.obv_state}</span>
       </td>
       <td class="mono">${fmtSigned(x.dist_ma20_atr)} ATR</td>
-      <td class="mono">${x.rvol20 ?? '--'}×</td>
+      <td class="mono">${x.rvol20 != null ? Number(x.rvol20).toFixed(2) : '--'}×</td>
       <td>${cTag}</td>
     </tr>`;
   }).join('');
@@ -249,7 +256,7 @@ function renderListTable(title, badge, rule, cls, items) {
         <div class="fs-title"><span class="fs-badge">${badge}</span>${title}</div>
         <div class="fs-rule">${rule}</div>
       </div>
-      <div style="font-size:12px;color:var(--muted);">點擊任一檔 → 開啟單股三軌深度診斷</div>
+      <div style="font-size:12px;color:var(--muted);">點擊任一檔 → 開啟個股體質評分</div>
     </div>
     <div class="table-wrap">
       <table>
@@ -257,6 +264,7 @@ function renderListTable(title, badge, rule, cls, items) {
           <tr>
             <th>#</th>
             <th>代號 / 名稱</th>
+            <th>燈號</th>
             <th>收盤 (日漲跌)</th>
             <th>策略一</th>
             <th>策略二</th>
@@ -278,9 +286,11 @@ function renderMarket(mkt) {
   CUR_MKT = mkt;
   document.getElementById('tabTW').classList.toggle('active', mkt === 'TW');
   document.getElementById('tabUS').classList.toggle('active', mkt === 'US');
+  const tJP = document.getElementById('tabJP');
+  if (tJP) tJP.classList.toggle('active', mkt === 'JP');
   const d = SNAP && SNAP[mkt];
   if (!d) {
-    document.getElementById('listsContainer').innerHTML = '<div style="text-align:center;padding:48px;color:var(--muted);">尚無此市場掃描資料，請點右上角「重掃目前市場」。</div>';
+    document.getElementById('listsContainer').innerHTML = '<div style="text-align:center;padding:48px;color:var(--muted);">尚無此市場掃描資料，請點右上角「同步最新快照」。</div>';
     return;
   }
 
@@ -313,7 +323,7 @@ function renderMarket(mkt) {
     cBox.innerHTML = `
       <h3>🔥 跨濾網共識強勢股（同時入選 2～3 套濾網 Top 10）</h3>
       <div class="consensus-chips">
-        ${show.map(x => `<a class="c-chip" href="/stock?code=${encodeURIComponent(x.code)}">
+        ${show.map(x => `<a class="c-chip" href="/stock?code=${encodeURIComponent(x.code)}&market=${CUR_MKT}">
           <span class="mono">${x.code}</span> ${x.name}
           <span class="mono" style="font-size:11.5px;color:#c4b5fd;">${x.s1}/${x.s2}/${x.s3}</span>
           <span style="font-size:11px;color:${x.in_lists.length===3?'#fde047':'#94a3b8'};">${x.in_lists.length===3?'三軌全中':x.in_lists.join('+')}</span>
@@ -323,23 +333,30 @@ function renderMarket(mkt) {
     cBox.style.display = 'none';
   }
 
+  const cntS3 = (d.counts && d.counts.S3) || {};
+  const cntS1 = (d.counts && d.counts.S1) || {};
+  const cntS2 = (d.counts && d.counts.S2) || {};
+  const mSortS3 = mkt === 'TW' ? 'KC1.5 → 距MA20月線最近 → S3融合分' : (mkt === 'US' ? 'KC1.5 → 強勢剛起漲 → S3融合分' : 'KC1.5 → 20日RS → S3融合分');
+  const mSortS1 = mkt === 'TW' ? '終面基本面 → KC1.5 → 距MA20月線最近' : (mkt === 'US' ? '終面基本面 → KC1.5 → 強勢剛起漲' : '終面基本面 → KC1.5 → 20日RS');
+  const mSortS2 = mkt === 'TW' ? '🟢 黃K綠燈(≤2.5ATR) 優先 → OBV持續多頭 → S2總分 → 量比20' : '🟢 黃K綠燈(≤2.5ATR) 優先 → OBV持續多頭 → S2總分 → 20日RS';
+
   document.getElementById('listsContainer').innerHTML = [
     renderListTable(
-      '策略三｜雙強融合最佳組合 Top 10（26.5 年跨三世代冠軍 H1_Blend50）',
+      `策略三｜雙強融合 H1_Blend50 Top 10（🟢 綠燈 ${cntS3.green_buy ?? 0} · ⭐ 候選 ${cntS3.strong_candidates ?? 0}）`,
       'FILTER 3 · 26年冠軍',
-      '篩選順序：S2 原版「黃K 多方」× 50/50 融合分 ≥ 65 × 嚴守距 MA20 ≤ 2.0 ATR → KC 1.5 主力點火優先 → 融合分高 → 距月線最近',
+      `與「強勢股選股」100% 同步：優先取 🟢 綠燈 → ⭐ 候選 → 🔵 蓄勢｜報酬最大化排序：${mSortS3}`,
       'fs-s3', d.top10_s3
     ),
     renderListTable(
-      '策略一｜原本策略 Top 10（MSBK 自研系統 V3.13）',
+      `策略一｜原版策略 MSBK V3.13 Top 10（🟢 綠燈 ${cntS1.green_buy ?? 0} · ⭐ 候選 ${cntS1.strong_candidates ?? 0}）`,
       'FILTER 1 · 原本策略',
-      '篩選順序：A 格確認 ＋ 評分 ≥ 70 ＋ 距 MA20 ≤ 2.0 ATR → KC 1.5 點火優先 → 站穩 MA47 → 評分高且距月線最近',
+      `與「強勢股選股」100% 同步：優先取 🟢 綠燈 → ⭐ 候選 → 🔵 蓄勢｜報酬最大化排序：${mSortS1}`,
       'fs-s1', d.top10_s1
     ),
     renderListTable(
-      '策略二｜剛破解原則 Top 10（TradingView 原版 V8.1 ＋ Signal Candles）',
-      'FILTER 2 · 剛破解版',
-      '篩選順序：V8.1「黃K 多方」(C>EMA20 & SMA20>SMA47 & OBV>SMA20) → 11/11 破解配分總分由高至低 → OBV 持續多頭 → 20 日雙市 RS',
+      `策略二｜TV 原版 V8.1＋Signal Candles Top 10（🟢 黃K綠燈 ${cntS2.green_buy ?? 0} · ⭐ 黃K偏多 ${cntS2.strong_candidates ?? 0}）`,
+      'FILTER 2 · TV破解版',
+      `與「強勢股選股」100% 同步（過濾 >2.5 ATR 過熱股）：${mSortS2}`,
       'fs-s2', d.top10_s2
     ),
   ].join('');
@@ -347,24 +364,19 @@ function renderMarket(mkt) {
 
 function switchMarket(mkt) { renderMarket(mkt); }
 
-async function triggerRescan() {
+async function reloadTop10() {
   const btn = document.getElementById('rescanBtn');
   btn.disabled = true;
-  btn.textContent = `正在雲端快速重掃 ${CUR_MKT === 'TW' ? '台股前 260 檔主流股' : '美股前 260 檔主流股'}...`;
+  btn.textContent = '⏳ 同步中...';
   try {
-    const resp = await fetch(`/api/rescan?region=${CUR_MKT}`, { method: 'POST' });
-    const data = await resp.json();
-    if (data.ok) {
-      SNAP = data.data;
-      renderMarket(CUR_MKT);
-    } else {
-      alert('重掃失敗：' + data.error);
-    }
+    const resp = await fetch('/api/top10?t=' + Date.now(), { cache: 'no-store' });
+    SNAP = await resp.json();
+    renderMarket(CUR_MKT);
   } catch (e) {
-    alert('重掃失敗：' + e.message);
+    alert('同步失敗：' + e.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = '🔄 重掃目前市場';
+    btn.textContent = '🔄 同步最新快照';
   }
 }
 

@@ -39,26 +39,11 @@ jobs:
       - name: Set Timezone to Asia/Taipei
         run: sudo timedatectl set-timezone Asia/Taipei
 
-      - name: Run Full-Market Green-Light + Watchlist Tri-Score Screener (TW/US/JP)
+      - name: Run Unified Full-Market Tri-Strategy Scan (TW/US/JP -> daily_screener.json + top10_snapshot.json)
         run: |
           for attempt in 1 2; do
-            echo "=== Screener attempt $attempt ==="
+            echo "=== Unified scan attempt $attempt ==="
             if python3 screener_engine.py; then
-              break
-            fi
-            if [ "$attempt" -eq 2 ]; then
-              echo "Screener failed after 2 attempts, preserving previous daily_screener.json"
-            fi
-            sleep 10
-          done
-
-      - name: Run TW & US Tri-Strategy Top 10 Scan
-        env:
-          SCAN_SOURCE: github-actions
-        run: |
-          for attempt in 1 2; do
-            echo "=== Top10 attempt $attempt ==="
-            if python3 scan_top10.py; then
               break
             fi
             if [ "$attempt" -eq 2 ]; then
@@ -67,18 +52,18 @@ jobs:
             sleep 10
           done
 
-      - name: Validate JSON snapshots before commit
+      - name: Validate unified JSON snapshots before commit
         run: |
           python3 -c "
           import json
+          s = json.load(open('daily_screener.json', encoding='utf-8'))
           t = json.load(open('top10_snapshot.json', encoding='utf-8'))
-          assert t.get('updated_at'), 'missing top10 updated_at'
+          assert s.get('ok') and len(s.get('by_code') or {}) >= 200, 'daily_screener incomplete'
+          assert t.get('updated_at') == s.get('generated_at'), 'top10 timestamp mismatch'
           assert len((t.get('TW') or {}).get('top10_s3') or []) == 10, 'TW top10 incomplete'
           assert len((t.get('US') or {}).get('top10_s3') or []) == 10, 'US top10 incomplete'
-          s = json.load(open('daily_screener.json', encoding='utf-8'))
-          assert s.get('ok') and len(s.get('by_code') or {}) >= 200, 'daily_screener incomplete'
-          has_s3 = sum(1 for v in s['by_code'].values() if isinstance(v, dict) and v.get('s3') is not None)
-          print('Validated OK:', t['updated_at'], '| screener by_code=', len(s['by_code']), 'with_tri=', has_s3)
+          assert len((t.get('JP') or {}).get('top10_s3') or []) == 10, 'JP top10 incomplete'
+          print('Validated SSOT OK:', t['updated_at'], '| by_code=', len(s['by_code']))
           "
 
       - name: Commit and push updated snapshots (rebase-safe 5x retry)
@@ -98,7 +83,7 @@ jobs:
               exit 0
             fi
             TS=$(python3 -c "import json; print(json.load(open('top10_snapshot.json'))['updated_at'])")
-            git commit -m "chore: auto-update tri-strategy snapshots (${TS} TPE)"
+            git commit -m "chore: auto-update unified tri-strategy snapshots (${TS} TPE)"
             if git push origin HEAD:main; then
               echo "Successfully pushed update at ${TS} TPE"
               exit 0

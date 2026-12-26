@@ -246,15 +246,22 @@ def _trigger_github_screener(source: str = "web") -> Dict[str, Any]:
 
 
 def _load_top10_snapshot() -> Dict[str, Any]:
+    """永遠優先從 daily_screener.json 即時衍生 Top 10，確保四個頁面 100% 單一真相來源零落差。"""
+    scr_path = os.path.join(ROOT_DIR, "daily_screener.json")
+    if os.path.isfile(scr_path):
+        try:
+            from screener_engine import build_top10_from_screener
+            with open(scr_path, encoding="utf-8") as f:
+                scr_doc = json.load(f)
+            if scr_doc and scr_doc.get("ok"):
+                return build_top10_from_screener(scr_doc)
+        except Exception:
+            pass
     snap_path = os.path.join(ROOT_DIR, "top10_snapshot.json")
-    base: Dict[str, Any] = {}
     if os.path.isfile(snap_path):
         with open(snap_path, encoding="utf-8") as f:
-            base = json.load(f)
-    for mkt in ("TW", "US"):
-        if mkt in _RUNTIME_TOP10:
-            base[mkt] = _RUNTIME_TOP10[mkt]
-    return base
+            return json.load(f)
+    return {}
 
 
 def app(environ, start_response):

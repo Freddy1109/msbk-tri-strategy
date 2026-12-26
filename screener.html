@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#080d1a" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
-  <title>MSBK 每日盤前買進綠燈掃描｜台股・美股・日股</title>
+  <title>MSBK 強勢股選股｜台股・美股・日股三策略掃描</title>
   <style>
     :root {
       --bg: #080d1a;
@@ -659,20 +659,20 @@
       <div class="brand">
         <div class="brand-title">
           <span class="dot"></span>
-          <span>每日盤前綠燈／黃燈掃描（台・美・日）</span>
+          <span>MSBK 強勢股選股（台・美・日三策略）</span>
         </div>
         <div class="brand-sub" id="topSub">載入台／美／日三市場掃描結果中…</div>
       </div>
       <div class="nav-links">
         <a class="btn-ghost" href="/">🏠 三軌自選</a>
-        <a class="btn-accent" href="/stock">🎯 評分</a>
+        <a class="btn-accent" href="/stock">🎯 個股體質評分</a>
         <a class="btn-ghost" href="/top10.html">🏆 Top 10</a>
       </div>
     </div>
   </header>
 
   <main class="wrap">
-    <div class="page-ts-bar" id="pageTsBar">⏰ <strong>準時排程（策略一全市場綠燈）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong>（台北時間）雲端自動掃描台／美／日三大市場並部署，或隨時點下方「🚀 雲端重掃全市場」手動觸發。</div>
+    <div class="page-ts-bar" id="pageTsBar">⏰ <strong>準時排程（全市場三策略同步）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong>（台北時間）雲端自動掃描台／美／日三大市場並同步更新四個頁面，或隨時點下方「🚀 雲端重掃全市場」手動觸發。</div>
     <!-- Practical Entry / Allocation / Exit Playbook Cheat Sheet (Top) -->
     <details class="playbook-card" id="playbookCard" open>
       <summary>
@@ -1388,7 +1388,7 @@ function renderHeaderAndTabs() {
     const tsElTw = document.getElementById('pageTsBar');
     if (tsElTw) {
       const genShort = (screenerData.generated_at || '--').slice(5, 16);
-      tsElTw.innerHTML = `⏰ <strong>準時排程（策略一全市場綠燈）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong> 雲端自動掃描台／美／日並部署，或點「🚀 雲端重掃全市場」手動觸發。<span class="ts-now">最近 ${genShort}（台股基準 ${b.data_date || '--'}）</span>`;
+      tsElTw.innerHTML = `⏰ <strong>準時排程（全市場三策略同步）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong> 雲端自動掃描台／美／日並同步更新四個頁面，或點「🚀 雲端重掃全市場」手動觸發。<span class="ts-now">最近 ${genShort}（台股基準 ${b.data_date || '--'}）</span>`;
     }
     document.getElementById('mktTitle').textContent = activeStrategy === 'S2'
       ? `🟡 台股 S2 TV 原版模式（不鎖大盤季線）：今日共 ${b.counts.green_buy} 檔黃K強勢多方 · ${b.counts.strong_candidates} 檔黃K偏多`
@@ -1456,7 +1456,7 @@ function renderHeaderAndTabs() {
     const tsElIntl = document.getElementById('pageTsBar');
     if (tsElIntl) {
       const genShort = (screenerData.generated_at || '--').slice(5, 16);
-      tsElIntl.innerHTML = `⏰ <strong>準時排程（策略一全市場綠燈）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong> 雲端自動掃描台／美／日並部署，或點「🚀 雲端重掃全市場」手動觸發。<span class="ts-now">最近 ${genShort}（${isUS ? '美股' : '日股'}基準 ${b.data_date || '--'}）</span>`;
+      tsElIntl.innerHTML = `⏰ <strong>準時排程（全市場三策略同步）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong> 雲端自動掃描台／美／日並同步更新四個頁面，或點「🚀 雲端重掃全市場」手動觸發。<span class="ts-now">最近 ${genShort}（${isUS ? '美股' : '日股'}基準 ${b.data_date || '--'}）</span>`;
     }
     document.getElementById('mktTitle').textContent = activeStrategy === 'S2'
       ? `🟡 ${isUS ? '美股' : '日股'} S2 TV 原版模式（不鎖大盤季線）：今日共 ${b.counts.green_buy} 檔黃K強勢多方 · ${b.counts.strong_candidates} 檔黃K偏多`
