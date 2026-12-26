@@ -745,6 +745,24 @@ def _score_final_interview(item: Dict[str, Any], market_gate_open: bool = True):
     return round(pts, 1), verdict, vtone
 
 
+_FUND_SCAN_CACHE: Dict[str, Any] = {}
+_PROF_SCAN_CACHE: Dict[str, Any] = {}
+
+
+def _cached_fundamentals(region: str, code: str, close_px: Any, tw_market: str = "") -> Dict[str, Any]:
+    k = f"{region}:{code}:{tw_market}"
+    if k not in _FUND_SCAN_CACHE:
+        _FUND_SCAN_CACHE[k] = fetch_stock_fundamentals(region, code, close_px, tw_market=tw_market)
+    return _FUND_SCAN_CACHE[k]
+
+
+def _cached_profile(region: str, code: str, tw_market: str = "") -> Dict[str, Any]:
+    k = f"{region}:{code}:{tw_market}"
+    if k not in _PROF_SCAN_CACHE:
+        _PROF_SCAN_CACHE[k] = fetch_company_profile(region, code, tw_market=tw_market)
+    return _PROF_SCAN_CACHE[k]
+
+
 def _enrich_top5_fundamentals(
     region: str,
     green_list: List[Dict[str, Any]],
@@ -753,6 +771,7 @@ def _enrich_top5_fundamentals(
     market_gate_open: bool = True,
     target_n: int = 5,
     max_pool: int = 15,
+    strategy: str = "S1",
 ):
     """
     嚴格紀律版終面推薦（方案 A — 沒訊號絕不硬湊）：
@@ -780,11 +799,24 @@ def _enrich_top5_fundamentals(
 
     def _one(idx_row):
         pv_rank, r = idx_row
-        f = fetch_stock_fundamentals(region, r["code"], r.get("close"), tw_market=r.get("tw_market", ""))
-        prof = fetch_company_profile(region, r["code"], tw_market=r.get("tw_market", ""))
+        f = _cached_fundamentals(region, r["code"], r.get("close"), tw_market=r.get("tw_market", ""))
+        prof = _cached_profile(region, r["code"], tw_market=r.get("tw_market", ""))
+        if strategy == "S3":
+            disp_score = r.get("s3_score") if r.get("s3_score") is not None else r["score"]
+            disp_emoji = r.get("s3_emoji") or r["lamp_emoji"]
+            disp_note = r.get("s3_lamp_label") or r["status_note"]
+        elif strategy == "S2":
+            disp_score = r.get("s2_score") if r.get("s2_score") is not None else r["score"]
+            disp_emoji = "🟡" if r.get("s2_k") == "黃K 多方" else r["lamp_emoji"]
+            disp_note = r.get("s2_lamp_label") or r.get("s2_k") or r["status_note"]
+        else:
+            disp_score = r["score"]
+            disp_emoji = r["lamp_emoji"]
+            disp_note = r["status_note"]
         item = {
             "rank": pv_rank,
             "pv_rank": pv_rank,
+            "strategy": strategy,
             "code": r["code"],
             "name": r["name"],
             "exchange": r["exchange"],
@@ -792,7 +824,11 @@ def _enrich_top5_fundamentals(
             "business": prof.get("business", ""),
             "close": r["close"],
             "change_pct": r["change_pct"],
-            "score": r["score"],
+            "score": disp_score,
+            "s1_score": r["score"],
+            "s2_score": r.get("s2_score"),
+            "s3_score": r.get("s3_score"),
+            "s2_k": r.get("s2_k"),
             "matrix_code": r["matrix_code"],
             "dist_ma20_atr": r["dist_ma20_atr"],
             "ma47": r.get("ma47"),
@@ -806,8 +842,8 @@ def _enrich_top5_fundamentals(
             "rs20_twii": r["rs20_twii"],
             "elapsed_days": r.get("elapsed_days"),
             "signal_active": r.get("signal_active"),
-            "lamp_emoji": r["lamp_emoji"],
-            "status_note": r["status_note"],
+            "lamp_emoji": disp_emoji,
+            "status_note": disp_note,
             "fundamental": f,
         }
         a_score, a_verdict, a_tone = _score_final_interview(item, market_gate_open=market_gate_open)
@@ -1258,6 +1294,32 @@ def _build_tri_strategy_views(
         reverse=True,
     )
 
+    # 為 S3 與 S2 建立獨立淺拷貝列（絕不汙染 S1 的 audit_rank），並各自執行基本面排雷與終面 Top-5 重排
+    def _clean_copy(lst):
+        out_l = []
+        for r in lst:
+            cp = dict(r)
+            for ak in ("audit_rank", "audit_score", "audit_verdict", "audit_tone"):
+                cp.pop(ak, None)
+            out_l.append(cp)
+        return out_l
+
+    s3_g_cp = _clean_copy(s3_green[:80])
+    s3_s_cp = _clean_copy(s3_strong[:80])
+    s3_o_cp = _clean_copy(s3_overheat[:60])
+    s3_t_cp = _clean_copy(s3_trial[:60])
+    s3_top5, s3_rej = _enrich_top5_fundamentals(
+        region, s3_g_cp, s3_s_cp, s3_t_cp, market_gate_open=mkt_open, strategy="S3"
+    )
+
+    s2_g_cp = _clean_copy(s2_green[:80])
+    s2_s_cp = _clean_copy(s2_strong[:80])
+    s2_o_cp = _clean_copy(s2_overheat[:60])
+    s2_t_cp = _clean_copy(s2_trial[:60])
+    s2_top5, s2_rej = _enrich_top5_fundamentals(
+        region, s2_g_cp, s2_s_cp, s2_t_cp, market_gate_open=True, strategy="S2"
+    )
+
     return {
         "S3": {
             "counts": {
@@ -1266,10 +1328,12 @@ def _build_tri_strategy_views(
                 "overheat_hold": len(s3_overheat),
                 "trial_watch": len(s3_trial),
             },
-            "green_buy": s3_green[:80],
-            "strong_candidates": s3_strong[:80],
-            "overheat_hold": s3_overheat[:60],
-            "trial_watch": s3_trial[:60],
+            "top5_fundamentals": s3_top5,
+            "top5_rejected": s3_rej,
+            "green_buy": s3_g_cp,
+            "strong_candidates": s3_s_cp,
+            "overheat_hold": s3_o_cp,
+            "trial_watch": s3_t_cp,
         },
         "S2": {
             "counts": {
@@ -1278,10 +1342,12 @@ def _build_tri_strategy_views(
                 "overheat_hold": len(s2_overheat),
                 "trial_watch": len(s2_trial),
             },
-            "green_buy": s2_green[:80],
-            "strong_candidates": s2_strong[:80],
-            "overheat_hold": s2_overheat[:60],
-            "trial_watch": s2_trial[:60],
+            "top5_fundamentals": s2_top5,
+            "top5_rejected": s2_rej,
+            "green_buy": s2_g_cp,
+            "strong_candidates": s2_s_cp,
+            "overheat_hold": s2_o_cp,
+            "trial_watch": s2_t_cp,
         },
     }
 

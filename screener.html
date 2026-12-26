@@ -988,6 +988,9 @@ function getRegionBucket(reg = activeRegion) {
   const sv = base.strategies[activeStrategy];
   return Object.assign({}, base, {
     counts: Object.assign({}, base.counts || {}, sv.counts || {}),
+    top5_fundamentals: sv.top5_fundamentals || [],
+    top5_rejected: sv.top5_rejected || [],
+    top5_changes: sv.top5_changes || null,
     green_buy: sv.green_buy || [],
     strong_candidates: sv.strong_candidates || [],
     overheat_hold: sv.overheat_hold || [],
@@ -1064,6 +1067,14 @@ function updateStrategyBadges() {
 function switchStrategy(strat) {
   if (!['S3', 'S1', 'S2'].includes(strat)) return;
   activeStrategy = strat;
+  const b = getRegionBucket(activeRegion);
+  if (b && b.counts && activeTab !== 'etf_radar' && activeTab !== 'margin_alerts') {
+    if (b.counts.green_buy > 0) {
+      activeTab = 'green_buy';
+    } else if (b.counts.strong_candidates > 0) {
+      activeTab = 'strong_candidates';
+    }
+  }
   updateRegionBadges();
   updateStrategyBadges();
   const sortSel = document.getElementById('sortSel');
@@ -1158,14 +1169,21 @@ function switchRegion(reg, isInit = false) {
     if (!validTw.includes(activeTab)) {
       activeTab = 'green_buy';
     }
+    if (activeTab !== 'etf_radar' && activeTab !== 'margin_alerts' && bucket && bucket.counts) {
+      if (activeTab === 'green_buy' && bucket.counts.green_buy === 0 && bucket.counts.strong_candidates > 0) {
+        activeTab = 'strong_candidates';
+      } else if (activeTab === 'strong_candidates' && bucket.counts.green_buy > 0) {
+        activeTab = 'green_buy';
+      }
+    }
   } else {
     const validIntl = ['green_buy', 'strong_candidates', 'overheat_hold', 'trial_watch'].concat(hasEtf ? ['etf_radar'] : []);
     if (!validIntl.includes(activeTab)) {
       activeTab = 'green_buy';
     }
-    if (!isInit && activeTab !== 'etf_radar' && bucket && bucket.counts && bucket.counts.green_buy === 0 && bucket.counts.strong_candidates > 0) {
+    if (activeTab !== 'etf_radar' && bucket && bucket.counts && bucket.counts.green_buy === 0 && bucket.counts.strong_candidates > 0) {
       activeTab = 'strong_candidates';
-    } else if (!isInit && activeTab !== 'etf_radar' && bucket && bucket.counts && bucket.counts.green_buy > 0) {
+    } else if (activeTab !== 'etf_radar' && bucket && bucket.counts && bucket.counts.green_buy > 0) {
       activeTab = 'green_buy';
     }
   }
@@ -1210,29 +1228,38 @@ function renderTop5Fundamentals() {
     return rowsHtml.length ? `<div class="top5-diff-box">${rowsHtml.join('')}</div>` : '';
   };
 
+  const stratTag = activeStrategy === 'S3' ? '🏆 S3 雙強融合' : (activeStrategy === 'S2' ? '🟡 S2 TV 破解版' : '🟢 S1 原版策略');
   if (!list.length) {
     const ovCnt = (b.counts && b.counts.overheat_hold != null) ? b.counts.overheat_hold : (b.overheat_hold || []).length;
     const trCnt = (b.counts && b.counts.trial_watch != null) ? b.counts.trial_watch : (b.trial_watch || []).length;
     card.style.display = 'block';
-    document.getElementById('top5Title').textContent = `🛡️ ${regLabel}今日無綠燈／黃燈強勢候選 — 暫不產出終面推薦`;
+    document.getElementById('top5Title').textContent = `🛡️ ${regLabel}【${stratTag}】今日無綠燈／黃燈強勢候選 — 暫不產出終面推薦`;
     document.getElementById('top5Sub').innerHTML =
-      `目前 ${regLabel} <b>🟢 買進綠燈 0 檔、⭐ 黃燈候選 0 檔</b>（其餘僅有 🟠 過熱續抱燈 ${ovCnt} 檔、🔵 蓄勢觀察 ${trCnt} 檔）。依紀律<b>不硬湊推薦、不追高過熱股</b>，耐心保持空手觀望，等有合格訊號再出手！` + buildDiffBox();
+      `目前 ${regLabel}（${stratTag}）<b>🟢 買進綠燈 0 檔、⭐ 黃燈候選 0 檔</b>（其餘僅有 🟠 過熱續抱燈 ${ovCnt} 檔、🔵 蓄勢觀察 ${trCnt} 檔）。依紀律<b>不硬湊推薦、不追高過熱股</b>，耐心保持空手觀望，等有合格訊號再出手！` + buildDiffBox();
     grid.style.display = 'none';
     grid.innerHTML = '';
     return;
   }
   card.style.display = 'block';
   grid.style.display = '';
-  document.getElementById('top5Title').textContent = mktOpen
-    ? `📘 ${regLabel}終面推薦排序前 5 檔（🟢 綠燈順風期：放行底部起漲龍頭 × 基本面＋PEG 重排）`
-    : `📘 ${regLabel}終面推薦排序前 5 檔（🔒 黃燈期自動鎖 MA47 之上 × 基本面＋PEG 重排）`;
+  if (activeStrategy === 'S2') {
+    document.getElementById('top5Title').textContent =
+      `📘 ${regLabel}【${stratTag}】終面推薦排序前 5 檔（🟡 TV 原版黃K強勢多方 × 基本面＋PEG 重排）`;
+  } else {
+    document.getElementById('top5Title').textContent = mktOpen
+      ? `📘 ${regLabel}【${stratTag}】終面推薦排序前 5 檔（🟢 綠燈順風期：放行底部起漲龍頭 × 基本面＋PEG 重排）`
+      : `📘 ${regLabel}【${stratTag}】終面推薦排序前 5 檔（🔒 黃燈期自動鎖 MA47 之上 × 基本面＋PEG 重排）`;
+  }
   const rejList = Array.isArray(b.top5_rejected) ? b.top5_rejected : [];
   const rejNote = rejList.length
     ? `<div style="margin-top:5px;font-size:0.74rem;color:#f87171;">🛡️ 已自動剔除 ${rejList.length} 檔本業虧損／淘汰股並由後方合格股遞補：${rejList.map(x => `<b>${x.code} ${x.name}</b>（原#${x.pv_rank}，${Math.round(x.audit_score ?? 0)}分）`).join('、')}</div>`
     : '';
-  document.getElementById('top5Sub').innerHTML = (mktOpen
-    ? '大盤已站穩 MA60 季線：自動解除 MA47 硬前置（不錯過熊轉牛起漲第一棒），淘汰虧損股並自動遞補滿 5 檔合格強勢股 →'
-    : '大盤尚在 MA60 季線下：自動啟動「站穩 MA47 之上優先」（26 年實證期望值高 6 倍），淘汰虧損股並自動遞補滿 5 檔合格強勢股 →') + rejNote + buildDiffBox();
+  const baseSubTxt = activeStrategy === 'S2'
+    ? '依 S2（TV 原版 V8.1 黃K＋OBV持續多頭）報酬率最大化排序前 15 檔自動跑基本面體檢，淘汰虧損股並遞補滿 5 檔 →'
+    : (mktOpen
+        ? `依 ${stratTag} 報酬率最大化排序挑出強勢候選，大盤站穩 MA60 順風放行，淘汰虧損股並自動遞補滿 5 檔合格強勢股 →`
+        : `依 ${stratTag} 報酬率最大化排序挑出強勢候選，大盤在季線下優先鎖站穩 MA47，淘汰虧損股並自動遞補滿 5 檔 →`);
+  document.getElementById('top5Sub').innerHTML = baseSubTxt + rejNote + buildDiffBox();
 
   const fmtDelta = (v, lbl) => v == null ? '' : `${lbl}<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${v.toFixed(1)}</span>`;
   grid.innerHTML = b.top5_fundamentals.map(item => {
@@ -1363,9 +1390,11 @@ function renderHeaderAndTabs() {
       const genShort = (screenerData.generated_at || '--').slice(5, 16);
       tsElTw.innerHTML = `⏰ <strong>準時排程（策略一全市場綠燈）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong> 雲端自動掃描台／美／日並部署，或點「🚀 雲端重掃全市場」手動觸發。<span class="ts-now">最近 ${genShort}（台股基準 ${b.data_date || '--'}）</span>`;
     }
-    document.getElementById('mktTitle').textContent = open
-      ? `🟢 台股大盤站穩 MA60 季線順風・開放買進綠燈（今日共 ${b.counts.green_buy} 檔四關全過）`
-      : `🔒 台股加權位於 MA60 季線下方・暫停新買進綠燈（已整理 ${b.counts.strong_candidates} 檔黃燈強勢候選）`;
+    document.getElementById('mktTitle').textContent = activeStrategy === 'S2'
+      ? `🟡 台股 S2 TV 原版模式（不鎖大盤季線）：今日共 ${b.counts.green_buy} 檔黃K強勢多方 · ${b.counts.strong_candidates} 檔黃K偏多`
+      : (open
+          ? `🟢 台股大盤站穩 MA60 季線順風・開放買進綠燈（${activeStrategy} 今日共 ${b.counts.green_buy} 檔達標）`
+          : `🔒 台股加權位於 MA60 季線下方・暫停新買進綠燈（${activeStrategy} 已整理 ${b.counts.strong_candidates} 檔黃燈強勢候選）`);
     document.getElementById('mktMeta').textContent =
       `篩選範圍：${b.liquidity_rule}（三市場總耗時 ${screenerData.scan_duration_sec} 秒｜融資基準 ${m.margin_date || '--'}）`;
 
@@ -1429,9 +1458,11 @@ function renderHeaderAndTabs() {
       const genShort = (screenerData.generated_at || '--').slice(5, 16);
       tsElIntl.innerHTML = `⏰ <strong>準時排程（策略一全市場綠燈）</strong>：每個交易日 <strong>08:00</strong>、<strong>13:00</strong>、<strong>18:00</strong> 與 <strong>22:00</strong> 雲端自動掃描台／美／日並部署，或點「🚀 雲端重掃全市場」手動觸發。<span class="ts-now">最近 ${genShort}（${isUS ? '美股' : '日股'}基準 ${b.data_date || '--'}）</span>`;
     }
-    document.getElementById('mktTitle').textContent = open
-      ? `🟢 ${b1Name} 站穩 MA60 季線順風・開放買進綠燈（共 ${b.counts.green_buy} 檔達標，採 26 年最佳排序）`
-      : `🔒 ${b1Name} 位於 MA60 季線下方・暫停買進綠燈（已為你整理 ${b.counts.strong_candidates} 檔黃燈強勢候選）`;
+    document.getElementById('mktTitle').textContent = activeStrategy === 'S2'
+      ? `🟡 ${isUS ? '美股' : '日股'} S2 TV 原版模式（不鎖大盤季線）：今日共 ${b.counts.green_buy} 檔黃K強勢多方 · ${b.counts.strong_candidates} 檔黃K偏多`
+      : (open
+          ? `🟢 ${b1Name} 站穩 MA60 季線順風・開放買進綠燈（${activeStrategy} 共 ${b.counts.green_buy} 檔達標）`
+          : `🔒 ${b1Name} 位於 MA60 季線下方・暫停買進綠燈（${activeStrategy} 已為你整理 ${b.counts.strong_candidates} 檔黃燈強勢候選）`);
     document.getElementById('mktMeta').textContent =
       `掃描範圍：${b.liquidity_rule}（本區掃描耗時 ${b.scan_duration_sec} 秒）`;
 
