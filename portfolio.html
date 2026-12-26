@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#080d1a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="三軌投資組合" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<title>MSBK 三軌策略｜私人投資組合・持股防守・交易日誌</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --surface: #111827;
+    --surface2: #162238;
+    --border: #24334d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --s1: #10b981;
+    --s2: #f59e0b;
+    --s3: #8b5cf6;
+    --up: #fb7185;
+    --dn: #34d399;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { color-scheme: dark; background: #080d1a; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: radial-gradient(ellipse at top, #101b36 0%, var(--bg) 55%);
+    color: var(--text); min-height: 100vh; line-height: 1.5;
+  }
+  .mono { font-variant-numeric: tabular-nums; }
+  /* 3-App Cross-Site Switcher */
+  .trinity-bar {
+    background: #060b16;
+    border-bottom: 1px solid #1e2d45;
+    padding: calc(env(safe-area-inset-top, 0px) + 5px) 14px 5px;
+  }
+  .trinity-inner {
+    max-width: 1380px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  }
+  .trinity-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .trinity-pill {
+    text-decoration: none; font-size: 12px; font-weight: 800;
+    padding: 3px 10px; border-radius: 999px;
+    background: #111b2e; color: #cbd5e1; border: 1px solid #24334d; white-space: nowrap;
+  }
+  .trinity-pill:hover { border-color: #38bdf8; color: #fff; }
+  .trinity-pill.active { background: rgba(139, 92, 246, 0.25); color: #ddd6fe; border-color: rgba(167, 139, 250, 0.55); }
+  .lock-chip {
+    background: #162238; color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .lock-chip.unlocked { color: #6ee7b7; border-color: rgba(52, 211, 153, 0.5); background: rgba(16, 185, 129, 0.16); }
+
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(8, 13, 26, 0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1380px; margin: 0 auto; padding: 12px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge {
+    background: linear-gradient(135deg, var(--s1), var(--s3));
+    color: #fff; font-weight: 900; font-size: 12px; padding: 5px 9px; border-radius: 8px;
+  }
+  .brand h1 { font-size: 16.5px; font-weight: 800; }
+  .brand small { display: block; font-size: 11px; color: var(--muted); }
+  .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nav-tab {
+    text-decoration: none; color: var(--muted); font-weight: 700; font-size: 13px;
+    padding: 7px 12px; border-radius: 10px; border: 1px solid transparent;
+  }
+  .nav-tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
+  .nav-tab.active {
+    color: #fff; background: linear-gradient(135deg, rgba(139,92,246,0.28), rgba(16,185,129,0.22));
+    border-color: rgba(139,92,246,0.5);
+  }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 16px 64px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px 18px; margin-bottom: 16px;
+  }
+  .gate-card {
+    max-width: 560px; margin: 28px auto;
+    background: linear-gradient(155deg, #111b2e 0%, #0b1326 100%);
+    border: 1.5px solid rgba(139, 92, 246, 0.5); border-radius: 18px;
+    padding: 24px 22px; text-align: center;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  }
+  .gate-title { font-size: 1.15rem; font-weight: 900; color: #f8fafc; margin-bottom: 6px; }
+  .gate-sub { font-size: 0.84rem; color: #94a3b8; line-height: 1.55; margin-bottom: 16px; }
+  .gate-input {
+    width: 100%; max-width: 280px; text-align: center; letter-spacing: 3px;
+    font-size: 1.05rem; font-weight: 800; padding: 10px 14px; border-radius: 11px;
+    background: #080d1a; color: #f8fafc; border: 1.5px solid #38bdf8; margin-bottom: 10px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #7c3aed); color: #fff; border: none;
+    border-radius: 10px; padding: 10px 18px; font-size: 0.88rem; font-weight: 800; cursor: pointer;
+  }
+  .btn-ghost {
+    background: #162238; color: #cbd5e1; border: 1px solid #2e405e;
+    border-radius: 10px; padding: 9px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+  }
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 8px; padding: 5px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+  }
+  .btn-ok {
+    background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.5);
+    border-radius: 8px; padding: 5px 9px; font-size: 0.74rem; font-weight: 800; cursor: pointer;
+  }
+
+  .sub-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .sub-tab-grp { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sub-tab {
+    background: #162238; color: #cbd5e1; border: 1px solid #2e405e;
+    border-radius: 10px; padding: 8px 14px; font-size: 0.84rem; font-weight: 800; cursor: pointer;
+  }
+  .sub-tab.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi-box {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px;
+  }
+  .kpi-k { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+  .kpi-v { font-size: 1.15rem; font-weight: 900; margin-top: 2px; color: #f8fafc; }
+  .kpi-s { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-top: 8px; }
+  @media (max-width: 780px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .field label { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+  .field input, .field select {
+    width: 100%; background: #0a1020; color: #f8fafc; border: 1.5px solid #2e405e;
+    border-radius: 9px; padding: 8px 10px; font-size: 0.85rem;
+  }
+  .sr-box { position: relative; }
+  .sr-dd {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 30;
+    background: #0f172a; border: 1.5px solid #38bdf8; border-radius: 10px;
+    max-height: 220px; overflow-y: auto; display: none; margin-top: 3px;
+  }
+  .sr-dd.open { display: block; }
+  .sr-item {
+    padding: 8px 10px; border-bottom: 1px solid #1e2d45; cursor: pointer;
+    display: flex; justify-content: space-between; font-size: 0.8rem;
+  }
+  .sr-item:hover { background: rgba(56, 189, 248, 0.16); }
+
+  .hold-card {
+    background: #0c1426; border: 1.5px solid #24334d; border-radius: 13px;
+    padding: 12px 14px; margin-bottom: 10px;
+  }
+  .hold-card.alert-red { border-left: 5px solid #ef4444; border-color: rgba(239, 68, 68, 0.55); }
+  .hold-card.alert-warn { border-left: 5px solid #f59e0b; border-color: rgba(245, 158, 11, 0.5); }
+  .hold-card.alert-ok { border-left: 5px solid #10b981; }
+  .hold-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .hold-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 0.74rem; color: #cbd5e1; }
+  .badge {
+    display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+    background: #162238; color: #cbd5e1; border: 1px solid #2e405e;
+  }
+  .b-red { background: rgba(239,68,68,0.22); color: #fca5a5; border-color: rgba(248,113,113,0.55); }
+  .b-warn { background: rgba(245,158,11,0.2); color: #fde047; border-color: rgba(251,191,36,0.5); }
+  .b-ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: rgba(52,211,153,0.5); }
+  .b-info { background: rgba(56,189,248,0.18); color: #7dd3fc; border-color: rgba(56,189,248,0.45); }
+  .up { color: var(--up); }
+  .dn { color: var(--dn); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid #1e2d45; white-space: nowrap; text-align: right; }
+  th { background: #162238; color: #94a3b8; font-size: 0.72rem; }
+  th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2) { text-align: left; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #f8fafc; border: 1px solid #38bdf8;
+    padding: 9px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 700;
+    z-index: 999; display: none;
+  }
+  .toast.show { display: block; }
+</style>
+</head>
+<body>
+
+<nav class="trinity-bar" aria-label="MSBK 三站快速切換">
+  <div class="trinity-inner">
+    <div class="trinity-links">
+      <a class="trinity-pill" href="https://ai-report-r46j.vercel.app">📡 AI 晨報</a>
+      <a class="trinity-pill active" href="https://msbk-tri-strategy.vercel.app/top10.html">🏆 三軌 Top 10</a>
+      <a class="trinity-pill" href="https://tw-tmf-msbk-checklist.vercel.app">🛡️ 微台戰報</a>
+    </div>
+    <button id="topLockChip" class="lock-chip" onclick="onTopLockClick()">🔒 私人已鎖定</button>
+  </div>
+</nav>
+
+<header>
+  <div class="nav-inner">
+    <div class="brand">
+      <div class="brand-badge">TRI-LAB</div>
+      <div>
+        <h1>💼 私人投資組合・持股防守・交易日誌</h1>
+        <small>獨立私密空間（主人通行碼解鎖雲端同步｜訪客僅可使用純本機離線試算，互不相見）</small>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <a class="nav-tab" href="/">🏠 三軌自選</a>
+      <a class="nav-tab" href="/screener">🟢 強勢股選股</a>
+      <a class="nav-tab" href="/stock">🎯 個股體質評分</a>
+      <a class="nav-tab" href="/top10.html">🏆 Top 10</a>
+      <a class="nav-tab active" href="/portfolio.html">💼 投資組合</a>
+    </nav>
+  </div>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<main>
+  <!-- LOCK GATE (shown when not unlocked and not in guest-local mode) -->
+  <section id="gateView" class="gate-card" style="display:none;">
+    <div style="font-size:2rem;margin-bottom:8px;">🔒</div>
+    <div class="gate-title" id="gateTitle">私人投資組合與交易日誌已加密上鎖</div>
+    <div class="gate-sub" id="gateSub">
+      為保護個人持股與買賣隱私，此頁雲端資料僅限輸入「主人通行碼」解鎖（驗證一次即自動記住於您的手機與 Mac）。<br/>
+      好朋友訪客亦可點下方「純本機離線記帳」，資料只存於您自己的瀏覽器，彼此完全隔離。
+    </div>
+    <div id="gateVerifyForm">
+      <div><input type="password" id="pinInput" class="gate-input" placeholder="輸入主人通行碼" onkeydown="if(event.key==='Enter') unlockOwnerPin()" /></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+        <button class="btn-primary" onclick="unlockOwnerPin()">🔓 解鎖我的雲端投資組合</button>
+        <button class="btn-ghost" onclick="enterGuestLocalMode()">📱 訪客純本機離線記帳</button>
+      </div>
+    </div>
+    <div id="gateSetupForm" style="display:none;">
+      <div style="font-size:0.8rem;color:#fcd34d;margin-bottom:10px;font-weight:700;">✨ 首次啟用：請設定一組 4～12 碼「主人通行碼」（設定後三站共用，同時保護自選／財報／研究不被訪客誤刪）</div>
+      <div><input type="password" id="newPin1" class="gate-input" placeholder="設定新通行碼（4~12碼）" /></div>
+      <div><input type="password" id="newPin2" class="gate-input" placeholder="再次確認通行碼" onkeydown="if(event.key==='Enter') setupOwnerPin()" /></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+        <button class="btn-primary" onclick="setupOwnerPin()">🔑 設定通行碼並啟用雲端同步</button>
+        <button class="btn-ghost" onclick="enterGuestLocalMode()">📱 先用純本機離線試算</button>
+      </div>
+    </div>
+    <div id="gateErr" style="margin-top:10px;font-size:0.8rem;color:#fca5a5;font-weight:700;"></div>
+  </section>
+
+  <!-- MAIN PORTFOLIO WORKSPACE -->
+  <section id="workspaceView" style="display:none;">
+    <div class="sub-tabs">
+      <div class="sub-tab-grp">
+        <button class="sub-tab active" id="stHold" onclick="switchSubTab('holdings')">🛡️ 持股防守監控</button>
+        <button class="sub-tab" id="stJour" onclick="switchSubTab('journal')">📝 現股交易日誌 ＆ 三軌勝率</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <span id="modeBanner" class="badge b-ok">☁️ 主人雲端同步中</span>
+        <button class="btn-ghost" style="padding:6px 11px;font-size:0.76rem;" onclick="refreshPortfolioLive()">🔄 刷新即時現價與防守線</button>
+        <button class="btn-ghost" style="padding:6px 11px;font-size:0.76rem;" onclick="lockNow()">🔒 鎖定離開</button>
+      </div>
+    </div>
+
+    <!-- SUB-TAB 1: HOLDINGS DEFENSE MONITOR -->
+    <div id="panelHoldings">
+      <div class="kpi-grid" id="holdKpis"></div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:0.9rem;color:#7dd3fc;">➕ 新增持股（自動對照即時股價、MA20 月線、-8% 硬停損與近 14 日財報雷）</strong>
+        </div>
+        <div class="form-grid">
+          <div class="field sr-box">
+            <label>搜尋代號／名稱（台/美/日）</label>
+            <input type="text" id="hSearch" placeholder="例如 2330、NVDA、3081" oninput="onHoldSearch()" autocomplete="off" />
+            <div id="hSearchDd" class="sr-dd"></div>
+          </div>
+          <div class="field">
+            <label>市場與代號</label>
+            <div style="display:flex;gap:5px;">
+              <select id="hMkt" style="width:76px;"><option value="TW">🇹🇼台</option><option value="US">🇺🇸美</option><option value="JP">🇯🇵日</option></select>
+              <input type="text" id="hCode" placeholder="2330" />
+            </div>
+          </div>
+          <div class="field">
+            <label>公司名稱</label>
+            <input type="text" id="hName" placeholder="台積電" />
+          </div>
+          <div class="field">
+            <label>進場策略軌</label>
+            <select id="hTrack">
+              <option value="三軌共識">🔥 三軌共識</option>
+              <option value="策略一">🟢 策略一 (V8.1)</option>
+              <option value="策略二">🟡 策略二 (黃K)</option>
+              <option value="策略三">🟣 策略三 (KC1.5)</option>
+              <option value="基本面波段">📘 基本面波段</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>持股數（台股填股數，1張=1000）</label>
+            <input type="number" id="hShares" step="1" min="0.01" placeholder="1000" />
+          </div>
+          <div class="field">
+            <label>平均成本價</label>
+            <input type="number" id="hCost" step="0.01" min="0.01" placeholder="例如 1050" />
+          </div>
+          <div class="field">
+            <label>自訂防守價（選填，留空採 -8%／MA20）</label>
+            <input type="number" id="hStop" step="0.01" min="0" placeholder="選填" />
+          </div>
+          <div class="field">
+            <label>買進日期 ／ 備註</label>
+            <div style="display:flex;gap:5px;">
+              <input type="date" id="hDate" style="width:130px;" />
+              <input type="text" id="hNote" placeholder="備註" />
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+          <button class="btn-primary" onclick="addHolding()">➕ 加入持股防守監控</button>
+        </div>
+      </div>
+
+      <div id="holdingsList"></div>
+    </div>
+
+    <!-- SUB-TAB 2: TRADE JOURNAL & TRACK WIN-RATE -->
+    <div id="panelJournal" style="display:none;">
+      <div class="kpi-grid" id="jourKpis"></div>
+      <div class="card">
+        <strong style="font-size:0.88rem;color:#c4b5fd;">📊 各策略軌實戰勝率與均報酬覆盤</strong>
+        <div class="table-wrap" style="margin-top:8px;" id="trackStatsTable"></div>
+      </div>
+
+      <div class="card">
+        <strong style="font-size:0.88rem;color:#7dd3fc;">➕ 手動新增已實現交易紀錄（亦可由持股頁點「✅ 賣出結算」自動帶入）</strong>
+        <div class="form-grid">
+          <div class="field"><label>市場與代號</label><div style="display:flex;gap:5px;"><select id="jMkt" style="width:76px;"><option value="TW">🇹🇼台</option><option value="US">🇺🇸美</option><option value="JP">🇯🇵日</option></select><input type="text" id="jCode" placeholder="2330" /></div></div>
+          <div class="field"><label>名稱</label><input type="text" id="jName" placeholder="台積電" /></div>
+          <div class="field"><label>進場策略軌</label><select id="jTrack"><option value="三軌共識">🔥 三軌共識</option><option value="策略一">🟢 策略一</option><option value="策略二">🟡 策略二</option><option value="策略三">🟣 策略三</option><option value="基本面波段">📘 基本面波段</option><option value="其他">其他</option></select></div>
+          <div class="field"><label>覆盤標籤</label><select id="jTag"><option value="抱住主升段">🏆 抱住主升段</option><option value="紀律停損">🛡️ 紀律停損</option><option value="財報前避險">📅 財報前避險</option><option value="破月線撤退">📉 破月線撤退</option><option value="追高被洗">⚠️ 追高被洗</option><option value="分批獲利">💰 分批獲利</option></select></div>
+          <div class="field"><label>買價</label><input type="number" id="jBuyPx" step="0.01" /></div>
+          <div class="field"><label>賣價</label><input type="number" id="jSellPx" step="0.01" /></div>
+          <div class="field"><label>股數</label><input type="number" id="jShares" step="1" placeholder="1000" /></div>
+          <div class="field"><label>賣出日 ／ 檢討筆記</label><div style="display:flex;gap:5px;"><input type="date" id="jSellDate" style="width:130px;" /><input type="text" id="jNote" placeholder="一句話檢討" /></div></div>
+        </div>
+        <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+          <button class="btn-primary" onclick="addJournalManual()">💾 儲存交易紀錄</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="font-size:0.88rem;color:#f8fafc;">📜 歷史已實現交易明細</strong>
+        <div class="table-wrap" style="margin-top:8px;" id="journalTable"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const OWNER_PIN_STORAGE_KEY = 'msbk_owner_pin_v1';
+const GUEST_LOCAL_KEY = 'msbk_guest_local_portfolio_v1';
+const EARN_API_URL = 'https://ai-report-r46j.vercel.app/api/earnings';
+
+let MODE = 'locked'; // 'cloud' | 'local' | 'locked'
+let PORTFOLIO = { holdings: [], journal: [] };
+let SCREENER_MAP = {}; // key: "TW:2330" -> screener row (ma20, close, maint_ratio, lamp)
+let EARN_MAP = {};     // key: "TW:2330" -> earnings info
+let LIVE_STOCK_CACHE = {}; // key: "TW:2330" -> /api/stock live quote + ma20
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+function getStoredPin() {
+  try { return (localStorage.getItem(OWNER_PIN_STORAGE_KEY) || '').trim(); } catch (e) { return ''; }
+}
+function setStoredPin(pin) {
+  try {
+    if (pin) localStorage.setItem(OWNER_PIN_STORAGE_KEY, pin);
+    else localStorage.removeItem(OWNER_PIN_STORAGE_KEY);
+  } catch (e) {}
+}
+
+async function bootPortfolio() {
+  const today = new Date().toISOString().slice(0, 10);
+  const hd = document.getElementById('hDate'); if (hd) hd.value = today;
+  const jd = document.getElementById('jSellDate'); if (jd) jd.value = today;
+
+  // 背景載入公開市場輔助資料（daily_screener.json + 財報日曆，零阻塞）
+  preloadPublicHelpers();
+
+  const savedPin = getStoredPin();
+  try {
+    const r = await fetch('/api/owner/status', {
+      headers: savedPin ? { 'X-Owner-Pin': savedPin } : {},
+      cache: 'no-store',
+    });
+    const st = await r.json();
+    if (!st.pin_configured) {
+      showGate('setup');
+      return;
+    }
+    if (st.unlocked && savedPin) {
+      await loadCloudPortfolioAndOpen();
+      return;
+    }
+    showGate('verify');
+  } catch (e) {
+    showGate('verify', '暫時無法連線驗證伺服器，可先使用訪客純本機模式。');
+  }
+}
+
+function showGate(kind, errMsg = '') {
+  MODE = 'locked';
+  document.getElementById('gateView').style.display = 'block';
+  document.getElementById('workspaceView').style.display = 'none';
+  document.getElementById('gateVerifyForm').style.display = (kind === 'verify') ? 'block' : 'none';
+  document.getElementById('gateSetupForm').style.display = (kind === 'setup') ? 'block' : 'none';
+  document.getElementById('gateErr').textContent = errMsg || '';
+  const chip = document.getElementById('topLockChip');
+  chip.className = 'lock-chip';
+  chip.textContent = (kind === 'setup') ? '🔑 設定主人鎖' : '🔒 私人已鎖定';
+}
+
+async function setupOwnerPin() {
+  const p1 = (document.getElementById('newPin1').value || '').trim();
+  const p2 = (document.getElementById('newPin2').value || '').trim();
+  const errEl = document.getElementById('gateErr');
+  if (p1.length < 4) { errEl.textContent = '請輸入至少 4 碼通行碼'; return; }
+  if (p1 !== p2) { errEl.textContent = '兩次輸入的通行碼不一致'; return; }
+  errEl.textContent = '設定中...';
+  try {
+    const r = await fetch('/api/owner/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ new_pin: p1 }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) { errEl.textContent = d.error || '設定失敗'; return; }
+    setStoredPin(p1);
+    showToast('✅ 主人通行碼設定完成！');
+    await loadCloudPortfolioAndOpen();
+  } catch (e) { errEl.textContent = '連線失敗：' + e.message; }
+}
+
+async function unlockOwnerPin() {
+  const pin = (document.getElementById('pinInput').value || '').trim();
+  const errEl = document.getElementById('gateErr');
+  if (!pin) { errEl.textContent = '請輸入通行碼'; return; }
+  errEl.textContent = '驗證中...';
+  try {
+    const r = await fetch('/api/owner/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) { errEl.textContent = d.error || '通行碼錯誤'; return; }
+    setStoredPin(pin);
+    await loadCloudPortfolioAndOpen();
+  } catch (e) { errEl.textContent = '驗證連線失敗：' + e.message; }
+}
+
+async function loadCloudPortfolioAndOpen() {
+  const pin = getStoredPin();
+  const r = await fetch('/api/portfolio?t=' + Date.now(), {
+    headers: { 'X-Owner-Pin': pin },
+    cache: 'no-store',
+  });
+  const d = await r.json();
+  if (!r.ok || !d.ok) {
+    setStoredPin('');
+    showGate('verify', d.error || '通行碼已失效，請重新輸入');
+    return;
+  }
+  MODE = 'cloud';
+  PORTFOLIO = d.portfolio || { holdings: [], journal: [] };
+  openWorkspace();
+}
+
+function enterGuestLocalMode() {
+  MODE = 'local';
+  try {
+    const raw = localStorage.getItem(GUEST_LOCAL_KEY);
+    PORTFOLIO = raw ? JSON.parse(raw) : { holdings: [], journal: [] };
+  } catch (e) { PORTFOLIO = { holdings: [], journal: [] }; }
+  if (!Array.isArray(PORTFOLIO.holdings)) PORTFOLIO.holdings = [];
+  if (!Array.isArray(PORTFOLIO.journal)) PORTFOLIO.journal = [];
+  openWorkspace();
+}
+
+function openWorkspace() {
+  document.getElementById('gateView').style.display = 'none';
+  document.getElementById('workspaceView').style.display = 'block';
+  const chip = document.getElementById('topLockChip');
+  const ban = document.getElementById('modeBanner');
+  if (MODE === 'cloud') {
+    chip.className = 'lock-chip unlocked';
+    chip.textContent = '🔓 主人已解鎖';
+    ban.className = 'badge b-ok';
+    ban.textContent = '☁️ 主人雲端同步（手機⇄Mac 加密同步）';
+  } else {
+    chip.className = 'lock-chip';
+    chip.textContent = '📱 訪客純本機';
+    ban.className = 'badge b-warn';
+    ban.textContent = '📱 訪客本機試算模式（僅存此瀏覽器，零上傳）';
+  }
+  renderAllPortfolio();
+  refreshPortfolioLive();
+}
+
+function onTopLockClick() {
+  if (MODE === 'locked') return;
+  lockNow();
+}
+
+function lockNow() {
+  if (MODE === 'cloud') setStoredPin('');
+  PORTFOLIO = { holdings: [], journal: [] };
+  document.getElementById('pinInput').value = '';
+  bootPortfolio();
+  showToast('🔒 已鎖定並清除畫面暫存');
+}
+
+async function persistPortfolio() {
+  if (MODE === 'local') {
+    try { localStorage.setItem(GUEST_LOCAL_KEY, JSON.stringify(PORTFOLIO)); } catch (e) {}
+    return true;
+  }
+  if (MODE !== 'cloud') return false;
+  const r = await fetch('/api/portfolio', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Owner-Pin': getStoredPin() },
+    body: JSON.stringify({ portfolio: PORTFOLIO }),
+  });
+  const d = await r.json();
+  if (!r.ok || !d.ok) {
+    showToast('⚠️ 雲端儲存失敗：' + (d.error || '請重新解鎖'));
+    return false;
+  }
+  PORTFOLIO = d.portfolio || PORTFOLIO;
+  return true;
+}
+
+async function preloadPublicHelpers() {
+  try {
+    const r = await fetch('/daily_screener.json?t=' + Date.now());
+    if (r.ok) {
+      const doc = await r.json();
+      const mapMkt = (mkt, sec) => {
+        if (!sec) return;
+        for (const k of ['green', 'yellow', 'overheat', 'trial', 'all_rows', 'etf', 'danger']) {
+          for (const row of (sec[k] || [])) {
+            if (row && row.code) SCREENER_MAP[`${mkt}:${String(row.code).toUpperCase()}`] = row;
+          }
+        }
+      };
+      mapMkt('TW', doc.tw || doc.TW);
+      mapMkt('US', doc.us || doc.US);
+      mapMkt('JP', doc.jp || doc.JP);
+      if (MODE !== 'locked') renderHoldings();
+    }
+  } catch (e) {}
+
+  try {
+    const r2 = await fetch(EARN_API_URL);
+    if (r2.ok) {
+      const ed = await r2.json();
+      for (const it of (ed.items || [])) {
+        if (it && it.key) EARN_MAP[String(it.key).toUpperCase()] = it;
+      }
+      if (MODE !== 'locked') renderHoldings();
+    }
+  } catch (e) {}
+}
+
+async function refreshPortfolioLive() {
+  const list = PORTFOLIO.holdings || [];
+  if (!list.length) return;
+  showToast('⏳ 正在抓取持股最新現價與 MA20 防守線...');
+  await Promise.all(list.map(async h => {
+    const key = `${h.market}:${h.code}`;
+    try {
+      const qCode = h.market === 'TW' ? h.code : (h.symbol || h.code);
+      const r = await fetch(`/api/stock?code=${encodeURIComponent(qCode)}&market=${encodeURIComponent(h.market)}`, { cache: 'no-store' });
+      const d = await r.json();
+      if (d && d.ok && d.stock) {
+        LIVE_STOCK_CACHE[key] = {
+          close: d.stock.close,
+          change_pct: d.stock.change_pct,
+          ma20: d.indicators?.ma20,
+          atr_dist: d.indicators?.dist_ma20_atr,
+          maint_ratio: d.margin?.maint_ratio,
+          lamp: d.trade_signal?.lamp_title || '',
+        };
+      }
+    } catch (e) {}
+  }));
+  renderHoldings();
+  showToast('✅ 持股即時現價與防守線已更新');
+}
+
+let _hSearchTimer = null;
+function onHoldSearch() {
+  clearTimeout(_hSearchTimer);
+  const q = (document.getElementById('hSearch').value || '').trim();
+  const dd = document.getElementById('hSearchDd');
+  if (!q) { dd.classList.remove('open'); return; }
+  _hSearchTimer = setTimeout(async () => {
+    try {
+      const r = await fetch(`/api/search?q=${encodeURIComponent(q)}&market=ALL`);
+      const d = await r.json();
+      const rows = (d.results || []).filter(x => ['TW', 'US', 'JP'].includes(x.market)).slice(0, 8);
+      if (!rows.length) { dd.classList.remove('open'); return; }
+      dd.innerHTML = rows.map(it => `<div class="sr-item" onclick="pickHoldSearch('${esc(it.market)}','${esc(it.code)}','${esc(it.name)}')"><span><strong>${esc(it.code)}</strong> ${esc(it.name)}</span><span style="color:#94a3b8;">${esc(it.exchange || it.market)}</span></div>`).join('');
+      dd.classList.add('open');
+    } catch (e) {}
+  }, 240);
+}
+function pickHoldSearch(mkt, code, name) {
+  document.getElementById('hMkt').value = mkt;
+  document.getElementById('hCode').value = code;
+  document.getElementById('hName').value = name;
+  document.getElementById('hSearch').value = `${code} ${name}`;
+  document.getElementById('hSearchDd').classList.remove('open');
+}
+
+async function addHolding() {
+  const mkt = document.getElementById('hMkt').value;
+  const code = (document.getElementById('hCode').value || '').trim().toUpperCase();
+  const name = (document.getElementById('hName').value || code).trim();
+  const shares = parseFloat(document.getElementById('hShares').value);
+  const cost = parseFloat(document.getElementById('hCost').value);
+  const stopVal = parseFloat(document.getElementById('hStop').value);
+  const track = document.getElementById('hTrack').value;
+  const buy_date = document.getElementById('hDate').value;
+  const note = (document.getElementById('hNote').value || '').trim();
+  if (!code || !shares || shares <= 0 || !cost || cost <= 0) {
+    showToast('⚠️ 請完整填寫代號、持股數與平均成本價');
+    return;
+  }
+  PORTFOLIO.holdings.unshift({
+    id: `h_${Date.now()}_${code}`,
+    code, symbol: mkt === 'TW' ? `${code}.TW` : (mkt === 'JP' ? `${code}.T` : code),
+    market: mkt, name, shares, cost,
+    stop_price: stopVal > 0 ? stopVal : null,
+    track, buy_date, note,
+  });
+  await persistPortfolio();
+  ['hSearch', 'hCode', 'hName', 'hShares', 'hCost', 'hStop', 'hNote'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  renderHoldings();
+  refreshPortfolioLive();
+  showToast(`✅ 已新增持股 ${name} (${code})`);
+}
+
+async function removeHolding(id) {
+  if (!confirm('確定移除這筆持股嗎？')) return;
+  PORTFOLIO.holdings = PORTFOLIO.holdings.filter(x => x.id !== id);
+  await persistPortfolio();
+  renderHoldings();
+  showToast('🗑️ 已移除持股');
+}
+
+async function settleHoldingToJournal(id) {
+  const h = PORTFOLIO.holdings.find(x => x.id === id);
+  if (!h) return;
+  const key = `${h.market}:${h.code}`;
+  const livePx = LIVE_STOCK_CACHE[key]?.close || SCREENER_MAP[key]?.close || h.cost;
+  const sellStr = prompt(`賣出結算「${h.name} (${h.code})」\n請輸入實際賣出均價（預設帶入現價 ${livePx}）：`, String(livePx));
+  if (sellStr === null) return;
+  const sellPx = parseFloat(sellStr);
+  if (!sellPx || sellPx <= 0) { showToast('⚠️ 賣出價不正確'); return; }
+  const tag = prompt('覆盤標籤（如：抱住主升段／紀律停損／破月線撤退／財報前避險）：', sellPx >= h.cost ? '抱住主升段' : '紀律停損') || '';
+  const note = prompt('一句話檢討筆記（可留空）：', h.note || '') || '';
+
+  const retPct = Number(((sellPx - h.cost) / h.cost * 100).toFixed(2));
+  const pnl = Number(((sellPx - h.cost) * h.shares).toFixed(2));
+  PORTFOLIO.journal.unshift({
+    id: `j_${Date.now()}_${h.code}`,
+    code: h.code, market: h.market, name: h.name, track: h.track || '三軌共識',
+    buy_date: h.buy_date || '', sell_date: new Date().toISOString().slice(0, 10),
+    buy_price: h.cost, sell_price: sellPx, shares: h.shares,
+    ret_pct: retPct, pnl, tag, note,
+  });
+  PORTFOLIO.holdings = PORTFOLIO.holdings.filter(x => x.id !== id);
+  await persistPortfolio();
+  renderAllPortfolio();
+  showToast(`✅ 已結算 ${h.name}（${retPct >= 0 ? '+' : ''}${retPct}%）並寫入交易日誌！`);
+}
+
+async function addJournalManual() {
+  const mkt = document.getElementById('jMkt').value;
+  const code = (document.getElementById('jCode').value || '').trim().toUpperCase();
+  const name = (document.getElementById('jName').value || code).trim();
+  const track = document.getElementById('jTrack').value;
+  const tag = document.getElementById('jTag').value;
+  const buy_price = parseFloat(document.getElementById('jBuyPx').value);
+  const sell_price = parseFloat(document.getElementById('jSellPx').value);
+  const shares = parseFloat(document.getElementById('jShares').value) || 0;
+  const sell_date = document.getElementById('jSellDate').value || new Date().toISOString().slice(0, 10);
+  const note = (document.getElementById('jNote').value || '').trim();
+  if (!code || !buy_price || !sell_price) { showToast('⚠️ 請填寫代號、買價與賣價'); return; }
+  const ret_pct = Number(((sell_price - buy_price) / buy_price * 100).toFixed(2));
+  const pnl = shares > 0 ? Number(((sell_price - buy_price) * shares).toFixed(2)) : 0;
+  PORTFOLIO.journal.unshift({
+    id: `j_${Date.now()}_${code}`, code, market: mkt, name, track,
+    buy_date: '', sell_date, buy_price, sell_price, shares, ret_pct, pnl, tag, note,
+  });
+  await persistPortfolio();
+  ['jCode', 'jName', 'jBuyPx', 'jSellPx', 'jShares', 'jNote'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  renderJournal();
+  showToast('✅ 已新增交易日誌');
+}
+
+async function removeJournal(id) {
+  if (!confirm('確定刪除此筆交易紀錄？')) return;
+  PORTFOLIO.journal = PORTFOLIO.journal.filter(x => x.id !== id);
+  await persistPortfolio();
+  renderJournal();
+}
+
+function switchSubTab(tab) {
+  document.getElementById('stHold').classList.toggle('active', tab === 'holdings');
+  document.getElementById('stJour').classList.toggle('active', tab === 'journal');
+  document.getElementById('panelHoldings').style.display = (tab === 'holdings') ? 'block' : 'none';
+  document.getElementById('panelJournal').style.display = (tab === 'journal') ? 'block' : 'none';
+}
+
+function renderAllPortfolio() {
+  renderHoldings();
+  renderJournal();
+}
+
+function renderHoldings() {
+  const list = PORTFOLIO.holdings || [];
+  let alertCnt = 0, twVal = 0, twCost = 0, usVal = 0, usCost = 0;
+
+  const cards = list.map(h => {
+    const key = `${h.market}:${h.code}`;
+    const lv = LIVE_STOCK_CACHE[key] || {};
+    const scr = SCREENER_MAP[key] || {};
+    const ern = EARN_MAP[key] || null;
+    const curPx = lv.close || scr.close || null;
+    const ma20 = lv.ma20 || scr.ma20 || null;
+    const maint = lv.maint_ratio ?? scr.maint_ratio ?? null;
+    const hardStop = h.stop_price || Number((h.cost * 0.92).toFixed(2));
+    const retPct = curPx ? ((curPx - h.cost) / h.cost * 100) : null;
+    const pnl = curPx ? ((curPx - h.cost) * h.shares) : null;
+    const mval = (curPx || h.cost) * h.shares;
+    const cval = h.cost * h.shares;
+    if (h.market === 'TW') { twVal += mval; twCost += cval; }
+    else if (h.market === 'US') { usVal += mval; usCost += cval; }
+
+    const alerts = [];
+    let sev = 'alert-ok';
+    if (curPx && curPx <= hardStop) {
+      alerts.push(`<span class="badge b-red">🔴 觸及停損紅線 (${hardStop})</span>`);
+      sev = 'alert-red';
+    }
+    if (curPx && ma20 && curPx < ma20) {
+      alerts.push(`<span class="badge b-warn">🟠 跌破 MA20 (${Number(ma20).toFixed(1)})</span>`);
+      if (sev !== 'alert-red') sev = 'alert-warn';
+    }
+    if (ern && ern.nearest_event_days != null && ern.nearest_event_days >= 0 && ern.nearest_event_days <= 7) {
+      alerts.push(`<span class="badge b-warn">📅 ${ern.nearest_event_days === 0 ? '今日' : ern.nearest_event_days + '天後'}財報/法說</span>`);
+      if (sev === 'alert-ok') sev = 'alert-warn';
+    }
+    if (maint != null && maint < 140) {
+      alerts.push(`<span class="badge b-red">💣 融資維持率 ${Number(maint).toFixed(1)}%</span>`);
+      sev = 'alert-red';
+    }
+    if (sev !== 'alert-ok') alertCnt++;
+    if (!alerts.length) alerts.push('<span class="badge b-ok">🟢 結構安全續抱</span>');
+
+    const cSym = h.market === 'TW' ? 'NT$' : (h.market === 'US' ? '$' : '¥');
+    const flag = h.market === 'TW' ? '🇹🇼' : (h.market === 'US' ? '🇺🇸' : '🇯🇵');
+    const retCls = retPct == null ? '' : (retPct >= 0 ? 'up' : 'dn');
+    const stockHref = `/stock?code=${encodeURIComponent(h.market === 'TW' ? h.code : (h.symbol || h.code))}&market=${encodeURIComponent(h.market)}`;
+
+    return `
+      <div class="hold-card ${sev}">
+        <div class="hold-top">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:1rem;">${flag} ${esc(h.name)}</strong>
+              <span style="color:#38bdf8;font-weight:800;font-size:0.84rem;">${esc(h.code)}</span>
+              <span class="badge b-info">${esc(h.track || '三軌')}</span>
+              ${alerts.join(' ')}
+            </div>
+            <div class="hold-meta">
+              <span>持股：<b>${h.shares.toLocaleString()}</b> 股</span>
+              <span>成本：<b>${cSym}${h.cost}</b></span>
+              <span>硬停損線：<b style="color:#fca5a5;">${cSym}${hardStop}</b></span>
+              ${ma20 ? `<span>MA20 月線：<b>${cSym}${Number(ma20).toFixed(1)}</b></span>` : ''}
+              ${h.buy_date ? `<span>買進：${esc(h.buy_date)}</span>` : ''}
+            </div>
+            ${h.note ? `<div style="font-size:0.74rem;color:#94a3b8;margin-top:4px;">📝 ${esc(h.note)}</div>` : ''}
+          </div>
+          <div style="text-align:right;">
+            <div class="mono" style="font-size:1.05rem;font-weight:900;">${curPx ? cSym + Number(curPx).toLocaleString() : '待刷新'}</div>
+            <div class="mono ${retCls}" style="font-size:0.82rem;font-weight:800;">
+              ${retPct != null ? `${retPct >= 0 ? '+' : ''}${retPct.toFixed(2)}% (${pnl >= 0 ? '+' : ''}${Math.round(pnl).toLocaleString()})` : '--'}
+            </div>
+            <div style="margin-top:6px;display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;">
+              <a class="btn-ghost" style="padding:4px 8px;font-size:0.72rem;text-decoration:none;" href="${stockHref}">🎯 評分</a>
+              <button class="btn-ok" onclick="settleHoldingToJournal('${esc(h.id)}')">✅ 賣出結算</button>
+              <button class="btn-danger" onclick="removeHolding('${esc(h.id)}')">🗑️</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const twPnl = twVal - twCost;
+  const twPct = twCost > 0 ? (twPnl / twCost * 100) : 0;
+  document.getElementById('holdKpis').innerHTML = `
+    <div class="kpi-box"><div class="kpi-k">監控持股檔數</div><div class="kpi-v mono">${list.length} 檔</div><div class="kpi-s">台/美/日跨市場</div></div>
+    <div class="kpi-box"><div class="kpi-k">防守警示檔數</div><div class="kpi-v mono" style="color:${alertCnt > 0 ? '#fb7185' : '#34d399'};">${alertCnt} 檔</div><div class="kpi-s">停損/破月線/財報</div></div>
+    <div class="kpi-box"><div class="kpi-k">台股持倉估值</div><div class="kpi-v mono">${twVal > 0 ? (twVal / 10000).toFixed(1) + ' 萬' : '--'}</div><div class="kpi-s ${twPnl >= 0 ? 'up' : 'dn'}">${twCost > 0 ? `${twPnl >= 0 ? '+' : ''}${(twPnl / 10000).toFixed(1)}萬 (${twPct >= 0 ? '+' : ''}${twPct.toFixed(1)}%)` : '尚無台股'}</div></div>
+    <div class="kpi-box"><div class="kpi-k">美股持倉估值</div><div class="kpi-v mono">${usVal > 0 ? '$' + Math.round(usVal).toLocaleString() : '--'}</div><div class="kpi-s">${usCost > 0 ? `成本 $${Math.round(usCost).toLocaleString()}` : '尚無美股'}</div></div>
+  `;
+
+  document.getElementById('holdingsList').innerHTML = cards || '<div class="card" style="text-align:center;color:#94a3b8;padding:28px;">尚無持股紀錄，請在上方新增您的持股以啟用自動防守監控。</div>';
+}
+
+function renderJournal() {
+  const list = PORTFOLIO.journal || [];
+  const total = list.length;
+  const wins = list.filter(x => x.ret_pct > 0).length;
+  const winRate = total ? (wins / total * 100) : 0;
+  const avgRet = total ? (list.reduce((a, x) => a + (x.ret_pct || 0), 0) / total) : 0;
+  const twPnlSum = list.filter(x => x.market === 'TW').reduce((a, x) => a + (x.pnl || 0), 0);
+
+  document.getElementById('jourKpis').innerHTML = `
+    <div class="kpi-box"><div class="kpi-k">已實現交易筆數</div><div class="kpi-v mono">${total} 筆</div><div class="kpi-s">勝 ${wins} / 敗 ${total - wins}</div></div>
+    <div class="kpi-box"><div class="kpi-k">總體實戰勝率</div><div class="kpi-v mono" style="color:${winRate >= 50 ? '#34d399' : '#fbbf24'};">${total ? winRate.toFixed(1) + '%' : '--'}</div><div class="kpi-s">目標 ≥ 50%</div></div>
+    <div class="kpi-box"><div class="kpi-k">單筆平均報酬</div><div class="kpi-v mono ${avgRet >= 0 ? 'up' : 'dn'}">${total ? `${avgRet >= 0 ? '+' : ''}${avgRet.toFixed(2)}%` : '--'}</div><div class="kpi-s">跨策略平均</div></div>
+    <div class="kpi-box"><div class="kpi-k">台股累計已實現</div><div class="kpi-v mono ${twPnlSum >= 0 ? 'up' : 'dn'}">${twPnlSum !== 0 ? `${twPnlSum >= 0 ? '+' : ''}${(twPnlSum / 10000).toFixed(1)} 萬` : '--'}</div><div class="kpi-s">不含手續費</div></div>
+  `;
+
+  // Per-track breakdown
+  const byTrack = {};
+  for (const x of list) {
+    const t = x.track || '其他';
+    if (!byTrack[t]) byTrack[t] = { n: 0, w: 0, sumRet: 0 };
+    byTrack[t].n++;
+    if (x.ret_pct > 0) byTrack[t].w++;
+    byTrack[t].sumRet += (x.ret_pct || 0);
+  }
+  const tRows = Object.entries(byTrack).map(([trk, s]) => {
+    const wr = (s.w / s.n * 100).toFixed(1);
+    const ar = (s.sumRet / s.n).toFixed(2);
+    return `<tr><td><strong>${esc(trk)}</strong></td><td>${s.n} 筆</td><td>${s.w} 勝 / ${s.n - s.w} 敗</td><td style="color:${Number(wr)>=50?'#34d399':'#fbbf24'};font-weight:800;">${wr}%</td><td class="${Number(ar)>=0?'up':'dn'}" style="font-weight:800;">${Number(ar)>=0?'+':''}${ar}%</td></tr>`;
+  }).join('');
+  document.getElementById('trackStatsTable').innerHTML = tRows
+    ? `<table><thead><tr><th>策略軌</th><th>筆數</th><th>勝敗</th><th>勝率</th><th>平均報酬</th></tr></thead><tbody>${tRows}</tbody></table>`
+    : '<div style="color:#94a3b8;font-size:0.8rem;">累積已實現交易後，這裡會自動比較「策略一 / 二 / 三 / 三軌共識」的實戰勝率。</div>';
+
+  const jRows = list.map(x => `
+    <tr>
+      <td>${esc(x.sell_date || '')}</td>
+      <td><strong>${esc(x.code)}</strong> ${esc(x.name)}</td>
+      <td><span class="badge b-info">${esc(x.track)}</span></td>
+      <td class="mono">${x.buy_price} → ${x.sell_price}</td>
+      <td class="mono ${x.ret_pct >= 0 ? 'up' : 'dn'}" style="font-weight:800;">${x.ret_pct >= 0 ? '+' : ''}${x.ret_pct}%</td>
+      <td class="mono ${x.pnl >= 0 ? 'up' : 'dn'}">${x.pnl ? `${x.pnl >= 0 ? '+' : ''}${Math.round(x.pnl).toLocaleString()}` : '--'}</td>
+      <td>${x.tag ? `<span class="badge">${esc(x.tag)}</span>` : ''}</td>
+      <td style="text-align:left;max-width:200px;overflow:hidden;text-overflow:ellipsis;">${esc(x.note || '')}</td>
+      <td><button class="btn-danger" onclick="removeJournal('${esc(x.id)}')">🗑️</button></td>
+    </tr>`).join('');
+  document.getElementById('journalTable').innerHTML = jRows
+    ? `<table><thead><tr><th>賣出日</th><th>標的</th><th>策略軌</th><th>買→賣</th><th>報酬%</th><th>損益</th><th>標籤</th><th style="text-align:left;">檢討</th><th></th></tr></thead><tbody>${jRows}</tbody></table>`
+    : '<div style="color:#94a3b8;font-size:0.8rem;">尚無已實現交易紀錄。</div>';
+}
+
+bootPortfolio();
+</script>
+</body>
+</html>

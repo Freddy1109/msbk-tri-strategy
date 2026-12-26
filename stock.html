@@ -963,9 +963,37 @@
     .bt-mini-table th, .bt-mini-table td { padding: 6px 8px; text-align: right; white-space: nowrap; }
     .bt-mini-table th:first-child, .bt-mini-table td:first-child { text-align: left; }
     .bt-mini-table tr.bt-win { background: rgba(139, 92, 246, 0.22) !important; font-weight: 800; }
+    .trinity-bar {
+      background: #060b16; border-bottom: 1px solid rgba(51,65,85,0.65); padding: 5px 12px;
+    }
+    .trinity-inner {
+      max-width: 1380px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; overflow-x: auto; scrollbar-width: none;
+    }
+    .trinity-inner::-webkit-scrollbar { display: none; }
+    .trinity-links { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .tri-link {
+      text-decoration: none; font-size: 0.74rem; font-weight: 700; white-space: nowrap;
+      padding: 4px 10px; border-radius: 999px; color: #94a3b8;
+      background: rgba(15,23,42,0.85); border: 1px solid rgba(51,65,85,0.75);
+    }
+    .tri-link.active {
+      color: #fff; background: linear-gradient(135deg, rgba(139,92,246,0.34), rgba(16,185,129,0.24));
+      border-color: rgba(139,92,246,0.65);
+    }
   </style>
 </head>
 <body>
+  <nav class="trinity-bar" aria-label="MSBK 三系統切換">
+    <div class="trinity-inner">
+      <div class="trinity-links">
+        <a class="tri-link" href="https://ai-report-r46j.vercel.app">📡 AI 晨報</a>
+        <a class="tri-link active" href="/top10.html">🏆 三軌 Top 10</a>
+        <a class="tri-link" href="https://tw-tmf-msbk-checklist.vercel.app">🛡️ 微台戰報</a>
+      </div>
+      <a class="tri-link" href="/portfolio.html" style="color:#c4b5fd;border-color:rgba(139,92,246,0.5);">💼 投資組合</a>
+    </div>
+  </nav>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -975,10 +1003,11 @@
         </div>
         <div class="brand-sub" id="topSub">策略一（原版）× 策略二（TV V8.1 破解）× 策略三（26.5 年冠軍 H1_Blend50）</div>
       </div>
-      <div class="nav-links">
+      <div class="nav-links" style="flex-wrap:wrap;">
         <a class="btn-ghost" href="/">🏠 三軌自選</a>
         <a class="btn-ghost" href="/screener" style="color:#4ade80;border-color:rgba(34,197,94,0.42);">🟢 強勢股選股</a>
         <a class="btn-ghost" href="/top10.html">🏆 Top 10</a>
+        <a class="btn-ghost" href="/portfolio.html" style="color:#c4b5fd;border-color:rgba(139,92,246,0.45);">💼 投資組合</a>
         <button class="btn-ghost" id="btnLayout" onclick="openLayoutModal()" style="color:#38bdf8;border-color:rgba(56,189,248,0.42);">↕️ 區塊</button>
         <button class="btn-ghost" id="btnForce" onclick="reloadCurrent(true)">↻ 刷新</button>
       </div>
@@ -2882,11 +2911,18 @@ function persistBlockLayout(syncCloud = true) {
   clearTimeout(cloudSaveTimer);
   cloudSaveTimer = setTimeout(async () => {
     try {
+      const ownerPin = localStorage.getItem('msbk_owner_pin_v1') || '';
+      const headers = { 'Content-Type': 'application/json' };
+      if (ownerPin) headers['X-Owner-Pin'] = ownerPin;
       const r = await fetch('/api/prefs', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ stock_layout: blockLayout }),
       });
+      if (r.status === 403) {
+        if (st) st.textContent = '🔒 訪客唯讀（已存本機）';
+        return;
+      }
       const d = await r.json();
       if (st) st.textContent = (d && d.ok) ? '☁️ 已同步至雲端' : '💾 已儲存在本機';
     } catch (e) {

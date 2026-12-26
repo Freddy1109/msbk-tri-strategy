@@ -42,6 +42,8 @@ from market_data_engine import (
     search_stocks,
 )
 from prefs_store import load_cloud_json, load_cloud_prefs, save_cloud_json, save_cloud_prefs
+from owner_auth import check_write_permission, get_owner_status, setup_or_change_pin, verify_pin
+from portfolio_store import load_private_portfolio, save_private_portfolio
 from stock_signal_engine import analyze_tw_stock
 
 _RUNTIME_TOP10: Dict[str, Any] = {}
@@ -63,6 +65,9 @@ STATIC_ROUTES: Dict[str, Tuple[str, str, str]] = {
     "/top10": ("top10.html", "text/html; charset=utf-8", "no-cache"),
     "/top10/": ("top10.html", "text/html; charset=utf-8", "no-cache"),
     "/top10.html": ("top10.html", "text/html; charset=utf-8", "no-cache"),
+    "/portfolio": ("portfolio.html", "text/html; charset=utf-8", "no-cache"),
+    "/portfolio/": ("portfolio.html", "text/html; charset=utf-8", "no-cache"),
+    "/portfolio.html": ("portfolio.html", "text/html; charset=utf-8", "no-cache"),
     "/daily_screener.json": ("daily_screener.json", "application/json; charset=utf-8", "no-store"),
     "/market_snapshot.json": ("market_snapshot.json", "application/json; charset=utf-8", "no-store"),
     "/top10_snapshot.json": ("top10_snapshot.json", "application/json; charset=utf-8", "no-store"),
@@ -272,7 +277,7 @@ def app(environ, start_response):
     cors = [
         ("Access-Control-Allow-Origin", "*"),
         ("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
-        ("Access-Control-Allow-Headers", "Content-Type"),
+        ("Access-Control-Allow-Headers", "Content-Type, X-Owner-Pin"),
     ]
 
     if method == "OPTIONS":
@@ -280,13 +285,48 @@ def app(environ, start_response):
         return [b""]
 
     if path == "/api/health":
-        return _json_response(start_response, {"ok": True, "runtime": "vercel-python", "version": "v3.0"}, cors=cors)
+        return _json_response(start_response, {"ok": True, "runtime": "vercel-python", "version": "v3.1"}, cors=cors)
 
-    # 1. Cross-Device Cloud Watchlist Prefs (Upstash Redis / Shared Cloud Sync)
+    # 0. Shared Owner PIN Auth API (/api/owner/status, /api/owner/setup, /api/owner/verify)
+    if path in ("/api/owner/status", "/api/owner/status/"):
+        return _json_response(start_response, get_owner_status(environ), cors=cors)
+
+    if path in ("/api/owner/setup", "/api/owner/setup/") and method == "POST":
+        body_json = _read_wsgi_json(environ)
+        res = setup_or_change_pin(str(body_json.get("new_pin") or body_json.get("pin") or ""), str(body_json.get("current_pin") or ""))
+        return _json_response(start_response, res, status="200 OK" if res.get("ok") else "400 Bad Request", cors=cors)
+
+    if path in ("/api/owner/verify", "/api/owner/verify/") and method == "POST":
+        body_json = _read_wsgi_json(environ)
+        pin = str(body_json.get("pin") or environ.get("HTTP_X_OWNER_PIN") or "").strip()
+        if verify_pin(pin):
+            return _json_response(start_response, {"ok": True, "unlocked": True}, cors=cors)
+        return _json_response(start_response, {"ok": False, "unlocked": False, "error": "通行碼不正確，請重新輸入"}, status="401 Unauthorized", cors=cors)
+
+    # 0b. Strictly Private Investment Portfolio & Trade Journal API (/api/portfolio — PIN Required!)
+    if path in ("/api/portfolio", "/api/portfolio/"):
+        body_json = _read_wsgi_json(environ, max_bytes=400_000) if method == "POST" else None
+        allowed, err_obj = check_write_permission(environ, body_json, strict_private=True)
+        if not allowed:
+            return _json_response(start_response, err_obj, status="401 Unauthorized", cors=cors)
+        try:
+            if method == "POST":
+                raw_p = body_json.get("portfolio") if isinstance(body_json, dict) and isinstance(body_json.get("portfolio"), dict) else (body_json or {})
+                res = save_private_portfolio(raw_p)
+            else:
+                res = {"ok": True, "portfolio": load_private_portfolio()}
+            return _json_response(start_response, res, cors=cors)
+        except Exception as e:
+            return _json_response(start_response, {"ok": False, "error": str(e)}, status="500 Internal Server Error", cors=cors)
+
+    # 1. Cross-Device Cloud Watchlist Prefs (Upstash Redis / Shared Cloud Sync — Protected when Owner PIN is set)
     if path in ("/api/prefs", "/api/prefs/"):
         try:
             if method == "POST":
                 body_json = _read_wsgi_json(environ)
+                allowed, err_obj = check_write_permission(environ, body_json, strict_private=False)
+                if not allowed:
+                    return _json_response(start_response, err_obj, status="403 Forbidden", cors=cors)
                 raw_prefs = body_json.get("prefs") if isinstance(body_json.get("prefs"), dict) else body_json
                 res = save_cloud_prefs(raw_prefs)
             else:

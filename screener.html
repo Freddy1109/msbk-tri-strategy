@@ -65,7 +65,7 @@
       .topbar-inner { flex-direction: column; align-items: stretch; gap: 7px; }
       .brand-title { font-size: 0.94rem; }
       .brand-sub { font-size: 0.69rem; }
-      .nav-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+      .nav-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
       .nav-links a { text-align: center; padding: 6px 8px; font-size: 0.75rem; }
     }
 
@@ -651,9 +651,37 @@
       .strat-btn { padding: 8px 9px; flex-direction: column; align-items: flex-start; }
       .strat-main { font-size: 0.82rem; }
     }
+    .trinity-bar {
+      background: #060b16; border-bottom: 1px solid rgba(51,65,85,0.65); padding: 5px 12px;
+    }
+    .trinity-inner {
+      max-width: 1380px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; overflow-x: auto; scrollbar-width: none;
+    }
+    .trinity-inner::-webkit-scrollbar { display: none; }
+    .trinity-links { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .tri-link {
+      text-decoration: none; font-size: 0.74rem; font-weight: 700; white-space: nowrap;
+      padding: 4px 10px; border-radius: 999px; color: #94a3b8;
+      background: rgba(15,23,42,0.85); border: 1px solid rgba(51,65,85,0.75);
+    }
+    .tri-link.active {
+      color: #fff; background: linear-gradient(135deg, rgba(139,92,246,0.34), rgba(16,185,129,0.24));
+      border-color: rgba(139,92,246,0.65);
+    }
   </style>
 </head>
 <body>
+  <nav class="trinity-bar" aria-label="MSBK 三系統切換">
+    <div class="trinity-inner">
+      <div class="trinity-links">
+        <a class="tri-link" href="https://ai-report-r46j.vercel.app">📡 AI 晨報</a>
+        <a class="tri-link active" href="/top10.html">🏆 三軌 Top 10</a>
+        <a class="tri-link" href="https://tw-tmf-msbk-checklist.vercel.app">🛡️ 微台戰報</a>
+      </div>
+      <a class="tri-link" href="/portfolio.html" style="color:#c4b5fd;border-color:rgba(139,92,246,0.5);">💼 投資組合</a>
+    </div>
+  </nav>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
@@ -667,6 +695,7 @@
         <a class="btn-ghost" href="/">🏠 三軌自選</a>
         <a class="btn-accent" href="/stock">🎯 個股體質評分</a>
         <a class="btn-ghost" href="/top10.html">🏆 Top 10</a>
+        <a class="btn-ghost" href="/portfolio.html" style="color:#c4b5fd;border-color:rgba(139,92,246,0.45);">💼 投資組合</a>
       </div>
     </div>
   </header>

@@ -1,10 +1,11 @@
-const CACHE_NAME = 'msbk-tri-lab-v8';
+const CACHE_NAME = 'msbk-tri-lab-v9';
 const ASSETS = [
   '/',
   '/index.html',
   '/screener',
   '/stock',
   '/top10.html',
+  '/portfolio.html',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

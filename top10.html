@@ -163,9 +163,73 @@
   .tag-yk { background: rgba(245,158,11,0.18); color: #fde047; border-color: rgba(245,158,11,0.4); }
   .tag-kc { background: rgba(239,68,68,0.18); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
   .tag-c3 { background: rgba(139,92,246,0.24); color: #e9d5ff; border-color: rgba(139,92,246,0.5); }
+  .tag-earn-hot { background: rgba(239,68,68,0.22); color: #fca5a5; border-color: rgba(239,68,68,0.52); }
+  .tag-earn-soon { background: rgba(245,158,11,0.18); color: #fde68a; border-color: rgba(245,158,11,0.45); }
+  .trinity-bar {
+    background: #060b16;
+    border-bottom: 1px solid rgba(51,65,85,0.65);
+    padding: 5px 12px;
+  }
+  .trinity-inner {
+    max-width: 1380px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .trinity-inner::-webkit-scrollbar { display: none; }
+  .trinity-links { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .tri-link {
+    text-decoration: none; font-size: 12px; font-weight: 700; white-space: nowrap;
+    padding: 4px 10px; border-radius: 999px;
+    color: #94a3b8; background: rgba(15,23,42,0.85); border: 1px solid rgba(51,65,85,0.75);
+    transition: all .15s;
+  }
+  .tri-link:hover { color: #f8fafc; border-color: rgba(139,92,246,0.55); }
+  .tri-link.active {
+    color: #fff; background: linear-gradient(135deg, rgba(139,92,246,0.34), rgba(16,185,129,0.24));
+    border-color: rgba(139,92,246,0.65);
+  }
+  .pin-chip {
+    background: rgba(15,23,42,0.9); border: 1px solid rgba(51,65,85,0.8); color: #cbd5e1;
+    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .pin-chip.unlocked { color: #6ee7b7; border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.14); }
+  .pin-modal-bg {
+    display: none; position: fixed; inset: 0; z-index: 90;
+    background: rgba(2,6,23,0.78); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .pin-modal-bg.open { display: flex; }
+  .pin-modal {
+    width: 100%; max-width: 390px; background: #111827; border: 1px solid #2b3c5a;
+    border-radius: 16px; padding: 18px; color: #f1f5f9;
+  }
+  .pin-modal h3 { font-size: 16px; margin-bottom: 6px; }
+  .pin-modal p { font-size: 12.5px; color: #94a3b8; margin-bottom: 12px; line-height: 1.5; }
+  .pin-input {
+    width: 100%; background: #080d1a; color: #fff; border: 1px solid #334155;
+    border-radius: 10px; padding: 10px 12px; font-size: 15px; margin-bottom: 10px;
+  }
+  .pin-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .pin-btn {
+    border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
+    padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .pin-btn.primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); border-color: transparent; color: #fff; }
+  .pin-msg { font-size: 12px; min-height: 18px; margin-bottom: 8px; color: #fca5a5; }
 </style>
 </head>
 <body>
+<nav class="trinity-bar" aria-label="MSBK 三系統切換">
+  <div class="trinity-inner">
+    <div class="trinity-links">
+      <a class="tri-link" href="https://ai-report-r46j.vercel.app">📡 AI 晨報</a>
+      <a class="tri-link active" href="/top10.html">🏆 三軌 Top 10</a>
+      <a class="tri-link" href="https://tw-tmf-msbk-checklist.vercel.app">🛡️ 微台戰報</a>
+    </div>
+    <button id="ownerPinChip" class="pin-chip" onclick="openOwnerPinModal()">🔑 主人鎖</button>
+  </div>
+</nav>
 <div class="top-status-bar">
   <div class="top-status-inner">
     <div><span class="ts-dot"></span><strong>系統最後更新：</strong><span id="topUpdatedAt" class="mono">載入中...</span><span id="topDataDate" style="margin-left:12px;color:#94a3b8;"></span></div>
@@ -181,11 +245,12 @@
         <small>與「強勢股選股／三軌自選／個股體質評分」100% 單一評分來源同步（點任一列直達個股體質評分）</small>
       </div>
     </div>
-    <nav class="nav-tabs">
+    <nav class="nav-tabs" style="flex-wrap:wrap;">
       <a class="nav-tab" href="/">🏠 三軌自選</a>
       <a class="nav-tab" href="/screener">🟢 強勢股選股</a>
       <a class="nav-tab" href="/stock">🎯 個股體質評分</a>
       <a class="nav-tab active" href="/top10.html">🏆 Top 10</a>
+      <a class="nav-tab" href="/portfolio.html">💼 投資組合</a>
     </nav>
   </div>
 </header>
@@ -213,6 +278,165 @@
 <script>
 let SNAP = null;
 let CUR_MKT = 'TW';
+let EARN_MAP = {};
+const EARN_CACHE_KEY = 'msbk_top10_earn_cache_v1';
+const OWNER_PIN_KEY = 'msbk_owner_pin_v1';
+let OWNER_PIN_CONFIGURED = false;
+
+function normalizeStockCode(raw) {
+  return String(raw || '').toUpperCase().replace(/\.(TW|TWO|T)$/i, '').trim();
+}
+
+function getEarnBadgeHtml(code) {
+  const key = normalizeStockCode(code);
+  const info = EARN_MAP[key];
+  if (!info || typeof info.days !== 'number' || info.days < 0 || info.days > 14) return '';
+  const hot = info.days <= 3;
+  const cls = hot ? 'tag-earn-hot' : 'tag-earn-soon';
+  const ico = info.kind === 'conf' ? '🎤' : (hot ? '🔥' : '📅');
+  const word = info.kind === 'conf' ? '法說' : '財報';
+  const dTxt = info.days === 0 ? '今日' : `${info.days}天`;
+  return ` <span class="tag-mini ${cls}" title="${info.title || ''}">${ico}${word}${dTxt}</span>`;
+}
+
+function buildEarnMapFromPayload(data) {
+  const map = {};
+  const list = (data && (data.items || data.companies || data.list)) || [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  function calcDays(dateStr) {
+    if (!dateStr || typeof dateStr !== 'string') return null;
+    const m = dateStr.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (!m) return null;
+    const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Math.round((dt.getTime() - today.getTime()) / 86400000);
+  }
+  for (const it of list) {
+    const k = normalizeStockCode(it.code || it.symbol);
+    if (!k) continue;
+    let best = null;
+    const eDays = (typeof it.days_to_earnings === 'number') ? it.days_to_earnings : calcDays(it.earnings_date || it.next_earnings_date);
+    if (eDays !== null && eDays >= 0 && eDays <= 14) {
+      best = { days: eDays, kind: 'earn', title: `財報日 ${it.earnings_date || it.next_earnings_date || ''}` };
+    }
+    const cDays = (typeof it.days_to_conf === 'number') ? it.days_to_conf : calcDays(it.conf_date || it.investor_conf_date);
+    if (cDays !== null && cDays >= 0 && cDays <= 14) {
+      if (!best || cDays < best.days) {
+        best = { days: cDays, kind: 'conf', title: `法說會 ${it.conf_date || it.investor_conf_date || ''}` };
+      }
+    }
+    if (best) map[k] = best;
+  }
+  return map;
+}
+
+async function fetchEarningsBadgesNonBlocking() {
+  try {
+    const cachedRaw = localStorage.getItem(EARN_CACHE_KEY);
+    if (cachedRaw) {
+      const c = JSON.parse(cachedRaw);
+      if (c && c.map && (Date.now() - (c.ts || 0)) < 15 * 60 * 1000) {
+        EARN_MAP = c.map;
+        if (SNAP) renderMarket(CUR_MKT);
+        return;
+      }
+    }
+  } catch (e) {}
+  try {
+    const resp = await fetch('https://ai-report-r46j.vercel.app/api/earnings', { mode: 'cors' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    EARN_MAP = buildEarnMapFromPayload(data);
+    try {
+      localStorage.setItem(EARN_CACHE_KEY, JSON.stringify({ ts: Date.now(), map: EARN_MAP }));
+    } catch (e) {}
+    if (SNAP && Object.keys(EARN_MAP).length > 0) renderMarket(CUR_MKT);
+  } catch (e) {}
+}
+
+async function refreshOwnerPinChip() {
+  const chip = document.getElementById('ownerPinChip');
+  if (!chip) return;
+  const savedPin = localStorage.getItem(OWNER_PIN_KEY) || '';
+  try {
+    const r = await fetch('/api/owner/status', { headers: savedPin ? { 'X-Owner-Pin': savedPin } : {} });
+    const d = await r.json();
+    OWNER_PIN_CONFIGURED = Boolean(d.pin_configured ?? d.configured);
+    const isUnlocked = Boolean(d.unlocked ?? d.authorized);
+    if (!OWNER_PIN_CONFIGURED) {
+      chip.textContent = '🔑 設定主人鎖';
+      chip.classList.remove('unlocked');
+    } else if (isUnlocked) {
+      chip.textContent = '🔓 主人已解鎖';
+      chip.classList.add('unlocked');
+    } else {
+      chip.textContent = '🔒 訪客唯讀';
+      chip.classList.remove('unlocked');
+    }
+  } catch (e) {}
+}
+
+function openOwnerPinModal() {
+  const bg = document.getElementById('ownerPinModalBg');
+  const title = document.getElementById('pinModalTitle');
+  const desc = document.getElementById('pinModalDesc');
+  const msg = document.getElementById('pinModalMsg');
+  const inp = document.getElementById('pinModalInput');
+  const btnLock = document.getElementById('pinModalLockBtn');
+  const savedPin = localStorage.getItem(OWNER_PIN_KEY) || '';
+  msg.textContent = '';
+  inp.value = '';
+  if (!OWNER_PIN_CONFIGURED) {
+    title.textContent = '🔑 首次設定主人通行碼（PIN）';
+    desc.textContent = '設定 4～12 碼私密通行碼後，朋友僅可唯讀瀏覽公開行情，無法改動共用清單，也看不到你的「💼 投資組合」。';
+    btnLock.style.display = 'none';
+  } else {
+    title.textContent = '🔑 主人編輯鎖驗證';
+    desc.textContent = '輸入主人通行碼即可在此裝置記住解鎖狀態（晨報與三軌策略共用同一組雲端通行碼）。';
+    btnLock.style.display = savedPin ? 'inline-block' : 'none';
+  }
+  bg.classList.add('open');
+  setTimeout(() => inp.focus(), 60);
+}
+
+function closeOwnerPinModal() {
+  document.getElementById('ownerPinModalBg').classList.remove('open');
+}
+
+function lockOwnerPinLocal() {
+  localStorage.removeItem(OWNER_PIN_KEY);
+  closeOwnerPinModal();
+  refreshOwnerPinChip();
+}
+
+async function submitOwnerPinModal() {
+  const pin = (document.getElementById('pinModalInput').value || '').trim();
+  const msg = document.getElementById('pinModalMsg');
+  if (pin.length < 4 || pin.length > 12) {
+    msg.textContent = '請輸入 4～12 碼英數字通行碼';
+    return;
+  }
+  const ep = OWNER_PIN_CONFIGURED ? '/api/owner/verify' : '/api/owner/setup';
+  const payload = OWNER_PIN_CONFIGURED ? { pin } : { new_pin: pin, pin };
+  try {
+    const r = await fetch(ep, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      msg.textContent = d.error || '通行碼驗證失敗';
+      return;
+    }
+    localStorage.setItem(OWNER_PIN_KEY, pin);
+    OWNER_PIN_CONFIGURED = true;
+    closeOwnerPinModal();
+    refreshOwnerPinChip();
+  } catch (e) {
+    msg.textContent = '連線失敗：' + e.message;
+  }
+}
 
 function fmtSigned(v, suf='') {
   if (v === null || v === undefined || Number.isNaN(v)) return '--';
@@ -232,7 +456,7 @@ function renderListTable(title, badge, rule, cls, items) {
           : 'background:rgba(56,189,248,0.18);color:#7dd3fc;border-color:rgba(56,189,248,0.45);');
     return `<tr onclick="window.location.href='/stock?code=${encodeURIComponent(x.code)}&market=${CUR_MKT}'">
       <td><span class="rank-num ${idx < 3 ? 'rank-top' : ''}">${idx + 1}</span></td>
-      <td><strong class="mono">${x.code}</strong> <span style="color:#cbd5e1;margin-left:4px;">${x.name}</span>${x.is_watchlist ? ' <span class="tag-mini" style="background:rgba(59,130,246,0.18);color:#93c5fd;border-color:rgba(59,130,246,0.4);">⭐自選</span>' : ''}</td>
+      <td><strong class="mono">${x.code}</strong> <span style="color:#cbd5e1;margin-left:4px;">${x.name}</span>${x.is_watchlist ? ' <span class="tag-mini" style="background:rgba(59,130,246,0.18);color:#93c5fd;border-color:rgba(59,130,246,0.4);">⭐自選</span>' : ''}${getEarnBadgeHtml(x.code)}</td>
       <td><span class="tag-mini" style="${tierStyle}">${x.lamp_tier || '候選'}</span></td>
       <td class="mono"><strong>${x.close}</strong> <span class="${chgCls}" style="font-size:12px;">(${fmtSigned(x.ret_1d,'%')})</span></td>
       <td><span class="score-pill sp-s1 mono">${x.s1}</span></td>
@@ -384,6 +608,8 @@ async function init() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
+  refreshOwnerPinChip();
+  fetchEarningsBadgesNonBlocking();
   try {
     const resp = await fetch('/api/top10');
     SNAP = await resp.json();
@@ -395,5 +621,18 @@ async function init() {
 
 window.addEventListener('DOMContentLoaded', init);
 </script>
+<div id="ownerPinModalBg" class="pin-modal-bg" onclick="if(event.target===this) closeOwnerPinModal()">
+  <div class="pin-modal">
+    <h3 id="pinModalTitle">🔑 主人編輯鎖</h3>
+    <p id="pinModalDesc"></p>
+    <input id="pinModalInput" class="pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="請輸入 4～12 碼通行碼" onkeydown="if(event.key==='Enter') submitOwnerPinModal()" />
+    <div id="pinModalMsg" class="pin-msg"></div>
+    <div class="pin-actions">
+      <button id="pinModalLockBtn" class="pin-btn" onclick="lockOwnerPinLocal()">🔒 重新上鎖</button>
+      <button class="pin-btn" onclick="closeOwnerPinModal()">取消</button>
+      <button class="pin-btn primary" onclick="submitOwnerPinModal()">確認</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

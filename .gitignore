@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .DS_Store
 .vercel/
+
+# Private local owner PIN & portfolio files (never commit)
+.owner_pin.json
+.private_portfolio.json
