@@ -41,10 +41,55 @@ from market_data_engine import (
     collect_full_market_snapshot,
     search_stocks,
 )
-from prefs_store import load_cloud_json, load_cloud_prefs, save_cloud_json, save_cloud_prefs
+from prefs_store import _get_redis_credentials, load_cloud_json, load_cloud_prefs, save_cloud_json, save_cloud_prefs
 from owner_auth import check_write_permission, get_owner_status, setup_or_change_pin, verify_pin
 from portfolio_store import load_private_portfolio, save_private_portfolio
 from stock_signal_engine import analyze_tw_stock
+
+REMOTE_VAULT_BASE = (os.environ.get("REMOTE_VAULT_BASE") or "https://ai-report-r46j.vercel.app").strip().rstrip("/")
+
+
+def _should_use_remote_vault() -> bool:
+    """若本專案未直接綁定 Upstash Redis 且運行於 Vercel，自動共享 AI 晨報的 Upstash Redis 雲端保險箱"""
+    url, token = _get_redis_credentials()
+    if url and token:
+        return False
+    return bool(os.environ.get("VERCEL")) and bool(REMOTE_VAULT_BASE)
+
+
+def _proxy_remote_vault(method: str, api_path: str, environ: Dict[str, Any], body_json: Optional[Dict[str, Any]] = None) -> Tuple[str, Dict[str, Any]]:
+    target = f"{REMOTE_VAULT_BASE}{api_path}"
+    data = json.dumps(body_json, ensure_ascii=False).encode("utf-8") if body_json is not None else None
+    headers = {"User-Agent": "msbk-tri-strategy-vault-proxy/1.0"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    pin = (environ.get("HTTP_X_OWNER_PIN") or "").strip()
+    if pin:
+        headers["X-Owner-Pin"] = pin
+    req = urllib.request.Request(target, data=data, method=method, headers=headers)
+    status_map = {
+        200: "200 OK",
+        400: "400 Bad Request",
+        401: "401 Unauthorized",
+        403: "403 Forbidden",
+        404: "404 Not Found",
+        500: "500 Internal Server Error",
+    }
+    try:
+        with urllib.request.urlopen(req, timeout=8, context=_SSL_CTX) as resp:
+            code = getattr(resp, "status", 200)
+            parsed = json.loads(resp.read().decode("utf-8"))
+            return status_map.get(code, f"{code} OK"), parsed if isinstance(parsed, dict) else {"ok": True}
+    except urllib.error.HTTPError as he:
+        try:
+            parsed = json.loads(he.read().decode("utf-8"))
+            if isinstance(parsed, dict):
+                return status_map.get(he.code, f"{he.code} Error"), parsed
+        except Exception:
+            pass
+        return status_map.get(he.code, f"{he.code} Error"), {"ok": False, "error": f"遠端雲端保險箱回應錯誤 ({he.code})"}
+    except Exception as e:
+        return "502 Bad Gateway", {"ok": False, "error": f"無法連線雲端保險箱：{e}"}
 
 _RUNTIME_TOP10: Dict[str, Any] = {}
 _LIVE_CACHE: Dict[str, Dict[str, Any]] = {}
@@ -289,15 +334,24 @@ def app(environ, start_response):
 
     # 0. Shared Owner PIN Auth API (/api/owner/status, /api/owner/setup, /api/owner/verify)
     if path in ("/api/owner/status", "/api/owner/status/"):
+        if _should_use_remote_vault():
+            st, res = _proxy_remote_vault("GET", "/api/owner/status", environ)
+            return _json_response(start_response, res, status=st, cors=cors)
         return _json_response(start_response, get_owner_status(environ), cors=cors)
 
     if path in ("/api/owner/setup", "/api/owner/setup/") and method == "POST":
         body_json = _read_wsgi_json(environ)
+        if _should_use_remote_vault():
+            st, res = _proxy_remote_vault("POST", "/api/owner/setup", environ, body_json)
+            return _json_response(start_response, res, status=st, cors=cors)
         res = setup_or_change_pin(str(body_json.get("new_pin") or body_json.get("pin") or ""), str(body_json.get("current_pin") or ""))
         return _json_response(start_response, res, status="200 OK" if res.get("ok") else "400 Bad Request", cors=cors)
 
     if path in ("/api/owner/verify", "/api/owner/verify/") and method == "POST":
         body_json = _read_wsgi_json(environ)
+        if _should_use_remote_vault():
+            st, res = _proxy_remote_vault("POST", "/api/owner/verify", environ, body_json)
+            return _json_response(start_response, res, status=st, cors=cors)
         pin = str(body_json.get("pin") or environ.get("HTTP_X_OWNER_PIN") or "").strip()
         if verify_pin(pin):
             return _json_response(start_response, {"ok": True, "unlocked": True}, cors=cors)
@@ -306,6 +360,9 @@ def app(environ, start_response):
     # 0b. Strictly Private Investment Portfolio & Trade Journal API (/api/portfolio — PIN Required!)
     if path in ("/api/portfolio", "/api/portfolio/"):
         body_json = _read_wsgi_json(environ, max_bytes=400_000) if method == "POST" else None
+        if _should_use_remote_vault():
+            st, res = _proxy_remote_vault(method, "/api/portfolio", environ, body_json if method == "POST" else None)
+            return _json_response(start_response, res, status=st, cors=cors)
         allowed, err_obj = check_write_permission(environ, body_json, strict_private=True)
         if not allowed:
             return _json_response(start_response, err_obj, status="401 Unauthorized", cors=cors)
@@ -324,11 +381,15 @@ def app(environ, start_response):
         try:
             if method == "POST":
                 body_json = _read_wsgi_json(environ)
-                allowed, err_obj = check_write_permission(environ, body_json, strict_private=False)
-                if not allowed:
-                    return _json_response(start_response, err_obj, status="403 Forbidden", cors=cors)
+                owner_pin = (environ.get("HTTP_X_OWNER_PIN") or "").strip()
+                if not _should_use_remote_vault():
+                    allowed, err_obj = check_write_permission(environ, body_json, strict_private=False)
+                    if not allowed:
+                        return _json_response(start_response, err_obj, status="403 Forbidden", cors=cors)
                 raw_prefs = body_json.get("prefs") if isinstance(body_json.get("prefs"), dict) else body_json
-                res = save_cloud_prefs(raw_prefs)
+                res = save_cloud_prefs(raw_prefs, owner_pin=owner_pin)
+                if isinstance(res, dict) and res.get("_http_status") == 403:
+                    return _json_response(start_response, res, status="403 Forbidden", cors=cors)
             else:
                 res = load_cloud_prefs()
             return _json_response(start_response, res, cors=cors)

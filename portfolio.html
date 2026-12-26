@@ -486,7 +486,11 @@ async function loadCloudPortfolioAndOpen() {
   const d = await r.json();
   if (!r.ok || !d.ok) {
     setStoredPin('');
-    showGate('verify', d.error || '通行碼已失效，請重新輸入');
+    if (d && d.need_setup) {
+      showGate('setup', d.error || '請先設定一組主人通行碼');
+    } else {
+      showGate('verify', (d && d.error) || '通行碼已失效，請重新輸入');
+    }
     return;
   }
   MODE = 'cloud';

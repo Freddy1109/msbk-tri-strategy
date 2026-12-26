@@ -107,6 +107,14 @@ def setup_or_change_pin(new_pin: str, current_pin: str = "") -> Dict[str, Any]:
         "updated_at": datetime.datetime.now(TZ_TAIPEI).strftime("%Y-%m-%d %H:%M:%S"),
     }
     cloud_ok = save_cloud_json(PIN_REDIS_KEY, payload)
+    if os.environ.get("VERCEL") and not cloud_ok:
+        return {
+            "ok": False,
+            "pin_configured": False,
+            "unlocked": False,
+            "cloud_saved": False,
+            "error": "雲端資料庫（Upstash Redis）寫入失敗，請確認儲存庫連線狀態後再試。",
+        }
     if not os.environ.get("VERCEL"):
         try:
             with open(LOCAL_PIN_PATH, "w", encoding="utf-8") as f:

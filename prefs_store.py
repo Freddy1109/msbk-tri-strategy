@@ -12,6 +12,7 @@ import json
 import os
 import ssl
 import time
+import urllib.error
 import urllib.request
 from typing import Any, Dict, Optional, Tuple
 
@@ -219,7 +220,12 @@ def sanitize_prefs(raw: Any) -> Dict[str, Any]:
     return base
 
 
-def _remote_prefs_request(method: str = "GET", payload: Optional[Dict[str, Any]] = None, timeout: int = 6) -> Optional[Dict[str, Any]]:
+def _remote_prefs_request(
+    method: str = "GET",
+    payload: Optional[Dict[str, Any]] = None,
+    timeout: int = 6,
+    owner_pin: str = "",
+) -> Optional[Dict[str, Any]]:
     if not REMOTE_PREFS_API:
         return None
     try:
@@ -227,10 +233,21 @@ def _remote_prefs_request(method: str = "GET", payload: Optional[Dict[str, Any]]
         headers = {"User-Agent": "msbk-tri-strategy-prefs-sync/1.0"}
         if data is not None:
             headers["Content-Type"] = "application/json"
+        if owner_pin:
+            headers["X-Owner-Pin"] = owner_pin
         req = urllib.request.Request(REMOTE_PREFS_API, data=data, method=method, headers=headers)
         with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as resp:
             parsed = json.loads(resp.read().decode("utf-8"))
             return parsed if isinstance(parsed, dict) else None
+    except urllib.error.HTTPError as he:
+        try:
+            parsed = json.loads(he.read().decode("utf-8"))
+            if isinstance(parsed, dict):
+                parsed["_http_status"] = he.code
+                return parsed
+        except Exception:
+            pass
+        return {"ok": False, "_http_status": he.code, "error": str(he)}
     except Exception:
         return None
 
@@ -296,7 +313,7 @@ def load_cloud_prefs() -> Dict[str, Any]:
     }
 
 
-def save_cloud_prefs(raw_prefs: Any) -> Dict[str, Any]:
+def save_cloud_prefs(raw_prefs: Any, owner_pin: str = "") -> Dict[str, Any]:
     """寫入自選設定或 /stock 區塊排版至雲端（自動保留另一端設定不互蓋）"""
     merged = raw_prefs
     if isinstance(raw_prefs, dict):
@@ -333,7 +350,9 @@ def save_cloud_prefs(raw_prefs: Any) -> Dict[str, Any]:
             }
 
     # 共享雲端同步寫入
-    remote = _remote_prefs_request("POST", {"prefs": cleaned})
+    remote = _remote_prefs_request("POST", {"prefs": cleaned}, owner_pin=owner_pin)
+    if isinstance(remote, dict) and remote.get("_http_status") == 403:
+        return remote
     if isinstance(remote, dict) and remote.get("ok") and remote.get("cloud_enabled"):
         return {
             "ok": True,
