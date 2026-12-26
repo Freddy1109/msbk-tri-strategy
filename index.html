@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MSBK三軌" />
-  <meta name="theme-color" content="#f4f6f9" />
+  <meta name="theme-color" content="#080d1a" />
   <title>AI 供應鏈即時報</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
@@ -421,7 +421,7 @@
       margin-bottom: 9px;
     }
     .news-card:active { background: #e2e8f0; }
-    .news-title { font-size: 0.92rem; font-weight: 600; color: #0f172a; line-height: 1.45; margin-top: 4px; }
+    .news-title { font-size: 0.92rem; font-weight: 600; color: #f8fafc; line-height: 1.45; margin-top: 4px; }
     .news-meta { font-size: 0.72rem; color: var(--muted); display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 
     /* Weekly News Focus & VSI Video Sentiment */
@@ -452,7 +452,7 @@
     .vsi-brake {
       margin-top: 9px; padding: 8px 10px; border-radius: 10px;
       background: rgba(241, 245, 249, 0.95); border-left: 3px solid var(--accent);
-      font-size: 0.78rem; line-height: 1.5; color: #0f172a;
+      font-size: 0.78rem; line-height: 1.5; color: #f8fafc;
       width: 100%; box-sizing: border-box;
     }
     .vsi-ch-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin-top: 10px; width: 100%; }
@@ -466,7 +466,7 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0;
     }
     .vsi-ch-row-label {
-      color: #0f172a; font-weight: 700; min-width: 0;
+      color: #f8fafc; font-weight: 700; min-width: 0;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .vsi-ch-row-title {
@@ -479,7 +479,7 @@
       max-width: 100%; overflow: hidden;
     }
     .topic-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
-    .topic-title { font-size: 0.9rem; font-weight: 700; color: #0f172a; min-width: 0; flex: 1; }
+    .topic-title { font-size: 0.9rem; font-weight: 700; color: #f8fafc; min-width: 0; flex: 1; }
     .topic-counts { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
     .topic-link {
       display: block; text-decoration: none; color: #1e293b;
@@ -487,7 +487,7 @@
       background: rgba(241, 245, 249, 0.95); margin-top: 5px;
       word-break: break-word;
     }
-    .topic-link strong { color: #0f172a; font-weight: 600; }
+    .topic-link strong { color: #f8fafc; font-weight: 600; }
     .tone-pill { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 5px; white-space: nowrap; flex-shrink: 0; }
     .tone-pill.t-bull { background: rgba(34, 197, 94, 0.2); color: #15803d; }
     .tone-pill.t-bear { background: rgba(239, 68, 68, 0.2); color: #b91c1c; }
@@ -557,7 +557,7 @@
       max-width: 920px;
       max-height: 85vh;
       overflow-y: auto;
-      background: #ffffff;
+      background: #111b2e;
       border-top: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 20px 20px 0 0;
       padding: 12px 16px calc(24px + var(--safe-bottom));
@@ -573,7 +573,7 @@
       border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px;
     }
     .sheet-close {
-      background: #ffffff; border: 1px solid var(--border); color: var(--muted);
+      background: #111b2e; border: 1px solid var(--border); color: var(--muted);
       width: 30px; height: 30px; border-radius: 50%; font-size: 1rem; cursor: pointer;
     }
     .kv-grid {
@@ -597,8 +597,8 @@
       position: fixed;
       top: calc(var(--safe-top) + 64px);
       left: 50%; transform: translateX(-50%);
-      background: #ffffff; border: 1px solid var(--accent);
-      color: #0f172a; padding: 8px 14px; border-radius: 20px;
+      background: #111b2e; border: 1px solid var(--accent);
+      color: #f8fafc; padding: 8px 14px; border-radius: 20px;
       font-size: 0.78rem; font-weight: 600; z-index: 90;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
       display: none; white-space: nowrap;
@@ -899,13 +899,13 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       margin-bottom: 10px;
     }
-    .res-studio-title { font-size: 0.98rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px; }
+    .res-studio-title { font-size: 0.98rem; font-weight: 800; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
     .res-env-pill {
       font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
       background: rgba(14, 165, 233, 0.16); color: #0369a1; border: 1px solid rgba(56, 189, 248, 0.35);
     }
     .res-input, .res-textarea {
-      width: 100%; background: #ffffff; color: #0f172a;
+      width: 100%; background: #111b2e; color: #f8fafc;
       border: 1px solid rgba(15, 23, 42, 0.18); border-radius: 10px;
       padding: 10px 12px; font-size: 0.88rem; font-family: inherit;
       outline: none; transition: border-color 0.15s;
@@ -918,7 +918,7 @@
     }
     .res-chk {
       display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
-      background: #ffffff; padding: 5px 9px; border-radius: 8px;
+      background: #111b2e; padding: 5px 9px; border-radius: 8px;
       border: 1px solid rgba(15, 23, 42, 0.18);
     }
     .res-chk input { accent-color: #38bdf8; }
@@ -928,7 +928,7 @@
     }
     .res-file-btn {
       display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
-      background: #ffffff; color: #1e293b; font-size: 0.78rem; font-weight: 700;
+      background: #111b2e; color: #1e293b; font-size: 0.78rem; font-weight: 700;
       padding: 7px 11px; border-radius: 9px; border: 1px solid rgba(15, 23, 42, 0.18);
     }
     .res-submit-btn {
@@ -948,7 +948,7 @@
       background: rgba(212, 160, 55, 0.16); color: #a16207; border: 1px solid rgba(212, 160, 55, 0.38);
     }
     .res-date { font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .res-title { font-size: 1.02rem; font-weight: 800; color: #0f172a; line-height: 1.38; margin: 4px 0; }
+    .res-title { font-size: 1.02rem; font-weight: 800; color: #f8fafc; line-height: 1.38; margin: 4px 0; }
     .res-sub { font-size: 0.78rem; color: #475569; margin-bottom: 8px; }
     .res-summary { font-size: 0.82rem; color: #1e293b; line-height: 1.55; margin-bottom: 10px; }
     .res-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 11px; }
@@ -960,7 +960,7 @@
     .res-act-btn {
       display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
       padding: 7px 12px; border-radius: 9px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
-      border: 1px solid rgba(15, 23, 42, 0.18); background: #ffffff; color: #0f172a;
+      border: 1px solid rgba(15, 23, 42, 0.18); background: #111b2e; color: #f8fafc;
     }
     .res-act-btn.primary { background: rgba(13, 148, 136, 0.25); border-color: rgba(45, 212, 191, 0.5); color: #0f766e; }
     .res-act-btn.pdf { background: rgba(239, 68, 68, 0.15); border-color: rgba(248, 113, 113, 0.45); color: #b91c1c; }
@@ -1019,144 +1019,201 @@
       .idx-price { font-size: 1.12rem; }
     }
 
-    /* ===== E-Ink High-Contrast Light Mode Polish (電子紙高對比亮色優化) ===== */
-    body { background: #f4f6f9 !important; color: #0f172a !important; -webkit-font-smoothing: antialiased; }
-    .topbar, header { background: rgba(255, 255, 255, 0.97) !important; border-bottom: 1.5px solid #cbd5e1 !important; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06); }
-    .card, .idx-card, .stock-card, .res-card, .search-card, .mkt-card, .panel, .top5-card, .row-card {
-      background: #ffffff !important;
-      border-color: #cbd5e1 !important;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+    /* ===== Unified Deep-Ocean Dark Mode (手機護眼暗色主題) ===== */
+    :root {
+      --bg: #080d1a;
+      --bg-elev: #0f172a;
+      --card: #111b2e;
+      --card-2: #162238;
+      --border: #24334d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --indigo: #818cf8;
+      --up: #fb7185;
+      --up-bg: rgba(244, 63, 94, 0.18);
+      --down: #34d399;
+      --down-bg: rgba(16, 185, 129, 0.18);
+      --warn: #fbbf24;
+      --warn-bg: rgba(245, 158, 11, 0.18);
+      --ok: #4ade80;
+      --danger: #f87171;
+      --pink: #f472b6;
+      --cyan: #22d3ee;
     }
-    .res-studio {
-      background: #ffffff !important;
-      border: 1.5px solid #0369a1 !important;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+    html, body {
+      background: radial-gradient(ellipse at top, #101b36 0%, #080d1a 55%) !important;
+      color: #f1f5f9 !important;
+      -webkit-font-smoothing: antialiased;
     }
-    .res-studio-title, .res-title, .brand-title, .sec-title, .section-title, .stock-name, .idx-price, .stock-price {
-      color: #0f172a !important;
+    .topbar, header {
+      background: rgba(8, 13, 26, 0.92) !important;
+      border-bottom: 1px solid #24334d !important;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35) !important;
     }
-    .res-input, .res-textarea, .search-box, .search-input, input[type="search"], input[type="text"], textarea, select {
-      background: #f8fafc !important;
-      color: #0f172a !important;
-      border: 1.5px solid #94a3b8 !important;
+    .top-ts-strip {
+      background: linear-gradient(90deg, rgba(16,185,129,0.16), rgba(139,92,246,0.18), rgba(245,158,11,0.14)) !important;
+      border-bottom: 1px solid rgba(139,92,246,0.35) !important;
+      color: #e2e8f0 !important;
     }
-    .res-input::placeholder, .res-textarea::placeholder, .search-box::placeholder, .search-input::placeholder {
-      color: #64748b !important;
-    }
-    .res-chk, .res-file-btn, .res-act-btn, .icon-btn, .manage-btn, .quick-manage-btn, .reorder-toggle-btn, .filter-pill, .btn-ghost {
-      background: #f1f5f9 !important;
-      color: #0f172a !important;
-      border-color: #94a3b8 !important;
-    }
-    .filter-pill.active, .res-act-btn.primary {
-      background: #0369a1 !important;
-      color: #ffffff !important;
-      border-color: #0369a1 !important;
-    }
-    .res-act-btn.pdf {
-      background: #fee2e2 !important;
-      color: #991b1b !important;
-      border-color: #f87171 !important;
-    }
-    .res-act-btn.drive {
-      background: #ecfeff !important;
-      color: #0e7490 !important;
-      border-color: #06b6d4 !important;
-    }
-    .res-act-btn.danger {
-      background: #ffffff !important;
-      color: #b91c1c !important;
-      border-color: #fca5a5 !important;
-      margin-left: auto;
-    }
-    .res-act-btn.danger:hover {
-      background: #fef2f2 !important;
-      border-color: #dc2626 !important;
-    }
-    .res-deleted-bar {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: #f8fafc;
-      border: 1px dashed #94a3b8;
-      font-size: 0.78rem;
-      color: #334155;
-    }
-    .res-env-pill {
-      background: #e0f2fe !important;
-      color: #0369a1 !important;
-      border-color: #7dd3fc !important;
-    }
-    .res-mode-badge {
-      background: #fef3c7 !important;
-      color: #92400e !important;
-      border-color: #f59e0b !important;
-    }
-    .res-chip {
-      background: #e0f2fe !important;
-      color: #0369a1 !important;
-      border-color: #7dd3fc !important;
-    }
-    .res-summary, .res-sub, .brand-sub, .stock-sector, .idx-meta, .idx-label {
-      color: #334155 !important;
-    }
-    .res-queue-item {
-      background: #f8fafc !important;
-      color: #0f172a !important;
-      border: 1px solid #cbd5e1 !important;
-      border-left: 4px solid #0369a1 !important;
-    }
-    .res-limit-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid #0369a1;
-      font-size: 0.76rem;
-      color: #1e293b;
-      line-height: 1.55;
-    }
-    .res-limit-box ul { margin: 5px 0 0 18px; padding: 0; }
-    .res-limit-box li { margin-bottom: 3px; }
-    .res-limit-box code {
-      background: #e2e8f0; color: #0f172a; padding: 1px 5px; border-radius: 4px; font-size: 0.72rem;
-    }
-    .res-reader-bar {
-      background: #ffffff !important;
-      color: #0f172a !important;
-      border-bottom: 1.5px solid #cbd5e1 !important;
-    }
-    #res-reader-title { color: #0f172a !important; }
-    .tabbar {
-      background: rgba(255, 255, 255, 0.98) !important;
-      border-top: 1.5px solid #cbd5e1 !important;
-    }
-    .tab-item { color: #475569 !important; }
-    .tab-item.active { color: #0369a1 !important; font-weight: 800 !important; }
     .page-ts-bar {
-      background: #e2e8f0 !important;
-      color: #1e293b !important;
-      border: 1px solid #cbd5e1 !important;
-    }
-    .page-ts-bar strong { color: #0f172a !important; }
-    .page-ts-bar .ts-now { color: #0369a1 !important; }
-    .toast {
       background: #0f172a !important;
+      color: #cbd5e1 !important;
+      border: 1px solid #24334d !important;
+    }
+    .page-ts-bar strong { color: #f8fafc !important; }
+    .page-ts-bar .ts-now { color: #38bdf8 !important; }
+    .card, .idx-card, .stock-card, .res-card, .search-card, .mkt-card, .panel, .top5-card, .row-card, .list-card,
+    .signal-card, .playbook-card, .etf-bar, .earn-card, .news-card, .vsi-card, .t5-item, .td-card {
+      background: #111b2e !important;
+      border-color: #24334d !important;
+      color: #f1f5f9 !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
+    }
+    .mkt-card.open { border-left: 5px solid #22c55e !important; border-color: rgba(34,197,94,0.45) !important; }
+    .mkt-card.locked { border-left: 5px solid #ef4444 !important; border-color: rgba(239,68,68,0.45) !important; }
+    .res-studio {
+      background: #111b2e !important;
+      border: 1.5px solid #38bdf8 !important;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35) !important;
+    }
+    .ms-box, .inst-cell, .kv-cell, .act-box, .gate-box, .pillar-box, .pb-box, .td-kv, .de-card,
+    .rhythm-card, .rhythm-wrap, .biz-profile-box, .earn-ev-box, .earn-fin-cell, .res-queue-item,
+    .res-limit-box, .quick-help, .quick-help-body, .val-box, .calc-box, .matrix-cell, .info-cell,
+    .golden-banner, .golden-advice, .margin-strip, .exit-strip, .one-liner, .redline, .stock-mini-news,
+    .td-chk-list li, .earn-hero, .mgr-item, .layout-row, .val-card, .st-row-box {
+      background: #162238 !important;
+      border-color: #263754 !important;
+      color: #e2e8f0 !important;
+    }
+    .biz-profile-box { border-left: 4px solid #818cf8 !important; }
+    .biz-profile-hd { color: #c4b5fd !important; }
+    .biz-ind-pill { background: rgba(139,92,246,0.22) !important; color: #ddd6fe !important; border-color: rgba(139,92,246,0.45) !important; }
+    .biz-profile-txt { color: #e2e8f0 !important; }
+    .tri-sum-strip { border-top-color: #263754 !important; }
+    .tri-sum-cell { background: #162238 !important; border-color: #263754 !important; }
+    .tri-sum-cell.ts-s1 { background: rgba(16,185,129,0.12) !important; border-color: rgba(16,185,129,0.38) !important; border-left: 4px solid #10b981 !important; }
+    .tri-sum-cell.ts-s2 { background: rgba(245,158,11,0.12) !important; border-color: rgba(245,158,11,0.38) !important; border-left: 4px solid #f59e0b !important; }
+    .tri-sum-cell.ts-s3 { background: rgba(139,92,246,0.16) !important; border-color: rgba(139,92,246,0.45) !important; border-left: 4px solid #a78bfa !important; }
+    .tri-sum-lbl { color: #94a3b8 !important; }
+    .tri-sum-lamp { color: #f8fafc !important; }
+    .tri-sum-sub { color: #94a3b8 !important; }
+    .ts-s1 .tri-sum-score { color: #34d399 !important; }
+    .ts-s2 .tri-sum-score { color: #fbbf24 !important; }
+    .ts-s3 .tri-sum-score { color: #c4b5fd !important; }
+    .tri-chip.tc-s1 { background: rgba(16,185,129,0.16) !important; color: #6ee7b7 !important; border-color: rgba(16,185,129,0.42) !important; }
+    .tri-chip.tc-s2 { background: rgba(245,158,11,0.16) !important; color: #fcd34d !important; border-color: rgba(245,158,11,0.42) !important; }
+    .tri-chip.tc-s3 { background: rgba(139,92,246,0.2) !important; color: #ddd6fe !important; border-color: rgba(139,92,246,0.48) !important; }
+    .tri-chip.tc-s3.is-buy { background: rgba(139,92,246,0.34) !important; color: #f5f3ff !important; border-color: #a78bfa !important; }
+    .de-card.de-s3 { background: rgba(139,92,246,0.14) !important; border-color: rgba(139,92,246,0.45) !important; }
+    .de-hd, .td-title, .card-title, .pb-title, .pb-box h4, .pb-box b, .rhythm-title, .top5-title, .mkt-title,
+    .res-studio-title, .res-title, .brand-title, .sec-title, .section-title, .stock-name, .idx-price, .stock-price,
+    .st-name, .action-title, .signal-lamp-title, .kpi-label, .reg-main, .earn-name, .news-title, .vsi-score-num {
+      color: #f8fafc !important;
+    }
+    .de-txt, .td-sub, .res-summary, .res-sub, .brand-sub, .stock-sector, .idx-meta, .idx-label,
+    .ms-k, .ms-s, .kpi-desc, .reg-sub, .pb-sub, .top5-sub, .mkt-meta, .tab-explain, .footnote, .etf-tip,
+    .signal-sub, .rhythm-foot, .biz-src, .td-kv .k, .td-p-top {
+      color: #94a3b8 !important;
+    }
+    .td-kv .v, .ms-v, .earn-ev-v, .earn-fin-v { color: #f1f5f9 !important; }
+    .td-card.td-s3 { background: linear-gradient(180deg, rgba(139,92,246,0.14) 0%, #111b2e 45%) !important; border-top: 4px solid #a78bfa !important; }
+    .td-card.td-s2 { border-top: 4px solid #f59e0b !important; }
+    .td-s2 .td-score-badge { background: rgba(245,158,11,0.18) !important; color: #fcd34d !important; border-color: rgba(245,158,11,0.45) !important; }
+    .td-s3 .td-score-badge { background: rgba(139,92,246,0.22) !important; color: #ddd6fe !important; border-color: rgba(139,92,246,0.5) !important; }
+    .td-rule-box { background: rgba(139,92,246,0.14) !important; border-color: rgba(139,92,246,0.4) !important; color: #e2e8f0 !important; }
+    .td-p-bar { background: #1e293b !important; }
+    .bt-mini-table tr.bt-win { background: rgba(139,92,246,0.22) !important; color: #f8fafc !important; }
+    .res-input, .res-textarea, .search-box, .search-input, input[type="search"], input[type="text"], input[type="number"], textarea, select {
+      background: #0a1020 !important;
+      color: #f8fafc !important;
+      border: 1.5px solid #334155 !important;
+    }
+    input::placeholder, textarea::placeholder { color: #64748b !important; }
+    .dropdown, .earn-search-results { background: #0f172a !important; border-color: #38bdf8 !important; color: #f1f5f9 !important; }
+    .dd-item { color: #e2e8f0 !important; border-bottom-color: #1e293b !important; }
+    .dd-item:hover { background: rgba(56,189,248,0.16) !important; }
+    .dd-ex, .tag-chip, .ex-pill, .badge { background: #1e293b !important; color: #cbd5e1 !important; border-color: #334155 !important; }
+    .badge.ok { background: rgba(16,185,129,0.2) !important; color: #6ee7b7 !important; border-color: rgba(16,185,129,0.45) !important; }
+    .badge.warn { background: rgba(245,158,11,0.2) !important; color: #fcd34d !important; border-color: rgba(245,158,11,0.45) !important; }
+    .badge.danger { background: rgba(239,68,68,0.2) !important; color: #fca5a5 !important; border-color: rgba(239,68,68,0.45) !important; }
+    .badge.info { background: rgba(56,189,248,0.18) !important; color: #7dd3fc !important; border-color: rgba(56,189,248,0.42) !important; }
+    .res-chk, .res-file-btn, .res-act-btn, .icon-btn, .manage-btn, .quick-manage-btn, .reorder-toggle-btn,
+    .filter-pill, .btn-ghost, .chip, .range-btn, .seg button, .etf-chip, .msbk-recalc-btn, .move-btn, .star-btn, .sheet-close {
+      background: #162238 !important;
+      color: #e2e8f0 !important;
+      border-color: #2e405e !important;
+    }
+    .btn-accent {
+      background: rgba(56, 189, 248, 0.18) !important;
+      color: #7dd3fc !important;
+      border-color: rgba(56, 189, 248, 0.48) !important;
+    }
+    .filter-pill.active, .res-act-btn.primary, .seg button.on, .etf-chip.on, .range-btn.active, .chip.active {
+      background: #0284c7 !important;
       color: #ffffff !important;
-      border: 1px solid #334155 !important;
+      border-color: #38bdf8 !important;
     }
-    .sheet {
-      background: #ffffff !important;
-      color: #0f172a !important;
-      border-top: 2px solid #0369a1 !important;
+    .etf-chip.on-green { background: #15803d !important; color: #ffffff !important; border-color: #4ade80 !important; }
+    .reg-btn, .kpi-tab {
+      background: #111b2e !important;
+      color: #e2e8f0 !important;
+      border-color: #24334d !important;
     }
-    .sheet-handle { background: #94a3b8 !important; }
-    .skeleton { color: #334155 !important; background: #ffffff !important; border: 1px solid #cbd5e1 !important; }
+    .reg-btn.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.24), rgba(139,92,246,0.22)) !important;
+      border-color: #38bdf8 !important;
+      color: #ffffff !important;
+    }
+    .reg-badge { background: #0a1020 !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+    .kpi-tab.active { background: #1a2942 !important; border-color: #38bdf8 !important; }
+    .kpi-tab.t-green.active { background: rgba(34,197,94,0.18) !important; border-color: #4ade80 !important; }
+    .kpi-tab.t-star.active { background: rgba(245,158,11,0.18) !important; border-color: #fbbf24 !important; }
+    .kpi-tab.t-orange.active { background: rgba(249,115,22,0.18) !important; border-color: #fb923c !important; }
+    .kpi-tab.t-blue.active { background: rgba(56,189,248,0.18) !important; border-color: #38bdf8 !important; }
+    .kpi-tab.t-purple.active { background: rgba(168,85,247,0.2) !important; border-color: #c084fc !important; }
+    .kpi-tab.t-red.active { background: rgba(239,68,68,0.18) !important; border-color: #f87171 !important; }
+    .res-act-btn.pdf { background: rgba(239,68,68,0.18) !important; color: #fca5a5 !important; border-color: rgba(248,113,113,0.45) !important; }
+    .res-env-pill, .res-chip { background: rgba(56,189,248,0.16) !important; color: #7dd3fc !important; border-color: rgba(56,189,248,0.4) !important; }
+    .res-mode-badge { background: rgba(245,158,11,0.18) !important; color: #fcd34d !important; border-color: rgba(245,158,11,0.45) !important; }
+    .res-limit-box code { background: #0a1020 !important; color: #7dd3fc !important; }
+    .res-reader-bar { background: #0f172a !important; color: #f8fafc !important; border-bottom: 1px solid #24334d !important; }
+    #res-reader-title { color: #f8fafc !important; }
+    .tabbar {
+      background: rgba(8, 13, 26, 0.96) !important;
+      border-top: 1px solid #24334d !important;
+    }
+    .tab-item { color: #94a3b8 !important; }
+    .tab-item.active { color: #38bdf8 !important; font-weight: 800 !important; }
+    .toast { background: #1e293b !important; color: #f8fafc !important; border: 1px solid #38bdf8 !important; }
+    .sheet, .modal-box {
+      background: #0f172a !important;
+      color: #f1f5f9 !important;
+      border-top: 2px solid #38bdf8 !important;
+      border-color: #24334d !important;
+    }
+    .sheet-handle { background: #475569 !important; }
+    .skeleton, .empty-box, .state-box { color: #cbd5e1 !important; background: #111b2e !important; border: 1px solid #24334d !important; }
+    .empty-box b { color: #f8fafc !important; }
     .refresh-btn, .res-submit-btn { color: #ffffff !important; }
-    .chart-box { background: #ffffff !important; border-color: #cbd5e1 !important; }
-    table th { background: #e2e8f0 !important; color: #0f172a !important; border-bottom: 1.5px solid #94a3b8 !important; }
-    table td { color: #0f172a !important; border-bottom-color: #e2e8f0 !important; }
+    .chart-box { background: #0a1020 !important; border-color: #24334d !important; }
+    .chart-tip { background: #162238 !important; color: #cbd5e1 !important; border-color: #24334d !important; }
+    table th { background: #162238 !important; color: #cbd5e1 !important; border-bottom: 1.5px solid #334155 !important; }
+    table td { color: #e2e8f0 !important; border-bottom-color: #1e2d45 !important; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.08) !important; }
+    .st-code { color: #38bdf8 !important; }
+    .msbk-date-tag { background: #1e293b !important; color: #cbd5e1 !important; border-color: #334155 !important; }
+    .msbk-date-tag.is-live { background: rgba(14,165,233,0.2) !important; color: #7dd3fc !important; border-color: rgba(56,189,248,0.45) !important; }
+    .msbk-lamp-pill { background: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+    .msbk-lamp-pill.l-buy { background: rgba(34,197,94,0.22) !important; color: #86efac !important; border-color: rgba(74,222,128,0.5) !important; }
+    .msbk-lamp-pill.l-cand { background: rgba(245,158,11,0.22) !important; color: #fde047 !important; border-color: rgba(251,191,36,0.5) !important; }
+    .msbk-lamp-pill.l-warn { background: rgba(249,115,22,0.22) !important; color: #fdba74 !important; border-color: rgba(251,146,60,0.5) !important; }
+    .msbk-lamp-pill.l-trial { background: rgba(56,189,248,0.2) !important; color: #7dd3fc !important; border-color: rgba(56,189,248,0.48) !important; }
+    .msbk-lamp-pill.l-sell { background: rgba(239,68,68,0.22) !important; color: #fca5a5 !important; border-color: rgba(248,113,113,0.5) !important; }
+    .flow-pill { background: #162238 !important; color: #e2e8f0 !important; border-color: #2e405e !important; }
+    .ext-link-btn { background: #162238 !important; color: #7dd3fc !important; border-color: #2e405e !important; }
+    .sheet-del-btn { background: rgba(239,68,68,0.16) !important; color: #fca5a5 !important; border-color: rgba(248,113,113,0.4) !important; }
+
 
     .top-ts-strip {
       background: linear-gradient(90deg, rgba(16,185,129,0.12), rgba(124,58,237,0.12), rgba(245,158,11,0.12));
@@ -1203,8 +1260,8 @@
         <div id="last-updated" class="brand-sub">載入最新即時行情中...</div>
       </div>
       <div class="top-actions">
-        <a href="/screener" class="icon-btn" style="text-decoration:none;color:#15803d;border-color:rgba(34,197,94,0.4);" title="每日盤前買進綠燈全市場掃描">🟢綠燈</a>
-        <a href="/stock" class="icon-btn" style="text-decoration:none;color:#0369a1;border-color:rgba(56,189,248,0.38);" title="MSBK V8.1 台股個股進出評分儀表板">🎯評分</a>
+        <a href="/screener" class="icon-btn" style="text-decoration:none;color:#4ade80;border-color:rgba(34,197,94,0.4);" title="每日盤前買進綠燈全市場掃描">🟢綠燈</a>
+        <a href="/stock" class="icon-btn" style="text-decoration:none;color:#38bdf8;border-color:rgba(56,189,248,0.38);" title="MSBK V8.1 台股個股進出評分儀表板">🎯評分</a>
         <button id="btn-manage" class="manage-btn" onclick="openWatchlistManager()" title="勾選或搜尋新增台/美/日追蹤公司">⚙️自選</button>
         <button id="btn-color-mode" class="icon-btn" onclick="toggleColorMode()" title="切換台股紅漲綠跌 / 美股綠漲紅跌">🔴紅漲</button>
         <button id="btn-refresh" class="refresh-btn" onclick="fetchLiveData(true)">
@@ -2388,7 +2445,7 @@
 
       const visibleCodes = items.map(x => x.code);
       const bannerHtml = reorderModeTw
-        ? `<div class="reorder-banner"><span>↕️ 排序模式：點按鈕調整台股順序（自動儲存）</span><button class="mgr-tool-btn" style="color:#b45309;border-color:rgba(251,191,36,0.5);" onclick="toggleReorderMode('tw')">完成</button></div>`
+        ? `<div class="reorder-banner"><span>↕️ 排序模式：點按鈕調整台股順序（自動儲存）</span><button class="mgr-tool-btn" style="color:#fbbf24;border-color:rgba(251,191,36,0.5);" onclick="toggleReorderMode('tw')">完成</button></div>`
         : '';
 
       document.getElementById('tw-list').innerHTML = bannerHtml + (items.map((x, pos) => {
@@ -2475,7 +2532,7 @@
       const visibleCodes = rows.map(r => r.code);
       window._intlVisCodes = visibleCodes;
       const bannerHtml = reorderModeIntl
-        ? `<div class="reorder-banner"><span>↕️ 排序模式：點按鈕調整順序（自動儲存）</span><button class="mgr-tool-btn" style="color:#b45309;border-color:rgba(251,191,36,0.5);" onclick="toggleReorderMode('intl')">完成</button></div>`
+        ? `<div class="reorder-banner"><span>↕️ 排序模式：點按鈕調整順序（自動儲存）</span><button class="mgr-tool-btn" style="color:#fbbf24;border-color:rgba(251,191,36,0.5);" onclick="toggleReorderMode('intl')">完成</button></div>`
         : '';
 
       document.getElementById('intl-list').innerHTML = bannerHtml + (rows.map((r, pos) => {
@@ -2609,7 +2666,7 @@
           <button class="sheet-close" onclick="closeSheet()">✕</button>
         </div>
         ${(instHtml || margHtml) ? `<div class="kv-grid">${instHtml}${margHtml}</div>` : ''}
-        ${['TW', 'US', 'JP'].includes(mkt) ? `<a class="ext-link-btn" style="background:linear-gradient(135deg,rgba(14,165,233,0.22),rgba(99,102,241,0.22));border-color:rgba(56,189,248,0.48);color:#0369a1;margin-bottom:8px;" href="/stock?code=${encodeURIComponent(mkt === 'TW' ? code : sym)}">🎯 開啟完整三軌評分（S1／S2／S3＋營業項目＋K線）→</a>` : ''}
+        ${['TW', 'US', 'JP'].includes(mkt) ? `<a class="ext-link-btn" style="background:linear-gradient(135deg,rgba(14,165,233,0.22),rgba(99,102,241,0.22));border-color:rgba(56,189,248,0.48);color:#38bdf8;margin-bottom:8px;" href="/stock?code=${encodeURIComponent(mkt === 'TW' ? code : sym)}">🎯 開啟完整三軌評分（S1／S2／S3＋營業項目＋K線）→</a>` : ''}
 
         <a class="ext-link-btn" href="${esc(extUrl)}" target="_blank" rel="noopener">${extLabel}</a>
         <button type="button" class="sheet-del-btn" onclick="deleteStockFromSheet('${mkt}', '${escJs(code)}', '${escJs(name)}')">🗑️ 刪除此公司（不再顯示）</button>

@@ -598,11 +598,21 @@ def _compact_row(
         "elapsed_days": sa.get("elapsed_days"),
         "s2_score": s2_obj.get("score"),
         "s2_lamp": s2_obj.get("lamp_code"),
+        "s2_lamp_label": s2_obj.get("lamp"),
         "s2_k": s2_obj.get("v81_k"),
+        "s2_sc_code": s2_obj.get("signal_candle_code"),
+        "s2_sc_label": s2_obj.get("signal_candle"),
+        "s2_obv_state": s2_obj.get("obv_state"),
+        "s2_obv_val": s2_obj.get("obv_value"),
+        "s2_vol_label": s2_obj.get("vol_label"),
         "s3_score": s3_obj.get("score"),
+        "s3_base": s3_obj.get("base_blend"),
         "s3_lamp": s3_obj.get("lamp_code"),
+        "s3_lamp_label": s3_obj.get("lamp"),
         "s3_emoji": s3_obj.get("short_emoji"),
         "s3_label": s3_obj.get("short_label"),
+        "s3_core_ok": bool(s3_obj.get("core_ok")),
+        "s3_entry_ready": bool(s3_obj.get("entry_ready")),
         "signal_days": sa.get("signal_days"),
         "signal_start_date": sa.get("start_date"),
         "since_signal_pct": sa.get("since_signal_pct"),
@@ -1115,6 +1125,167 @@ def _annotate_top5_changes(
     }
 
 
+def _build_tri_strategy_views(
+    region: str,
+    stock_rows: List[Dict[str, Any]],
+    mkt_open: bool,
+) -> Dict[str, Any]:
+    """
+    為同一批全市場個股同步建置 S3（26.5 年雙強冠軍 H1_Blend50）與 S2（TV 原版 V8.1＋Signal Candles）之
+    各燈號分類與「該策略 × 該市場最大化報酬率」排序清單（S1 沿用頂層既有結果，零重複資料）。
+    """
+    is_tw = region == "TW"
+    is_us = region == "US"
+
+    def _margin_ok(r: Dict[str, Any]) -> bool:
+        if not is_tw:
+            return True
+        mr = r.get("margin_mr")
+        return mr is None or float(mr) >= 140.0
+
+    def _s3_max_ret_key(r: Dict[str, Any]):
+        kc = 1 if r.get("kc_ignited") else 0
+        s3 = float(r.get("s3_base") if r.get("s3_base") is not None else (r.get("s3_score") or 0))
+        atr = float(r.get("dist_ma20_atr")) if r.get("dist_ma20_atr") is not None else 99.0
+        rs20 = float(r.get("rs20_twii")) if r.get("rs20_twii") is not None else -999.0
+        rsf = float(r.get("rs_fresh_score")) if r.get("rs_fresh_score") is not None else -999.0
+        if is_tw:
+            # 台股 26.5 年冠軍排序：KC1.5 點火優先 → 距 MA20 月線最近 (ATR 低→高) → S3 融合分 → 20日 RS
+            return (kc, -atr, s3, rs20)
+        if is_us:
+            # 美股 26~27 年冠軍排序：KC1.5 點火優先 → 強勢剛起漲因子 rs_fresh_score → S3 融合分 → -ATR
+            return (kc, rsf, s3, -atr)
+        # 日股 23.5 年冠軍排序：KC1.5 點火優先 → 20日相對大盤 RS 高→低 → S3 融合分
+        return (kc, rs20, s3, -atr)
+
+    def _s2_max_ret_key(r: Dict[str, Any]):
+        obv_bull = 1 if r.get("s2_obv_state") == "持續多頭" else 0
+        s2 = float(r.get("s2_score") or 0)
+        rvol = float(r.get("rvol20") or 0)
+        rs20 = float(r.get("rs20_twii")) if r.get("rs20_twii") is not None else -999.0
+        rsf = float(r.get("rs_fresh_score")) if r.get("rs_fresh_score") is not None else -999.0
+        atr = float(r.get("dist_ma20_atr")) if r.get("dist_ma20_atr") is not None else 99.0
+        if is_tw:
+            return (obv_bull, s2, rvol, -atr, rs20)
+        if is_us:
+            return (obv_bull, s2, rs20, rsf)
+        return (obv_bull, s2, rs20, rvol)
+
+    # ---------- S3: 26.5-Year Champion H1_Blend50 ----------
+    s3_green = [
+        r for r in stock_rows
+        if mkt_open and r.get("s3_core_ok") and _margin_ok(r)
+    ]
+    s3_green.sort(key=_s3_max_ret_key, reverse=True)
+
+    s3_strong = [
+        r for r in stock_rows
+        if r.get("s3_core_ok") and _margin_ok(r)
+    ]
+    s3_strong.sort(
+        key=lambda r: (1 if (mkt_open and r.get("s3_entry_ready")) else 0, *_s3_max_ret_key(r)),
+        reverse=True,
+    )
+
+    s3_overheat = [
+        r for r in stock_rows
+        if r.get("s2_k") == "黃K 多方"
+        and (r.get("s3_base") or 0) >= 65
+        and r.get("dist_ma20_atr") is not None
+        and float(r["dist_ma20_atr"]) > 2.0
+    ]
+    s3_overheat.sort(
+        key=lambda r: (
+            2 if r.get("chase_status") == "allow_half" else (1 if r.get("kc_ignited") else 0),
+            float(r.get("s3_base") or 0),
+            float(r.get("rs20_twii") if r.get("rs20_twii") is not None else -999.0),
+        ),
+        reverse=True,
+    )
+
+    s3_used = {r["code"] for r in s3_strong} | {r["code"] for r in s3_overheat}
+    s3_trial = [
+        r for r in stock_rows
+        if r["code"] not in s3_used
+        and (r.get("s3_base") or 0) >= 55
+        and (r.get("s2_k") == "黃K 多方" or r.get("s2_sc_code") in ("purple", "blue"))
+        and (r.get("dist_ma20_atr") is None or float(r["dist_ma20_atr"]) <= 2.0)
+    ]
+    s3_trial.sort(
+        key=lambda r: (
+            1 if r.get("s2_k") == "黃K 多方" else 0,
+            *_s3_max_ret_key(r),
+        ),
+        reverse=True,
+    )
+
+    # ---------- S2: Cracked TV V8.1 + Signal Candles ----------
+    s2_green = [
+        r for r in stock_rows
+        if r.get("s2_k") == "黃K 多方"
+        and (r.get("s2_score") or 0) >= 65
+        and (r.get("dist_ma20_atr") is None or float(r["dist_ma20_atr"]) <= 2.5)
+    ]
+    s2_green.sort(key=_s2_max_ret_key, reverse=True)
+
+    s2_strong = [
+        r for r in stock_rows
+        if r.get("s2_k") == "黃K 多方"
+        and (r.get("s2_score") or 0) >= 50
+    ]
+    s2_strong.sort(key=_s2_max_ret_key, reverse=True)
+
+    s2_overheat = [
+        r for r in stock_rows
+        if r.get("s2_k") == "黃K 多方"
+        and (r.get("s2_score") or 0) >= 65
+        and r.get("dist_ma20_atr") is not None
+        and float(r["dist_ma20_atr"]) > 2.5
+    ]
+    s2_overheat.sort(key=_s2_max_ret_key, reverse=True)
+
+    s2_used = {r["code"] for r in s2_strong} | {r["code"] for r in s2_overheat}
+    s2_trial = [
+        r for r in stock_rows
+        if r["code"] not in s2_used
+        and (r.get("s2_sc_code") in ("purple", "blue") or (r.get("s2_score") or 0) >= 50)
+    ]
+    s2_trial.sort(
+        key=lambda r: (
+            1 if r.get("s2_sc_code") in ("purple", "blue") else 0,
+            *_s2_max_ret_key(r),
+        ),
+        reverse=True,
+    )
+
+    return {
+        "S3": {
+            "counts": {
+                "green_buy": len(s3_green),
+                "strong_candidates": len(s3_strong),
+                "overheat_hold": len(s3_overheat),
+                "trial_watch": len(s3_trial),
+            },
+            "green_buy": s3_green[:80],
+            "strong_candidates": s3_strong[:80],
+            "overheat_hold": s3_overheat[:60],
+            "trial_watch": s3_trial[:60],
+        },
+        "S2": {
+            "counts": {
+                "green_buy": len(s2_green),
+                "strong_candidates": len(s2_strong),
+                "overheat_hold": len(s2_overheat),
+                "trial_watch": len(s2_trial),
+            },
+            "green_buy": s2_green[:80],
+            "strong_candidates": s2_strong[:80],
+            "overheat_hold": s2_overheat[:60],
+            "trial_watch": s2_trial[:60],
+        },
+    }
+
+
 def _scan_intl_market(
     region: str,
     base_universe: List[Any],
@@ -1362,6 +1533,8 @@ def _scan_intl_market(
         mkt_open,
     )
 
+    tri_views = _build_tri_strategy_views(region, stock_rows, mkt_open)
+
     return {
         "region": region,
         "data_date": data_date,
@@ -1398,6 +1571,7 @@ def _scan_intl_market(
         "overheat_hold": overheat_hold[:80],
         "trial_watch": trial_watch[:60],
         "etf_radar": etf_radar,
+        "strategies": tri_views,
         "_by_code": by_code_part,
     }
 
@@ -1621,6 +1795,8 @@ def run_full_market_scan(max_workers: int = 12, save: bool = True) -> Dict[str, 
         tw_mkt_open,
     )
 
+    tw_tri_views = _build_tri_strategy_views("TW", stock_rows, tw_mkt_open)
+
     duration = round(time.time() - t0, 1)
     payload = {
         "ok": True,
@@ -1659,6 +1835,7 @@ def run_full_market_scan(max_workers: int = 12, save: bool = True) -> Dict[str, 
         "trial_watch": trial_watch,
         "margin_alerts": margin_alerts,
         "etf_radar": etf_radar,
+        "strategies": tw_tri_views,
         "intl": intl_payload,
         "by_code": by_code,
     }

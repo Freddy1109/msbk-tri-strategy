@@ -1,4 +1,4 @@
-const CACHE_NAME = 'msbk-tri-lab-v3';
+const CACHE_NAME = 'msbk-tri-lab-v4';
 const ASSETS = [
   '/',
   '/index.html',
