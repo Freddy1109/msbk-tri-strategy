@@ -1,14 +1,14 @@
 {
-  "updated_at": "2026-12-28 20:40:01",
+  "updated_at": "2026-12-28 21:59:21",
   "source": "unified-screener-ssot",
   "TW": {
     "region": "TW",
-    "generated_at": "2026-12-28 20:40:01",
-    "updated_at": "2026-12-28 20:40:01",
+    "generated_at": "2026-12-28 21:59:21",
+    "updated_at": "2026-12-28 21:59:21",
     "data_date": "2026-12-28",
     "universe_mode": "普通股：上市≥500張＆5千萬、上櫃≥500張＆3千萬｜ETF 雷達：≥1,000張＆3千萬（含股票／正2／債券商品，排除反1）",
     "scanned": 477,
-    "elapsed_sec": 99.0,
+    "elapsed_sec": 49.9,
     "bench": {
       "region": "TW",
       "b1": {
@@ -1032,12 +1032,12 @@
   },
   "US": {
     "region": "US",
-    "generated_at": "2026-12-28 20:40:01",
-    "updated_at": "2026-12-28 20:40:01",
+    "generated_at": "2026-12-28 21:59:21",
+    "updated_at": "2026-12-28 21:59:21",
     "data_date": "2026-12-24",
     "universe_mode": "S&P 500 全成分股 ＋ Nasdaq 100／費半 SOX／AI 主流 ＋ 32 檔美股主流 ETF（大盤／半導體／產業／高息／債券黃金）＋ 你的自選股",
     "scanned": 539,
-    "elapsed_sec": 7.2,
+    "elapsed_sec": 5.6,
     "bench": {
       "region": "US",
       "b1": {
@@ -2072,12 +2072,12 @@
   },
   "JP": {
     "region": "JP",
-    "generated_at": "2026-12-28 20:40:01",
-    "updated_at": "2026-12-28 20:40:01",
+    "generated_at": "2026-12-28 21:59:21",
+    "updated_at": "2026-12-28 21:59:21",
     "data_date": "2026-12-28",
     "universe_mode": "日經 225 全成分股 ＋ 日本 AI 5 大材料／半導體主流 ＋ 你的日股自選股",
     "scanned": 229,
-    "elapsed_sec": 2.9,
+    "elapsed_sec": 2.4,
     "bench": {
       "region": "JP",
       "b1": {
