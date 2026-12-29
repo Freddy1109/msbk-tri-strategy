@@ -391,7 +391,7 @@ def _resolve_tw_stock(raw_code: str) -> Dict[str, Any]:
     }
 
 
-def _fetch_tpex_index_daily(months_back: int = 7, timeout: int = 6) -> List[Dict[str, Any]]:
+def _fetch_tpex_index_daily(months_back: int = 9, timeout: int = 6) -> List[Dict[str, Any]]:
     """從櫃買中心官方 OpenAPI 平行抓取近 N 個月櫃買指數 (TPEx) 日線 OHLC，確保 5日/20日/月線/半年線完整。"""
     today = datetime.datetime.now(TZ_TAIPEI).date()
     ym_list: List[Tuple[int, int]] = []
@@ -460,7 +460,7 @@ def _fetch_benchmarks(force: bool = False) -> Dict[str, Any]:
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
         f_twii = ex.submit(_fetch_yahoo_daily_candles, "^TWII", "1y", 7)
-        f_twoii = ex.submit(_fetch_tpex_index_daily, 7, 6)
+        f_twoii = ex.submit(_fetch_tpex_index_daily, 9, 6)
         f_mis = ex.submit(_fetch_twse_mis_quote, ["tse_t00.tw", "otc_o00.tw"], 5)
         twii_raw = f_twii.result()
         twoii_bars = f_twoii.result()
@@ -1160,6 +1160,333 @@ def _calc_signal_age(
         "tone": tone,
         "risk_note": risk_note,
     }
+
+
+def _calc_score_history(
+    bars: List[Dict[str, Any]],
+    twii_bars: List[Dict[str, Any]],
+    twoii_bars: List[Dict[str, Any]],
+    max_days: int = 120,
+) -> List[Dict[str, Any]]:
+    """
+    回溯近 max_days（預設 120、至少 60）個交易日，逐日精準計算與當日主評分引擎 100% 同口徑之
+    S1（策略一原版）、S2（策略二 TV V8.1 破解）、S3（策略三雙強融合 H1_Blend50）每日分數趨勢。
+    零額外網路請求，僅於個股深度查詢（skip_mis=False）時執行，耗時約 15~30ms。
+    """
+    n = len(bars)
+    if n < 30:
+        return []
+
+    import tri_engine as _te
+    _te._load_strategy3_config()
+    cfg = _te.STRATEGY3_CONFIG
+    w1, w2 = float(cfg.get("w_s1", 0.50)), float(cfg.get("w_s2", 0.50))
+
+    closes = [b["close"] for b in bars]
+    vols = [b["volume"] for b in bars]
+
+    # 1. Precompute index daily lookup tables (exact _summarize_index_metrics parity)
+    def _build_idx_timeline(idx_bars: List[Dict[str, Any]]) -> Tuple[List[str], Dict[str, Dict[str, Any]]]:
+        dts: List[str] = []
+        mp: Dict[str, Dict[str, Any]] = {}
+        cs = [x["close"] for x in idx_bars]
+        for k, xb in enumerate(idx_bars):
+            dt = xb["date"]
+            c_k = cs[k]
+            ma20_k = sum(cs[k - 19 : k + 1]) / 20.0 if k >= 19 else None
+            ma60_k = sum(cs[k - 59 : k + 1]) / 60.0 if k >= 59 else None
+            r5_k = round((c_k - cs[k - 5]) / cs[k - 5] * 100.0, 2) if (k >= 5 and cs[k - 5] > 0) else None
+            r20_k = round((c_k - cs[k - 20]) / cs[k - 20] * 100.0, 2) if (k >= 20 and cs[k - 20] > 0) else None
+            d20_k = round((c_k - ma20_k) / ma20_k * 100.0, 2) if (ma20_k and ma20_k > 0) else None
+            dts.append(dt)
+            mp[dt] = {
+                "ret_5d": r5_k,
+                "ret_20d": r20_k,
+                "dist_ma20": d20_k,
+                "above_ma60": bool(c_k >= ma60_k) if ma60_k else None,
+            }
+        return dts, mp
+
+    import bisect
+    tw_dts, tw_mp = _build_idx_timeline(twii_bars or [])
+    otc_dts, otc_mp = _build_idx_timeline(twoii_bars or [])
+
+    def _lookup_idx(dts: List[str], mp: Dict[str, Dict[str, Any]], target_dt: str) -> Dict[str, Any]:
+        if not dts:
+            return {"ret_5d": None, "ret_20d": None, "dist_ma20": None, "above_ma60": None}
+        pos = bisect.bisect_right(dts, target_dt) - 1
+        if pos < 0:
+            return {"ret_5d": None, "ret_20d": None, "dist_ma20": None, "above_ma60": None}
+        return mp[dts[pos]]
+
+    # 2. Precompute Wilder ATR(14) & ADX(14) series (bit-exact with _calc_atr_adx)
+    period = 14
+    atr_arr: List[Optional[float]] = [None] * n
+    adx_arr: List[Optional[float]] = [None] * n
+    pdi_arr: List[Optional[float]] = [None] * n
+    mdi_arr: List[Optional[float]] = [None] * n
+    if n >= period + 2:
+        trs: List[float] = []
+        pdms: List[float] = []
+        mdms: List[float] = []
+        for i in range(1, n):
+            h, l = bars[i]["high"], bars[i]["low"]
+            pc, ph, pl = bars[i - 1]["close"], bars[i - 1]["high"], bars[i - 1]["low"]
+            trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+            up_m, dn_m = h - ph, pl - l
+            pdms.append(up_m if (up_m > dn_m and up_m > 0) else 0.0)
+            mdms.append(dn_m if (dn_m > up_m and dn_m > 0) else 0.0)
+        atr_v = sum(trs[:period]) / period
+        sm_pdm = sum(pdms[:period])
+        sm_mdm = sum(mdms[:period])
+        sm_tr = sum(trs[:period])
+        dxs: List[float] = []
+        adx_v: Optional[float] = None
+        for idx_t in range(period, len(trs)):
+            bar_i = idx_t + 1
+            atr_v = (atr_v * (period - 1) + trs[idx_t]) / period
+            sm_tr = sm_tr - (sm_tr / period) + trs[idx_t]
+            sm_pdm = sm_pdm - (sm_pdm / period) + pdms[idx_t]
+            sm_mdm = sm_mdm - (sm_mdm / period) + mdms[idx_t]
+            pdi_v = (100.0 * sm_pdm / sm_tr) if sm_tr > 0 else 0.0
+            mdi_v = (100.0 * sm_mdm / sm_tr) if sm_tr > 0 else 0.0
+            denom = pdi_v + mdi_v
+            dx = (100.0 * abs(pdi_v - mdi_v) / denom) if denom > 0 else 0.0
+            dxs.append(dx)
+            if len(dxs) < period:
+                adx_v = sum(dxs) / len(dxs)
+            elif len(dxs) == period:
+                adx_v = sum(dxs[:period]) / period
+            else:
+                adx_v = (adx_v * (period - 1) + dx) / period
+            atr_arr[bar_i] = round(atr_v, 4)
+            adx_arr[bar_i] = round(adx_v, 1) if adx_v is not None else None
+            pdi_arr[bar_i] = round(pdi_v, 1) if sm_tr > 0 else None
+            mdi_arr[bar_i] = round(mdi_v, 1) if sm_tr > 0 else None
+
+    # 3. Precompute OBV & S1 / S2 series once in O(N)
+    obv = [0.0] * n
+    for i in range(1, n):
+        if closes[i] > closes[i - 1]:
+            obv[i] = obv[i - 1] + vols[i]
+        elif closes[i] < closes[i - 1]:
+            obv[i] = obv[i - 1] - vols[i]
+        else:
+            obv[i] = obv[i - 1]
+
+    obv_sig_s1 = _ema_series(obv, 20)
+    obv_diffs_s1 = [obv[i] - obv_sig_s1[i] for i in range(n)]
+
+    # Strategy 2 MAs & OBV Z-Score (exact tri_engine.compute_s2_s3_from_bars parity)
+    s20_s = _te._sma_series(closes, 20)
+    e20_s = _te._ema_series(closes, 20)
+    s47_s = _te._sma_series(closes, 47)
+    s120_s = _te._sma_series(closes, 120)
+    v20_inc_s = _te._sma_series(vols, 20)
+    obv_s21 = _te._sma_series(obv, 21)
+    obv_z = [0.0] * n
+    for i in range(59, n):
+        if obv_s21[i] is not None:
+            sub_o = obv[i - 59 : i + 1]
+            mu = sum(sub_o) / 60.0
+            sd = math.sqrt(max(0.0, sum((x - mu) ** 2 for x in sub_o) / 60.0))
+            if sd > 0:
+                obv_z[i] = 35.6 * (obv[i] - obv_s21[i]) / sd
+    obv_z_sig = _te._ema_series(obv_z, 9)
+
+    start_i = max(25, n - max_days)
+    history: List[Dict[str, Any]] = []
+
+    for i in range(start_i, n):
+        b = bars[i]
+        dt = b["date"]
+        c = closes[i]
+        prev_c = closes[i - 1]
+
+        ma20 = s20_s[i]
+        ma20_prev = s20_s[i - 1] if i >= 20 else ma20
+        ma47 = s47_s[i]
+        ma120 = s120_s[i]
+        ema20 = e20_s[i]
+
+        ret_5d = ((c - closes[i - 5]) / closes[i - 5] * 100.0) if (i >= 5 and closes[i - 5] > 0) else None
+        ret_20d = ((c - closes[i - 20]) / closes[i - 20] * 100.0) if (i >= 20 and closes[i - 20] > 0) else None
+
+        tw_m = _lookup_idx(tw_dts, tw_mp, dt)
+        otc_m = _lookup_idx(otc_dts, otc_mp, dt)
+        rs_5d_tw = round(ret_5d - tw_m["ret_5d"], 2) if (ret_5d is not None and tw_m["ret_5d"] is not None) else None
+        rs_20d_tw = round(ret_20d - tw_m["ret_20d"], 2) if (ret_20d is not None and tw_m["ret_20d"] is not None) else None
+        rs_5d_otc = round(ret_5d - otc_m["ret_5d"], 2) if (ret_5d is not None and otc_m["ret_5d"] is not None) else None
+        rs_20d_otc = round(ret_20d - otc_m["ret_20d"], 2) if (ret_20d is not None and otc_m["ret_20d"] is not None) else None
+
+        # RVOL 20 / 47 (S1 excludes today when enough bars)
+        avg_v20 = (sum(vols[i - 20 : i]) / 20.0) if i >= 20 else (sum(vols[: i + 1]) / float(i + 1))
+        avg_v47 = (sum(vols[i - 47 : i]) / 47.0) if i >= 47 else None
+        rvol20 = round(vols[i] / avg_v20, 2) if (avg_v20 and avg_v20 > 0) else None
+        rvol47 = round(vols[i] / avg_v47, 2) if (avg_v47 and avg_v47 > 0) else None
+
+        # Exact S1 OBV state at day i
+        rec_vols = [vols[k] for k in range(max(0, i - 59), i + 1) if vols[k] > 0]
+        avg_v60 = (sum(rec_vols) / len(rec_vols)) if rec_vols else 1.0
+        scale = max(avg_v60 * 1.5, 1.0)
+        obv_cur = round(obv_diffs_s1[i] / scale * 10.0, 2)
+        obv_prv = round(obv_diffs_s1[i - 1] / scale * 10.0, 2)
+        obv_prv2 = round(obv_diffs_s1[i - 2] / scale * 10.0, 2) if i >= 2 else obv_prv
+        obv_bull = obv_cur >= 0
+        obv_imp = obv_cur > obv_prv
+        obv_sus_imp = obv_imp and (obv_prv >= obv_prv2)
+
+        # Exact VP120 & price structure at day i
+        sub_bars = bars[: i + 1]
+        vp_i = _calc_volume_profile_120(sub_bars, lookback=120, bins=40)
+        struct_i = _analyze_price_structure(sub_bars, ma20, vp_i)
+        atr_i = atr_arr[i]
+        dist_atr_i = round((c - ma20) / atr_i, 2) if (ma20 and atr_i and atr_i > 0) else None
+        obv_dict_i = {"zone": "bull" if obv_bull else "bear", "improving": obv_imp}
+        kc_i = _classify_k_candle(sub_bars, ma20, dist_atr_i, vp_i, obv_dict_i, rvol20, struct_i)
+
+        # --- S1 6 Pillars ---
+        s_trend = 0
+        if ma20 and c >= ma20:
+            s_trend += 8
+        if ma20 and ma20_prev and ma20 >= ma20_prev:
+            s_trend += 3
+        if ma120 and c >= ma120:
+            s_trend += 4
+        elif ma47 and c >= ma47:
+            s_trend += 2
+        if struct_i["trend"] == "uptrend":
+            s_trend += 5
+        elif struct_i["trend"] == "range":
+            s_trend += 2
+        if struct_i["retest_held"]:
+            s_trend += 5
+        elif struct_i["broke_box_up"]:
+            s_trend += 2
+        s_trend = min(25, s_trend)
+
+        if vp_i.get("available"):
+            zc = vp_i["zone_code"]
+            s_vp = 15 if zc == "above_vah" else (12 if zc == "in_value_above_poc" else (4 if zc == "in_value_below_poc" else 0))
+        else:
+            zc = ""
+            s_vp = 7
+
+        s_rs = 0
+        if rs_20d_tw is not None and rs_20d_otc is not None:
+            if rs_20d_tw > 0 and rs_20d_otc > 0:
+                s_rs += 12
+                rs_state = "beat_both"
+            elif rs_20d_tw < 0 and rs_20d_otc < 0:
+                rs_state = "lag_both"
+            else:
+                s_rs += 6
+                rs_state = "divergent"
+        elif rs_20d_tw is not None:
+            if rs_20d_tw > 0:
+                s_rs += 10
+                rs_state = "beat_both"
+            else:
+                rs_state = "lag_both"
+        else:
+            rs_state = "divergent"
+        if rs_5d_tw is not None and rs_5d_otc is not None:
+            if rs_5d_tw > 0 and rs_5d_otc > 0:
+                s_rs += 6
+            elif rs_5d_tw > 0 or rs_5d_otc > 0:
+                s_rs += 3
+        if ret_20d is not None and ret_20d > 0:
+            s_rs += 2
+        s_rs = min(20, s_rs)
+
+        if obv_bull:
+            s_obv = 8 + (7 if obv_imp else 2)
+        else:
+            s_obv = 4 if obv_sus_imp else (3 if obv_imp else 0)
+
+        is_up = c >= prev_c
+        if rvol20 is not None:
+            if is_up and rvol20 >= 1.15:
+                s_vol = 12
+            elif is_up and rvol20 >= 0.85:
+                s_vol = 8
+            elif (not is_up) and rvol20 <= 0.85 and ma20 and c >= ma20:
+                s_vol = 8
+            elif rvol20 < 0.5:
+                s_vol = 1 if (not is_up) else 3
+            elif (not is_up) and rvol20 >= 1.3:
+                s_vol = 0
+            else:
+                s_vol = 5
+            if rvol47 is not None and is_up and rvol47 >= 1.05:
+                s_vol = min(15, s_vol + 3)
+        else:
+            s_vol = 5
+
+        tw_ok = bool(tw_m["ret_20d"] is not None and tw_m["ret_20d"] > 0 and tw_m["dist_ma20"] is not None and tw_m["dist_ma20"] >= 0)
+        otc_ok = bool(otc_m["ret_20d"] is not None and otc_m["ret_20d"] > 0 and otc_m["dist_ma20"] is not None and otc_m["dist_ma20"] >= 0)
+        s_env = 6 if (tw_ok and otc_ok) else (3 if (tw_ok or otc_ok) else 0)
+        adx_i, pdi_i, mdi_i = adx_arr[i], pdi_arr[i], mdi_arr[i]
+        if adx_i is not None and pdi_i is not None and mdi_i is not None:
+            if pdi_i > mdi_i and adx_i >= 20:
+                s_env += 4
+            elif pdi_i > mdi_i:
+                s_env += 2
+        s_env = min(10, s_env)
+
+        s1_score = int(s_trend + s_vp + s_rs + s_obv + s_vol + s_env)
+        s1_conf = bool(
+            ma20 and c >= ma20 and struct_i["retest_held"] and kc_i["color"] != "black"
+            and (obv_bull or obv_imp) and (rvol20 is None or rvol20 >= 0.65)
+        )
+        s1_a = 1 if (rs_state == "beat_both" and s1_conf) else 0
+
+        # --- S2 Cracked TV V8.1 ---
+        s2_obv_val = round(obv_z[i], 1)
+        s2_obv_sig_val = obv_z_sig[i] if obv_z_sig[i] is not None else 0.0
+        if s2_obv_val > 0 and s2_obv_val > s2_obv_sig_val:
+            s2_obv_pts = 20
+        elif s2_obv_val > 0:
+            s2_obv_pts = 12
+        elif s2_obv_val > s2_obv_sig_val:
+            s2_obv_pts = 8
+        else:
+            s2_obv_pts = 0
+
+        s2_price = (10 if (ema20 and c > ema20) else 0) + (10 if (ma47 and c > ma47) else 0)
+        s2_rs = 20 if rs_state == "beat_both" else (0 if rs_state == "lag_both" else 10)
+        v20_inc_i = v20_inc_s[i]
+        rvol20_s2 = round(vols[i] / v20_inc_i, 2) if (v20_inc_i and v20_inc_i > 0) else None
+        s2_vol = 15 if (rvol20_s2 is not None and rvol20_s2 >= 2.0) else (10 if (rvol20_s2 is not None and rvol20_s2 >= 1.5) else 0)
+        s2_vp = 10 if zc == "above_vah" else (5 if zc in ("in_above_poc", "in_value_above_poc") else 0)
+        s2_env = 15 if (tw_ok and otc_ok) else (8 if (tw_ok or otc_ok) else 0)
+        s2_score = int(s2_price + s2_obv_pts + s2_rs + s2_vol + s2_vp + s2_env)
+
+        c_gt_e20 = bool(ema20 and c > ema20)
+        s20_gt_s47 = bool(ma20 and ma47 and ma20 > ma47)
+        if c_gt_e20 and s20_gt_s47 and s2_obv_val > 0:
+            v81_k = "y"
+        elif (not c_gt_e20) and s2_obv_val <= 0:
+            v81_k = "b"
+        else:
+            v81_k = "n"
+
+        # --- S3 H1_Blend50 ---
+        s3_score = int(round(max(0.0, min(100.0, w1 * float(s1_score) + w2 * float(s2_score)))))
+        mkt_ok = 1 if (tw_m["above_ma60"] is None or tw_m["above_ma60"]) else 0
+
+        history.append({
+            "d": dt,
+            "c": round(c, 2),
+            "s1": s1_score,
+            "s2": s2_score,
+            "s3": s3_score,
+            "k": v81_k,
+            "a": s1_a,
+            "mkt": mkt_ok,
+        })
+
+    return history
 
 
 def _fetch_benchmarks_by_region(region: str = "TW", force: bool = False) -> Dict[str, Any]:
@@ -2328,6 +2655,7 @@ def analyze_tw_stock(
     # 同步計算三軌策略（策略二 TV 原版 V8.1＋Signal Candles、策略三 26.5 年冠軍 H1_Blend50）與公司營業項目
     tri_data = None
     profile_data = {"industry": "", "business": "", "source": ""}
+    score_history: List[Dict[str, Any]] = []
     try:
         import tri_engine as _te
         tri_data = _te.compute_s2_s3_from_bars(
@@ -2342,6 +2670,12 @@ def analyze_tw_stock(
             kc15_ignited=bool(kc_signal.get("ignited")),
         )
         if not skip_mis:
+            score_history = _calc_score_history(
+                bars=bars,
+                twii_bars=bench["twii"]["bars"],
+                twoii_bars=bench["twoii"]["bars"],
+                max_days=120,
+            )
             prof_raw = _te.fetch_company_profile({
                 "symbol": info["symbol"],
                 "region": region,
@@ -2464,6 +2798,7 @@ def analyze_tw_stock(
         },
         "chart_60d": chart_bars,
         "chart_1y": chart_all,
+        "score_history": score_history,
     }
 
     _STOCK_CACHE[cache_key] = {"ts": now, "payload": payload}

@@ -926,19 +926,70 @@ async function triggerCloudScan() {
   if (cloudScanInFlight) return;
   const btn = document.getElementById('btnCloudScan');
   const prevGen = screenerData ? (screenerData.generated_at || '') : '';
+  const regionLabelMap = { TW: '🇹🇼 台股', US: '🇺🇸 美股', JP: '🇯🇵 日股' };
+  const regLbl = regionLabelMap[activeRegion] || activeRegion;
   cloudScanInFlight = true;
   if (btn) {
     btn.disabled = true;
     btn.textContent = '⏳ 觸發中…';
   }
-  showCloudBanner('⏳ 正在向雲端發送全市場重掃指令（台／美／日約 1,500 檔）…', 'info');
+  showCloudBanner('⏳ 正在向雲端發送重掃指令…', 'info');
 
   try {
     const resp = await fetch('/api/trigger-screener?source=web', { method: 'POST', cache: 'no-store' });
     const data = await resp.json();
     if (!resp.ok || !data.ok) {
+      // 若 Vercel 尚未設定 GH_DISPATCH_TOKEN，自動改走「免 Token 雲端即時重掃目前市場」確保按鈕隨時可用！
+      if (data && data.need_token) {
+        if (btn) btn.textContent = `⏳ 即時重掃 ${regLbl}…`;
+        showCloudBanner(
+          `⚡ 偵測到 Vercel 尚未設定 GH_DISPATCH_TOKEN，已自動啟動<b>免 Token 雲端即時重掃</b>（正在掃描 <b>${regLbl}</b> 全市場，約 8～30 秒，請勿關閉頁面）…`,
+          'info'
+        );
+        try {
+          const rLive = await fetch(`/api/rescan-region?region=${encodeURIComponent(activeRegion)}`, {
+            method: 'POST',
+            cache: 'no-store',
+          });
+          const liveData = await rLive.json();
+          if (rLive.ok && liveData && liveData.ok) {
+            if (!screenerData) screenerData = { ok: true, intl: {}, by_code: {} };
+            screenerData.generated_at = liveData.generated_at || screenerData.generated_at;
+            if (activeRegion === 'TW' && liveData.tw_patch) {
+              Object.assign(screenerData, liveData.tw_patch);
+            } else if ((activeRegion === 'US' || activeRegion === 'JP') && liveData.intl_data) {
+              if (!screenerData.intl) screenerData.intl = {};
+              screenerData.intl[activeRegion] = liveData.intl_data;
+            }
+            if (liveData.by_code) {
+              if (!screenerData.by_code) screenerData.by_code = {};
+              Object.assign(screenerData.by_code, liveData.by_code);
+            }
+            updateRegionBadges();
+            switchRegion(activeRegion, true);
+            const linkHtml = data.run_url
+              ? `　<a href="${data.run_url}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;">前往 GitHub Actions →</a>`
+              : '';
+            showCloudBanner(
+              `✅ <b>${regLbl}</b> 雲端即時重掃完成！共掃描 <b>${liveData.scanned_count || '--'}</b> 檔（耗時 ${liveData.elapsed_sec || '--'} 秒｜更新時間 ${liveData.generated_at || '--'}）。` +
+              `<br><span style="font-size:0.74rem;opacity:0.86;">註：此模式會即時刷新目前市場清單；若希望一鍵同時更新三市場並永久寫回 GitHub 跨裝置共享，於 Vercel 補設 <code>GH_DISPATCH_TOKEN</code> 即可。${linkHtml}</span>`,
+              'ok'
+            );
+          } else {
+            const linkHtml = data.run_url ? ` <a href="${data.run_url}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;">前往 GitHub Actions →</a>` : '';
+            showCloudBanner(`⚠️ 即時重掃逾時或失敗：${(liveData && liveData.error) || '請稍後重試'}${linkHtml}`, 'err');
+          }
+        } catch (liveErr) {
+          const linkHtml = data.run_url ? ` <a href="${data.run_url}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;">前往 GitHub Actions →</a>` : '';
+          showCloudBanner(`⚠️ 即時重掃連線中斷：${liveErr.message || liveErr}${linkHtml}`, 'err');
+        }
+        cloudScanInFlight = false;
+        if (btn) { btn.disabled = false; btn.textContent = '🚀 雲端重掃全市場'; }
+        return;
+      }
+
       const linkHtml = data.run_url ? ` <a href="${data.run_url}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;">前往 GitHub Actions →</a>` : '';
-      showCloudBanner(`⚠️ ${data.error || '觸發失敗'}${linkHtml}`, data.need_token ? 'warn' : 'err');
+      showCloudBanner(`⚠️ ${data.error || '觸發失敗'}${linkHtml}`, 'err');
       cloudScanInFlight = false;
       if (btn) { btn.disabled = false; btn.textContent = '🚀 雲端重掃全市場'; }
       return;

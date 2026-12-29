@@ -92,6 +92,7 @@ def _proxy_remote_vault(method: str, api_path: str, environ: Dict[str, Any], bod
         return "502 Bad Gateway", {"ok": False, "error": f"無法連線雲端保險箱：{e}"}
 
 _RUNTIME_TOP10: Dict[str, Any] = {}
+_RUNTIME_REGION_CACHE: Dict[str, Dict[str, Any]] = {}
 _LIVE_CACHE: Dict[str, Dict[str, Any]] = {}
 _LIVE_CACHE_TTL_SEC = 20.0
 _LAST_SCREENER_TRIGGER_TS = 0.0
@@ -295,18 +296,41 @@ def _trigger_github_screener(source: str = "web") -> Dict[str, Any]:
         return {"ok": False, "error": f"無法連線 GitHub API：{e}", "run_url": run_url}
 
 
+def _load_merged_screener() -> Optional[Dict[str, Any]]:
+    scr_path = os.path.join(ROOT_DIR, "daily_screener.json")
+    if not os.path.isfile(scr_path):
+        return None
+    try:
+        with open(scr_path, encoding="utf-8") as f:
+            doc = json.load(f)
+    except Exception:
+        return None
+    if not isinstance(doc, dict) or not doc.get("ok"):
+        return doc
+    if _RUNTIME_REGION_CACHE:
+        for reg, patch in _RUNTIME_REGION_CACHE.items():
+            if not isinstance(patch, dict) or not patch.get("ok"):
+                continue
+            if patch.get("generated_at"):
+                doc["generated_at"] = patch["generated_at"]
+            if reg == "TW" and isinstance(patch.get("tw_patch"), dict):
+                doc.update(patch["tw_patch"])
+            elif reg in ("US", "JP") and isinstance(patch.get("intl_data"), dict):
+                doc.setdefault("intl", {})[reg] = patch["intl_data"]
+            if isinstance(patch.get("by_code"), dict):
+                doc.setdefault("by_code", {}).update(patch["by_code"])
+    return doc
+
+
 def _load_top10_snapshot() -> Dict[str, Any]:
     """永遠優先從 daily_screener.json 即時衍生 Top 10，確保四個頁面 100% 單一真相來源零落差。"""
-    scr_path = os.path.join(ROOT_DIR, "daily_screener.json")
-    if os.path.isfile(scr_path):
-        try:
-            from screener_engine import build_top10_from_screener
-            with open(scr_path, encoding="utf-8") as f:
-                scr_doc = json.load(f)
-            if scr_doc and scr_doc.get("ok"):
-                return build_top10_from_screener(scr_doc)
-        except Exception:
-            pass
+    try:
+        from screener_engine import build_top10_from_screener
+        scr_doc = _load_merged_screener()
+        if scr_doc and scr_doc.get("ok"):
+            return build_top10_from_screener(scr_doc)
+    except Exception:
+        pass
     snap_path = os.path.join(ROOT_DIR, "top10_snapshot.json")
     if os.path.isfile(snap_path):
         with open(snap_path, encoding="utf-8") as f:
@@ -494,11 +518,29 @@ def app(environ, start_response):
         except Exception as e:
             return _json_response(start_response, {"ok": False, "error": str(e)}, status="500 Internal Server Error", cors=cors)
 
+    if path in ("/api/rescan-region", "/api/rescan-region/") and method == "POST":
+        region = (qs.get("region", ["TW"])[0] or "TW").strip().upper()
+        if region not in ("TW", "US", "JP"):
+            region = "TW"
+        try:
+            from screener_engine import run_single_region_scan
+            res = run_single_region_scan(region=region, max_workers=22)
+            if res and res.get("ok"):
+                _RUNTIME_REGION_CACHE[region] = res
+            return _json_response(start_response, res, cors=cors)
+        except Exception as e:
+            return _json_response(start_response, {"ok": False, "error": f"雲端即時重掃失敗：{e}"}, status="500 Internal Server Error", cors=cors)
+
     if path in ("/api/trigger-screener", "/api/trigger-screener/"):
         source = (qs.get("source", [""])[0] or ("web" if method == "POST" else "cron")).strip()
         res = _trigger_github_screener(source=source)
         status_str = "200 OK" if res.get("ok") else ("503 Service Unavailable" if res.get("need_token") else "500 Internal Server Error")
         return _json_response(start_response, res, status=status_str, cors=cors)
+
+    if path == "/daily_screener.json" and _RUNTIME_REGION_CACHE:
+        merged = _load_merged_screener()
+        if merged:
+            return _json_response(start_response, merged, cors=cors)
 
     # 7. Static Pages & Assets
     route_info = STATIC_ROUTES.get(path)

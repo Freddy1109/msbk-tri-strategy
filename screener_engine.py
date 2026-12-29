@@ -1922,6 +1922,237 @@ def run_full_market_scan(max_workers: int = 12, save: bool = True) -> Dict[str, 
     return payload
 
 
+def run_single_region_scan(region: str = "TW", max_workers: int = 22) -> Dict[str, Any]:
+    """
+    雲端單一市場即時重掃（供 Vercel Serverless 免 GH_DISPATCH_TOKEN 直接執行，耗時約 6~30 秒）：
+    - region == "US"：重掃美股 S&P500 + Nasdaq100/SOX + 32 檔 ETF + 雲端自選
+    - region == "JP"：重掃日股日經 225 + AI 半導體材料 + 雲端自選
+    - region == "TW"：重掃台股上市櫃活躍池 + ETF 雷達 + 雲端自選
+    """
+    reg = (region or "TW").strip().upper()
+    if reg not in ("TW", "US", "JP"):
+        reg = "TW"
+    t0 = time.time()
+    existing_doc = _load_existing_screener()
+    custom_wl = _fetch_user_custom_watchlist()
+    lamp_short_map = {
+        "buy": "買進",
+        "trial": "試單",
+        "hold_no_chase": "續抱勿追",
+        "sell_alert": "警戒",
+        "wait": "觀望",
+    }
+    now_str = datetime.datetime.now(TZ_TAIPEI).strftime("%Y-%m-%d %H:%M:%S")
+
+    if reg in ("US", "JP"):
+        bench = _fetch_benchmarks_by_region(reg, force=True)
+        univ = US_UNIVERSE if reg == "US" else JP_UNIVERSE
+        etf_u = US_ETF_UNIVERSE if reg == "US" else None
+        res_intl = _scan_intl_market(
+            reg,
+            univ,
+            custom_wl.get(reg, []),
+            bench,
+            lamp_short_map,
+            max_workers=max_workers,
+            etf_universe=etf_u,
+            existing_doc=existing_doc,
+        )
+        by_code_delta = res_intl.pop("_by_code", {})
+        return {
+            "ok": True,
+            "region": reg,
+            "generated_at": now_str,
+            "elapsed_sec": round(time.time() - t0, 1),
+            "scanned_count": res_intl.get("scanned_count", 0),
+            "intl_data": res_intl,
+            "by_code": by_code_delta,
+        }
+
+    # region == "TW"
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+        f_bench = ex.submit(_fetch_benchmarks, True)
+        f_margin = ex.submit(_fetch_margin_monitor, True)
+        extra_tw = {str(x.get("code", "")).strip() for x in custom_wl.get("TW", []) if x.get("code")}
+        f_univ = ex.submit(_discover_liquid_universe, extra_tw)
+        bench = f_bench.result()
+        margin_meta = f_margin.result()
+        universe = f_univ.result()
+
+    def _scan_one(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        try:
+            res = analyze_tw_stock(
+                item["info"]["code"],
+                force=True,
+                prefetched_info=item["info"],
+                prefetched_bench=bench,
+                prefetched_margin=margin_meta,
+                skip_mis=True,
+                official_bar=item.get("official_bar"),
+            )
+            if not res.get("ok"):
+                return None
+            return _compact_row(
+                res,
+                item["turnover_m"],
+                is_etf=bool(item.get("is_etf")),
+                etf_cat=str(item.get("etf_cat") or ""),
+            )
+        except Exception:
+            return None
+
+    rows: List[Dict[str, Any]] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as ex:
+        for row in ex.map(_scan_one, universe):
+            if row is not None:
+                rows.append(row)
+
+    twii_m = _summarize_index_metrics(bench["twii"]["bars"])
+    twoii_m = _summarize_index_metrics(bench["twoii"]["bars"])
+    stock_rows = [r for r in rows if not r.get("is_etf")]
+    etf_radar = [r for r in rows if r.get("is_etf")]
+    etf_radar.sort(key=lambda r: _etf_sort_key(r, "TW"))
+    etf_green_cnt = sum(1 for r in etf_radar if r["lamp"] == "buy")
+    tw_mkt_open = bool(twii_m.get("above_ma60"))
+
+    green_buy = [r for r in stock_rows if r["lamp"] == "buy"]
+    green_buy.sort(
+        key=lambda r: (
+            0 if r.get("kc_ignited") else 1,
+            r["dist_ma20_atr"] if r["dist_ma20_atr"] is not None else 99.0,
+            -r["score"],
+        ),
+    )
+    strong_candidates = [
+        r for r in stock_rows
+        if r["matrix_code"] == "A" and r["score"] >= 70 and r["gates"].get("margin_chip", True)
+    ]
+    strong_candidates.sort(
+        key=lambda r: (
+            0 if r["lamp"] == "buy" else 1,
+            0 if (tw_mkt_open or r.get("above_ma47")) else 1,
+            0 if r.get("kc_ignited") else 1,
+            0 if r["gates"].get("overheat_atr", False) else 1,
+            r["dist_ma20_atr"] if r["dist_ma20_atr"] is not None else 99.0,
+            -r["score"],
+        ),
+    )
+
+    def _ov_tier_tw(r):
+        if r.get("chase_status") == "allow_half":
+            return 3
+        if r.get("kc_ignited"):
+            return 2
+        if r.get("chase_status") == "locked_bear":
+            return 1
+        return 0
+
+    overheat_hold = [r for r in stock_rows if r["lamp"] == "hold_no_chase"]
+    overheat_hold.sort(
+        key=lambda r: (
+            _ov_tier_tw(r),
+            r["score"],
+            r["rs20_twii"] if r["rs20_twii"] is not None else -999,
+            r["turnover_m"],
+        ),
+        reverse=True,
+    )
+    strong_codes = {r["code"] for r in strong_candidates}
+    trial_watch = [
+        r for r in stock_rows
+        if r["code"] not in strong_codes
+        and r["lamp"] != "hold_no_chase"
+        and r["gates"].get("margin_chip", True)
+        and (
+            (r["score"] >= 58 and r["matrix_code"] in ("A", "B", "C", "DIV-OK"))
+            or r["score"] >= 68
+        )
+    ]
+    trial_watch.sort(key=lambda r: (r["score"], r["rs20_twii"] or -999, r["turnover_m"]), reverse=True)
+    trial_watch = trial_watch[:60]
+
+    margin_alerts = [r for r in stock_rows if r["margin_mr"] is not None and r["margin_mr"] < 140.0]
+    margin_alerts.sort(key=lambda r: (r["margin_mr"], r["margin_mc"] or 0))
+    margin_alerts = margin_alerts[:80]
+
+    by_code_delta: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        is_sc = (r["code"] in strong_codes) or (bool(r.get("is_etf")) and r["matrix_code"] == "A" and r["score"] >= 70)
+        by_code_delta[r["code"]] = {
+            "s": r["score"], "l": r["lamp"], "e": r["lamp_emoji"],
+            "lbl": lamp_short_map.get(r["lamp"], "觀望"),
+            "sc": 1 if is_sc else 0, "mx": r["matrix_code"],
+            "ed": r["elapsed_days"] if r["signal_active"] else None,
+            "sp": r["since_signal_pct"] if r["signal_active"] else None,
+            "atr": r["dist_ma20_atr"], "kc": 1 if r.get("kc_ignited") else 0,
+            "mr": r["margin_mr"], "st": r["stop_price"],
+            "s2": r.get("s2_score"), "l2": r.get("s2_lamp"), "k2": r.get("s2_k"),
+            "s3": r.get("s3_score"), "l3": r.get("s3_lamp"),
+            "e3": r.get("s3_emoji"), "lbl3": r.get("s3_label"),
+        }
+
+    date_counts: Dict[str, int] = {}
+    for r in rows:
+        d = r["date"]
+        date_counts[d] = date_counts.get(d, 0) + 1
+    data_date = max(date_counts.items(), key=lambda x: x[1])[0] if date_counts else (twii_m.get("date") or "")
+
+    tw_top5_fund, tw_top5_rej = _enrich_top5_fundamentals("TW", green_buy, strong_candidates, trial_watch, market_gate_open=tw_mkt_open)
+    tw_prev_snap = _extract_prev_snapshot(existing_doc, "TW", data_date)
+    tw_top5_changes = _annotate_top5_changes(
+        "TW", tw_top5_fund, tw_top5_rej, tw_prev_snap,
+        green_buy, strong_candidates, overheat_hold, trial_watch, margin_alerts, by_code_delta, tw_mkt_open,
+    )
+    tw_tri_views = _build_tri_strategy_views("TW", stock_rows, tw_mkt_open)
+    elapsed = round(time.time() - t0, 1)
+
+    return {
+        "ok": True,
+        "region": "TW",
+        "generated_at": now_str,
+        "elapsed_sec": elapsed,
+        "scanned_count": len(rows),
+        "tw_patch": {
+            "generated_at": now_str,
+            "data_date": data_date,
+            "scan_duration_sec": elapsed,
+            "scanned_count": len(rows),
+            "stock_scanned": len(stock_rows),
+            "etf_scanned": len(etf_radar),
+            "twse_scanned": sum(1 for r in rows if r["tw_market"] == "tse"),
+            "tpex_scanned": sum(1 for r in rows if r["tw_market"] == "otc"),
+            "market": {
+                "twii": twii_m,
+                "twoii": twoii_m,
+                "market_gate_open": bool(twii_m.get("above_ma60")),
+                "margin_date": (margin_meta or {}).get("date", ""),
+                "margin_markets": (margin_meta or {}).get("markets") or {},
+            },
+            "counts": {
+                "green_buy": len(green_buy),
+                "strong_candidates": len(strong_candidates),
+                "overheat_hold": len(overheat_hold),
+                "trial_watch": len(trial_watch),
+                "margin_alerts": len(margin_alerts),
+                "etf_radar": len(etf_radar),
+                "etf_green": etf_green_cnt,
+            },
+            "top5_fundamentals": tw_top5_fund,
+            "top5_rejected": tw_top5_rej,
+            "top5_changes": tw_top5_changes,
+            "prev_top5_snapshot": tw_prev_snap,
+            "green_buy": green_buy,
+            "strong_candidates": strong_candidates[:80],
+            "overheat_hold": overheat_hold[:100],
+            "trial_watch": trial_watch,
+            "margin_alerts": margin_alerts,
+            "etf_radar": etf_radar,
+            "strategies": tw_tri_views,
+        },
+        "by_code": by_code_delta,
+    }
+
+
 def build_top10_from_screener(doc: Dict[str, Any]) -> Dict[str, Any]:
     """
     單一真相來源（Single Source of Truth）：

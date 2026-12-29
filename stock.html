@@ -385,6 +385,32 @@
       font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
+    .vp-sync-note {
+      font-size: 0.71rem; color: #94a3b8; padding: 2px 4px 6px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .score-trend-kpis {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 9px;
+    }
+    @media (max-width: 720px) { .score-trend-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .st-kpi {
+      background: #111b2e; border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 10px;
+    }
+    .st-kpi-k { font-size: 0.7rem; color: #94a3b8; margin-bottom: 2px; }
+    .st-kpi-v { font-size: 0.92rem; font-weight: 900; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    .st-kpi-s { font-size: 0.69rem; color: #94a3b8; margin-top: 2px; }
+    .st-series-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    }
+    .st-series-btn {
+      appearance: none; background: #111b2e; border: 1px solid var(--border);
+      color: #cbd5e1; border-radius: 999px; padding: 3px 9px;
+      font-size: 0.72rem; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.14s ease;
+    }
+    .st-series-btn.off { opacity: 0.36; filter: grayscale(0.7); }
+    .st-series-dot { width: 9px; height: 3px; border-radius: 2px; display: inline-block; }
     .chart-legend {
       display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.73rem; color: var(--muted);
       margin-bottom: 6px; padding: 0 4px;
@@ -1238,6 +1264,35 @@
         <div class="pillar-grid" id="pillarGrid"></div>
       </section>
 
+      <!-- 2b. 60–120 Day Tri-Strategy Score Trend Chart -->
+      <section class="card" id="scoreTrendCard" data-block-id="score_trend">
+        <div class="card-hd">
+          <h2 class="card-title" id="scoreTrendTitle">📉 近 60 日三軌評分趨勢（S3 雙強融合 ∥ S1 原版 ∥ S2 破解）</h2>
+          <span class="badge info" id="scoreTrendBadge">60日趨勢</span>
+        </div>
+        <div class="score-trend-kpis" id="scoreTrendKpis"></div>
+        <div class="chart-box">
+          <div class="chart-toolbar">
+            <div class="range-pills" id="scoreRangeBar" role="tablist" aria-label="評分趨勢區間">
+              <button type="button" class="range-btn active" data-sdays="60" onclick="setScoreTrendRange(60)">60日 · 3M</button>
+              <button type="button" class="range-btn" data-sdays="90" onclick="setScoreTrendRange(90)">90日 · 4.5M</button>
+              <button type="button" class="range-btn" data-sdays="120" onclick="setScoreTrendRange(120)">120日 · 6M</button>
+            </div>
+            <div class="st-series-bar" id="scoreSeriesBar">
+              <button type="button" class="st-series-btn" data-series="s3" onclick="toggleScoreSeries('s3')"><span class="st-series-dot" style="background:#facc15;"></span>🏆 S3 融合</button>
+              <button type="button" class="st-series-btn" data-series="s1" onclick="toggleScoreSeries('s1')"><span class="st-series-dot" style="background:#34d399;"></span>🟢 S1 原版</button>
+              <button type="button" class="st-series-btn" data-series="s2" onclick="toggleScoreSeries('s2')"><span class="st-series-dot" style="background:#38bdf8;"></span>🟡 S2 破解</button>
+              <button type="button" class="st-series-btn" data-series="px" onclick="toggleScoreSeries('px')"><span class="st-series-dot" style="background:#94a3b8;"></span>收盤價對照</button>
+            </div>
+          </div>
+          <div class="chart-tip" id="scoreTrendTip">移動滑鼠或輕點圖表可檢視每日 S3／S1／S2 分數、收盤價與 K 棒狀態</div>
+          <div id="scoreTrendContainer"></div>
+          <div class="vp-sync-note">
+            <span>底條色塊：<b style="color:#facc15;">■ 黃K多方</b>（S2 原版達標）｜<b style="color:#fb7185;">■ 黑K出場</b>（破 EMA20 且 OBV≤0）｜虛線為 65 分（S3）／70 分（S1）強勢門檻</span>
+          </div>
+        </div>
+      </section>
+
       <!-- 3. Multi-Timeframe K-Line Chart + Volume Profile -->
       <section class="card" data-block-id="chart">
         <div class="card-hd">
@@ -1253,6 +1308,9 @@
               <button type="button" class="range-btn" data-days="250" onclick="setChartRange(250)">1Y · 全年</button>
             </div>
             <div class="chart-range-meta" id="chartRangeMeta"></div>
+          </div>
+          <div class="vp-sync-note" id="vpSyncNote">
+            <span>📐 POC／VAH／VAL 與右側分價量柱狀圖會隨上方週期即時重算（40 價位桶、70% 成交量價值區）；上方 MSBK 評分卡固定採標準 120 日基準。</span>
           </div>
           <div class="chart-legend">
             <span class="lg-item"><span class="lg-sw" style="background:#f59e0b;"></span>MA20 月線</span>
@@ -2088,7 +2146,8 @@ function renderDashboard(data) {
     `;
   }).join('');
 
-  // Chart
+  // Score Trend Chart (60–120d S3/S1/S2 history) & K-Line Chart (dynamic VP)
+  renderScoreTrend();
   const vp = ind.vp120;
   document.getElementById('vpTag').textContent = vp && vp.available
     ? `${vp.zone_label} · ${vp.side_label} (${fmtSigned(vp.dist_poc_pct, '%')})`
@@ -2577,6 +2636,82 @@ function setChartRange(days) {
   if (currentData) renderCurrentChart();
 }
 
+function computeVolumeProfile(bars, bins = 40) {
+  if (!Array.isArray(bars) || bars.length < 5) return { available: false };
+  let minP = Infinity, maxP = -Infinity;
+  for (const b of bars) {
+    if (b.l < minP) minP = b.l;
+    if (b.h > maxP) maxP = b.h;
+  }
+  if (!Number.isFinite(minP) || !Number.isFinite(maxP) || maxP <= minP) {
+    return { available: false };
+  }
+  const step = (maxP - minP) / bins;
+  const hist = new Array(bins).fill(0);
+  let totalVol = 0;
+  for (const b of bars) {
+    const v = Number(b.v) || 0;
+    if (v <= 0) continue;
+    const loI = Math.max(0, Math.min(bins - 1, Math.floor((b.l - minP) / step)));
+    const hiI = Math.max(0, Math.min(bins - 1, Math.floor((b.h - minP) / step)));
+    const share = v / (hiI - loI + 1);
+    for (let idx = loI; idx <= hiI; idx++) hist[idx] += share;
+    totalVol += v;
+  }
+  if (totalVol <= 0) return { available: false };
+
+  let pocIdx = 0;
+  for (let i = 1; i < bins; i++) {
+    if (hist[i] > hist[pocIdx]) pocIdx = i;
+  }
+  const targetVol = totalVol * 0.70;
+  let cumVol = hist[pocIdx];
+  let loIdx = pocIdx, hiIdx = pocIdx;
+  while (cumVol < targetVol && (loIdx > 0 || hiIdx < bins - 1)) {
+    const upV = hiIdx + 1 < bins ? hist[hiIdx + 1] : -1;
+    const dnV = loIdx - 1 >= 0 ? hist[loIdx - 1] : -1;
+    if (upV >= dnV && hiIdx + 1 < bins) {
+      hiIdx += 1;
+      cumVol += hist[hiIdx];
+    } else if (loIdx - 1 >= 0) {
+      loIdx -= 1;
+      cumVol += hist[loIdx];
+    } else {
+      break;
+    }
+  }
+
+  const poc = Number((minP + (pocIdx + 0.5) * step).toFixed(2));
+  const vah = Number((minP + (hiIdx + 1.0) * step).toFixed(2));
+  const val = Number((minP + loIdx * step).toFixed(2));
+  const closeLast = bars[bars.length - 1].c;
+  const distPocPct = poc > 0 ? Number((((closeLast - poc) / poc) * 100).toFixed(2)) : 0;
+  let zoneLabel = '價值區內';
+  if (closeLast > vah) zoneLabel = '價值區上方';
+  else if (closeLast < val) zoneLabel = '價值區下方';
+  const sideLabel = closeLast >= poc ? '量峰上方' : '量峰下方';
+
+  const maxBinV = Math.max(...hist, 1e-9);
+  const profileBins = [];
+  for (let i = 0; i < bins; i++) {
+    profileBins.push({
+      price: Number((minP + (i + 0.5) * step).toFixed(2)),
+      ratio: Number((hist[i] / maxBinV).toFixed(3)),
+    });
+  }
+  return {
+    available: true,
+    lookback: bars.length,
+    vah,
+    poc,
+    val,
+    dist_poc_pct: distPocPct,
+    zone_label: zoneLabel,
+    side_label: sideLabel,
+    bins: profileBins,
+  };
+}
+
 function renderCurrentChart() {
   syncChartRangeButtons();
   if (!currentData) return;
@@ -2612,8 +2747,242 @@ function renderCurrentChart() {
     }
   }
 
-  const vp = currentData.indicators && currentData.indicators.vp120;
-  renderChart(activeChartBars, vp);
+  // Dynamically compute Volume Profile (POC / VAH / VAL) for the exact visible timeframe
+  let dynVp = computeVolumeProfile(activeChartBars, 40);
+  if ((!dynVp || !dynVp.available) && currentData.indicators && currentData.indicators.vp120) {
+    dynVp = currentData.indicators.vp120;
+  }
+  const vpTagEl = document.getElementById('vpTag');
+  if (vpTagEl) {
+    vpTagEl.textContent = (dynVp && dynVp.available)
+      ? `近 ${dynVp.lookback} 日分價量｜POC ${dynVp.poc}｜${dynVp.zone_label} (${fmtSigned(dynVp.dist_poc_pct, '%')})`
+      : '分價量計算中';
+  }
+  const syncNoteEl = document.getElementById('vpSyncNote');
+  if (syncNoteEl && dynVp && dynVp.available) {
+    const base120 = currentData.indicators && currentData.indicators.vp120;
+    const ref120Txt = (base120 && base120.available && dynVp.lookback !== base120.lookback)
+      ? `｜評分基準 120 日：POC <b>${base120.poc}</b>（VAL ${base120.val}～VAH ${base120.vah}）`
+      : '｜與 MSBK 120 日評分基準同步';
+    syncNoteEl.innerHTML = `<span>📐 目前採 <b>近 ${dynVp.lookback} 日</b> 40 價位桶重算（70% 成交量價值區）：VAH <b style="color:#38bdf8;">${dynVp.vah}</b> · POC <b style="color:#f472b6;">${dynVp.poc}</b> · VAL <b style="color:#38bdf8;">${dynVp.val}</b>${ref120Txt}</span>`;
+  }
+  renderChart(activeChartBars, dynVp);
+}
+
+// --- 60–120 Day Tri-Strategy Score Trend Chart ---
+const LS_SCORE_RANGE_KEY = 'msbk_score_trend_range_v1';
+let scoreTrendDays = (() => {
+  const saved = Number(localStorage.getItem(LS_SCORE_RANGE_KEY));
+  return [60, 90, 120].includes(saved) ? saved : 60;
+})();
+let scoreSeriesVis = { s3: true, s1: true, s2: true, px: true };
+let activeScoreHist = [];
+
+function syncScoreTrendControls() {
+  const rbar = document.getElementById('scoreRangeBar');
+  if (rbar) {
+    rbar.querySelectorAll('.range-btn').forEach(btn => {
+      const d = Number(btn.getAttribute('data-sdays'));
+      btn.classList.toggle('active', d === scoreTrendDays);
+    });
+  }
+  const sbar = document.getElementById('scoreSeriesBar');
+  if (sbar) {
+    sbar.querySelectorAll('.st-series-btn').forEach(btn => {
+      const k = btn.getAttribute('data-series');
+      btn.classList.toggle('off', !scoreSeriesVis[k]);
+    });
+  }
+}
+
+function setScoreTrendRange(days) {
+  if (![60, 90, 120].includes(days)) return;
+  scoreTrendDays = days;
+  try { localStorage.setItem(LS_SCORE_RANGE_KEY, String(days)); } catch (e) {}
+  syncScoreTrendControls();
+  renderScoreTrend();
+}
+
+function toggleScoreSeries(key) {
+  if (!(key in scoreSeriesVis)) return;
+  const activeCount = ['s3', 's1', 's2'].filter(k => scoreSeriesVis[k]).length;
+  if (key !== 'px' && scoreSeriesVis[key] && activeCount <= 1) return;
+  scoreSeriesVis[key] = !scoreSeriesVis[key];
+  syncScoreTrendControls();
+  renderScoreTrend();
+}
+
+function renderScoreTrend() {
+  syncScoreTrendControls();
+  const card = document.getElementById('scoreTrendCard');
+  const wrap = document.getElementById('scoreTrendContainer');
+  const kpiWrap = document.getElementById('scoreTrendKpis');
+  if (!card || !wrap || !currentData) return;
+
+  const fullHist = Array.isArray(currentData.score_history) ? currentData.score_history : [];
+  if (fullHist.length < 5) {
+    wrap.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8;font-size:0.82rem;">本檔歷史日線資料不足，暫無 60 日評分趨勢</div>';
+    if (kpiWrap) kpiWrap.innerHTML = '';
+    return;
+  }
+
+  activeScoreHist = fullHist.slice(Math.max(0, fullHist.length - scoreTrendDays));
+  const n = activeScoreHist.length;
+  const last = activeScoreHist[n - 1];
+  const prev5 = activeScoreHist[Math.max(0, n - 6)];
+  const d5S3 = last.s3 - prev5.s3;
+  const d5S1 = last.s1 - prev5.s1;
+  const s3Vals = activeScoreHist.map(x => x.s3);
+  const s3Max = Math.max(...s3Vals);
+  const s3Min = Math.min(...s3Vals);
+  const s3Avg = (s3Vals.reduce((a, b) => a + b, 0) / n).toFixed(1);
+
+  let streak65 = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    if (activeScoreHist[i].s3 >= 65) streak65 += 1;
+    else break;
+  }
+  const ykDays = activeScoreHist.filter(x => x.k === 'y').length;
+
+  const titleEl = document.getElementById('scoreTrendTitle');
+  if (titleEl) titleEl.textContent = `📉 近 ${n} 日三軌評分趨勢（S3 雙強融合 ∥ S1 原版 ∥ S2 破解）`;
+  const badgeEl = document.getElementById('scoreTrendBadge');
+  if (badgeEl) {
+    const trDir = d5S3 >= 5 ? '↗ 近5日轉強' : (d5S3 <= -5 ? '↘ 近5日轉弱' : '→ 近5日持平');
+    badgeEl.textContent = `S3 ${last.s3}分｜${trDir} (${d5S3 >= 0 ? '+' : ''}${d5S3})`;
+    badgeEl.className = `badge ${d5S3 >= 5 ? 'ok' : (d5S3 <= -5 ? 'danger' : 'info')}`;
+  }
+
+  if (kpiWrap) {
+    const d5Col = d5S3 > 0 ? '#4ade80' : (d5S3 < 0 ? '#fb7185' : '#cbd5e1');
+    const d5Txt = `${d5S3 >= 0 ? '+' : ''}${d5S3} 分`;
+    kpiWrap.innerHTML = `
+      <div class="st-kpi">
+        <div class="st-kpi-k">最新三軌分數（${last.d.slice(5)}）</div>
+        <div class="st-kpi-v" style="color:#facc15;">S3 ${last.s3} <span style="font-size:0.78rem;color:#34d399;">/ S1 ${last.s1}</span> <span style="font-size:0.78rem;color:#38bdf8;">/ S2 ${last.s2}</span></div>
+        <div class="st-kpi-s">${last.k === 'y' ? '🟡 黃K多方' : (last.k === 'b' ? '🔴 黑K出場' : '⚪ 觀察')}｜${last.a ? 'S1 A格確認' : 'S1 非A格'}</div>
+      </div>
+      <div class="st-kpi">
+        <div class="st-kpi-k">近 5 個交易日動能變化</div>
+        <div class="st-kpi-v" style="color:${d5Col};">S3 ${d5Txt}</div>
+        <div class="st-kpi-s">S1 ${d5S1 >= 0 ? '+' : ''}${d5S1} 分（基準 ${prev5.d.slice(5)} S3=${prev5.s3}）</div>
+      </div>
+      <div class="st-kpi">
+        <div class="st-kpi-k">近 ${n} 日 S3 高／低／均分</div>
+        <div class="st-kpi-v">${s3Max} <span style="color:#94a3b8;font-weight:600;">/</span> ${s3Min} <span style="color:#94a3b8;font-weight:600;">/</span> <span style="color:#38bdf8;">${s3Avg}</span></div>
+        <div class="st-kpi-s">目前位處區間 ${s3Max > s3Min ? Math.round(((last.s3 - s3Min) / (s3Max - s3Min)) * 100) : 50}% 分位</div>
+      </div>
+      <div class="st-kpi">
+        <div class="st-kpi-k">強勢延續力（≥65分 / 黃K）</div>
+        <div class="st-kpi-v" style="color:${streak65 > 0 ? '#4ade80' : '#cbd5e1'};">連 ${streak65} 日 ≥65分</div>
+        <div class="st-kpi-s">近 ${n} 日共有 ${ykDays} 日為黃K多方 (${Math.round((ykDays / n) * 100)}%)</div>
+      </div>
+    `;
+  }
+
+  const W = 760, H = 232;
+  const padL = 34, padR = 54, padT = 14, padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const stepX = n > 1 ? plotW / (n - 1) : plotW;
+  const xOf = i => padL + i * stepX;
+  const yScore = s => padT + ((100 - Math.max(0, Math.min(100, s))) / 100) * plotH;
+
+  const prices = activeScoreHist.map(x => x.c);
+  let pMin = Math.min(...prices), pMax = Math.max(...prices);
+  const pPad = (pMax - pMin) * 0.08 || 1;
+  pMin -= pPad; pMax += pPad;
+  const yPrice = p => padT + ((pMax - p) / (pMax - pMin)) * plotH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;touch-action:pan-y;">`;
+
+  const y65 = yScore(65), y70 = yScore(70);
+  svg += `<rect x="${padL}" y="${padT}" width="${plotW}" height="${(y65 - padT).toFixed(1)}" fill="rgba(250, 204, 21, 0.05)" />`;
+
+  [0, 25, 50, 75, 100].forEach(lv => {
+    const y = yScore(lv);
+    svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(148, 163, 184, ${lv === 50 ? '0.26' : '0.14'})" stroke-width="1" />`;
+    svg += `<text x="${padL - 5}" y="${(y + 3.5).toFixed(1)}" fill="#94a3b8" font-size="9.5" text-anchor="end">${lv}</text>`;
+  });
+
+  svg += `<line x1="${padL}" y1="${y70.toFixed(1)}" x2="${W - padR}" y2="${y70.toFixed(1)}" stroke="rgba(52, 211, 153, 0.55)" stroke-width="1" stroke-dasharray="4,3" />`;
+  svg += `<text x="${padL + 4}" y="${(y70 - 3).toFixed(1)}" fill="#34d399" font-size="8.8" font-weight="700">70分 S1門檻</text>`;
+  svg += `<line x1="${padL}" y1="${y65.toFixed(1)}" x2="${W - padR}" y2="${y65.toFixed(1)}" stroke="rgba(250, 204, 21, 0.6)" stroke-width="1" stroke-dasharray="3,3" />`;
+  svg += `<text x="${padL + 66}" y="${(y65 + 9.5).toFixed(1)}" fill="#facc15" font-size="8.8" font-weight="700">65分 S3門檻</text>`;
+
+  if (scoreSeriesVis.px) {
+    [0, 0.5, 1].forEach(frac => {
+      const pv = pMax - (pMax - pMin) * frac;
+      const py = padT + plotH * frac;
+      svg += `<text x="${W - padR + 5}" y="${(py + 3.5).toFixed(1)}" fill="#64748b" font-size="9">${pv.toFixed(pv >= 100 ? 0 : 1)}</text>`;
+    });
+    const pxPts = activeScoreHist.map((x, i) => `${xOf(i).toFixed(1)},${yPrice(x.c).toFixed(1)}`).join(' ');
+    svg += `<polyline fill="none" stroke="rgba(226, 232, 240, 0.30)" stroke-width="1.3" points="${pxPts}" />`;
+  }
+
+  if (scoreSeriesVis.s2) {
+    const s2Pts = activeScoreHist.map((x, i) => `${xOf(i).toFixed(1)},${yScore(x.s2).toFixed(1)}`).join(' ');
+    svg += `<polyline fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4,2" opacity="0.9" points="${s2Pts}" />`;
+  }
+
+  if (scoreSeriesVis.s1) {
+    const s1Pts = activeScoreHist.map((x, i) => `${xOf(i).toFixed(1)},${yScore(x.s1).toFixed(1)}`).join(' ');
+    svg += `<polyline fill="none" stroke="#34d399" stroke-width="1.8" opacity="0.95" points="${s1Pts}" />`;
+  }
+
+  if (scoreSeriesVis.s3) {
+    const s3Pts = activeScoreHist.map((x, i) => `${xOf(i).toFixed(1)},${yScore(x.s3).toFixed(1)}`).join(' ');
+    svg += `<polyline fill="none" stroke="#facc15" stroke-width="2.4" points="${s3Pts}" />`;
+    const lx = xOf(n - 1), ly = yScore(last.s3);
+    svg += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3.6" fill="#facc15" stroke="#080d1a" stroke-width="1.4" />`;
+  }
+
+  const ribY = padT + plotH + 5;
+  const ribW = Math.max(2, stepX * 0.72);
+  const tickStep = n <= 65 ? 12 : (n <= 95 ? 18 : 24);
+  activeScoreHist.forEach((x, i) => {
+    const cx = xOf(i);
+    if (x.k === 'y') {
+      svg += `<rect x="${(cx - ribW / 2).toFixed(1)}" y="${ribY}" width="${ribW.toFixed(1)}" height="5" rx="1" fill="#facc15" opacity="0.88" />`;
+    } else if (x.k === 'b') {
+      svg += `<rect x="${(cx - ribW / 2).toFixed(1)}" y="${ribY}" width="${ribW.toFixed(1)}" height="5" rx="1" fill="#fb7185" opacity="0.85" />`;
+    } else {
+      svg += `<rect x="${(cx - ribW / 2).toFixed(1)}" y="${ribY + 1.5}" width="${ribW.toFixed(1)}" height="2" fill="rgba(148,163,184,0.28)" />`;
+    }
+    const showTick = (i === 0) || (i === n - 1) || (i % tickStep === 0 && (n - 1 - i) >= Math.ceil(tickStep * 0.5));
+    if (showTick) {
+      const anchor = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle');
+      svg += `<text x="${cx.toFixed(1)}" y="${H - 6}" fill="#64748b" font-size="9.5" text-anchor="${anchor}">${x.d.slice(5)}</text>`;
+    }
+    const colX = i === 0 ? padL : (cx - stepX / 2);
+    const colW = (i === 0 || i === n - 1) ? (stepX / 2) : stepX;
+    svg += `<rect x="${colX.toFixed(1)}" y="${padT}" width="${Math.max(2, colW).toFixed(1)}" height="${plotH + 14}" fill="transparent" onmouseenter="showScoreTip(${i})" onclick="showScoreTip(${i})" />`;
+  });
+
+  svg += `<line id="stCrosshair" x1="-10" y1="${padT}" x2="-10" y2="${padT + plotH}" stroke="rgba(248,250,252,0.35)" stroke-width="1" stroke-dasharray="2,2" />`;
+  svg += `</svg>`;
+  wrap.innerHTML = svg;
+  showScoreTip(n - 1);
+}
+
+function showScoreTip(idx) {
+  if (!activeScoreHist || !activeScoreHist[idx]) return;
+  const x = activeScoreHist[idx];
+  const n = activeScoreHist.length;
+  const kTxt = x.k === 'y' ? '<b style="color:#facc15;">🟡 黃K多方</b>' : (x.k === 'b' ? '<b style="color:#fb7185;">🔴 黑K出場</b>' : '<span style="color:#94a3b8;">⚪ 觀察</span>');
+  const aTxt = x.a ? '<b style="color:#34d399;">A格</b>' : '<span style="color:#94a3b8;">非A格</span>';
+  const mktTxt = x.mkt ? '<span style="color:#4ade80;">大盤≥MA60</span>' : '<span style="color:#f59e0b;">大盤&lt;MA60</span>';
+  const tipEl = document.getElementById('scoreTrendTip');
+  if (tipEl) {
+    tipEl.innerHTML =
+      `<span style="color:#94a3b8;">${x.d}</span>　收 <b>${x.c}</b>　🏆 S3 <b style="color:#facc15;">${x.s3}</b>　🟢 S1 <b style="color:#34d399;">${x.s1}</b>　🟡 S2 <b style="color:#38bdf8;">${x.s2}</b>　${kTxt}　${aTxt}　${mktTxt}`;
+  }
+  const line = document.getElementById('stCrosshair');
+  if (line && n > 1) {
+    const cx = 34 + (idx * (760 - 34 - 54)) / (n - 1);
+    line.setAttribute('x1', cx.toFixed(1));
+    line.setAttribute('x2', cx.toFixed(1));
+  }
 }
 
 function renderChart(bars, vp) {
@@ -2632,7 +3001,7 @@ function renderChart(bars, vp) {
 
   let minP = Math.min(...bars.map(b => b.l));
   let maxP = Math.max(...bars.map(b => b.h));
-  if (vp && vp.available && bars.length >= 45) {
+  if (vp && vp.available && bars.length >= 10) {
     minP = Math.min(minP, vp.val);
     maxP = Math.max(maxP, vp.vah);
   }
@@ -2681,11 +3050,12 @@ function renderChart(bars, vp) {
       svg += `<rect x="${(W - padR - bw).toFixed(1)}" y="${(y - 2).toFixed(1)}" width="${bw.toFixed(1)}" height="3.8" fill="${isPoc ? 'rgba(244,114,182,0.45)' : 'rgba(56,189,248,0.14)'}" />`;
     });
 
-    // VAH / POC / VAL horizontal reference lines
+    // VAH / POC / VAL horizontal reference lines (labeled with active lookback window)
+    const lbTag = vp.lookback ? ` (${vp.lookback}日)` : '';
     const vpLines = [
-      { p: vp.vah, col: '#38bdf8', lbl: `VAH ${vp.vah}`, dash: '4,3' },
-      { p: vp.poc, col: '#f472b6', lbl: `POC ${vp.poc}`, dash: '5,2' },
-      { p: vp.val, col: '#38bdf8', lbl: `VAL ${vp.val}`, dash: '4,3' },
+      { p: vp.vah, col: '#38bdf8', lbl: `VAH ${vp.vah}${lbTag}`, dash: '4,3' },
+      { p: vp.poc, col: '#f472b6', lbl: `POC ${vp.poc}${lbTag}`, dash: '5,2' },
+      { p: vp.val, col: '#38bdf8', lbl: `VAL ${vp.val}${lbTag}`, dash: '4,3' },
     ];
     vpLines.forEach(ln => {
       if (ln.p >= minP && ln.p <= maxP) {
@@ -2822,6 +3192,7 @@ const BLOCK_DEFS = [
   { id: 'tri', label: '⚔️ 策略二（TV破解）＆ 策略三（26.5年冠軍）評價' },
   { id: 'golden', label: '🏆 策略一黃金四道濾網（含融資排雷燈）' },
   { id: 'pillars', label: '📊 策略一六大構面計分拆解' },
+  { id: 'score_trend', label: '📉 近 60–120 日三軌評分趨勢' },
   { id: 'chart', label: '📈 日 K 線 × MA20／MA47／MA120 × 分價量' },
   { id: 'rs', label: '⚖️ 兩市大盤與 RS 相對強弱' },
   { id: 'detail', label: '🔬 訊號、量能、波動與分價量細項' },
