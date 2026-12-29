@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#080d1a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="核心五雄" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+<title>🛡️ 核心五雄年線雷達｜0050・台積電・QQQ・SMH・AAPL</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --card: #111b2e;
+    --card2: #162238;
+    --border: #24334d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #facc15;
+    --ok: #34d399;
+    --warn: #f59e0b;
+    --danger: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(8, 13, 26, 0.94); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1380px; margin: 0 auto; padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand-title { font-size: 1.05rem; font-weight: 900; color: #f8fafc; letter-spacing: -0.01em; }
+  .brand-sub { font-size: 0.72rem; color: var(--muted); }
+  .nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn-ghost {
+    appearance: none; background: #111b2e; color: #e2e8f0;
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 6px 11px; font-size: 0.78rem; font-weight: 800; cursor: pointer;
+    transition: all 0.14s ease; white-space: nowrap;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: #fff; }
+  .btn-ghost.active {
+    background: rgba(250, 204, 21, 0.16); color: #fde047;
+    border-color: rgba(250, 204, 21, 0.55);
+  }
+
+  .wrap { max-width: 1380px; margin: 0 auto; padding: 14px 16px 40px; }
+  .page-ts-bar {
+    background: #111b2e; border: 1px solid #24334d; border-left: 4px solid #facc15;
+    border-radius: 10px; padding: 8px 12px; margin-bottom: 12px;
+    font-size: 0.78rem; color: #cbd5e1; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 15px 16px; margin-bottom: 14px;
+  }
+  .card-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .card-title { font-size: 0.98rem; font-weight: 900; color: #f8fafc; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    background: #162238; color: #cbd5e1; border: 1px solid #2e405e;
+  }
+  .badge.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.45); }
+  .badge.gold { background: rgba(250, 204, 21, 0.18); color: #fde047; border-color: rgba(250, 204, 21, 0.5); }
+  .badge.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(251, 191, 36, 0.48); }
+  .badge.info { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.48); }
+  .badge.danger { background: rgba(244, 63, 94, 0.2); color: #fda4af; border-color: rgba(251, 113, 133, 0.5); }
+
+  .hero-banner {
+    padding: 12px 14px; border-radius: 12px; font-size: 0.9rem; font-weight: 800;
+    line-height: 1.55; margin-bottom: 12px; border: 1px solid var(--border);
+    background: #162238; color: #f8fafc;
+  }
+  .hero-banner.ok { border-color: rgba(52, 211, 153, 0.5); background: rgba(16, 185, 129, 0.12); color: #a7f3d0; }
+  .hero-banner.warn { border-color: rgba(251, 191, 36, 0.5); background: rgba(245, 158, 11, 0.12); color: #fde68a; }
+  .hero-banner.info { border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.12); color: #bae6fd; }
+  .hero-banner.danger { border-color: rgba(251, 113, 133, 0.5); background: rgba(244, 63, 94, 0.12); color: #fecdd3; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-box {
+    background: #0c1426; border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .kpi-k { font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
+  .kpi-v { font-size: 1.12rem; font-weight: 900; color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .kpi-s { font-size: 0.7rem; color: #94a3b8; margin-top: 2px; }
+
+  /* Allocation Calculator */
+  .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  @media (max-width: 860px) { .preset-grid { grid-template-columns: 1fr; } }
+  .preset-card {
+    background: #0c1426; border: 1.5px solid var(--border); border-radius: 13px;
+    padding: 11px 13px; cursor: pointer; transition: all 0.15s ease; text-align: left;
+  }
+  .preset-card:hover { border-color: var(--accent); }
+  .preset-card.active {
+    border-color: var(--gold); background: rgba(250, 204, 21, 0.08);
+    box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.25);
+  }
+  .pc-name { font-size: 0.86rem; font-weight: 900; color: #f8fafc; margin-bottom: 5px; }
+  .pc-metrics { display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.74rem; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .pc-desc { font-size: 0.73rem; color: #94a3b8; line-height: 1.5; }
+
+  .cap-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #0c1426; border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 12px;
+  }
+  .cap-input {
+    width: 110px; background: #162238; color: #f8fafc; border: 1px solid #38bdf8;
+    border-radius: 8px; padding: 6px 10px; font-size: 0.94rem; font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip {
+    background: #162238; color: #cbd5e1; border: 1px solid #2e405e;
+    border-radius: 999px; padding: 4px 10px; font-size: 0.73rem; font-weight: 800; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); color: #fff; }
+
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid #1e2d45; text-align: right; white-space: nowrap; }
+  th { background: #162238; color: #cbd5e1; font-size: 0.73rem; font-weight: 800; }
+  th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2) { text-align: left; }
+  tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+  .up { color: #fb7185; }
+  .dn { color: #34d399; }
+
+  /* Core 5 Asset Cards */
+  .asset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .asset-grid { grid-template-columns: 1fr; } }
+  .asset-card {
+    background: #0c1426; border: 1.5px solid var(--border); border-radius: 14px;
+    padding: 13px 14px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .asset-card.rank-1 { border-color: rgba(250, 204, 21, 0.58); box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.16); }
+  .asset-card.rank-2 { border-color: rgba(52, 211, 153, 0.48); }
+  .asset-card.is-dip { border-color: rgba(56, 189, 248, 0.55); }
+  .ac-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .ac-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ac-code { font-size: 1.05rem; font-weight: 900; color: #f8fafc; }
+  .ac-name { font-size: 0.88rem; font-weight: 700; color: #cbd5e1; }
+  .ac-px { text-align: right; font-variant-numeric: tabular-nums; }
+  .ac-px-main { font-size: 1.1rem; font-weight: 900; color: #f8fafc; }
+  .ac-px-chg { font-size: 0.78rem; font-weight: 800; }
+
+  /* Band Gauge */
+  .gauge-wrap { background: #111b2e; border: 1px solid #1e2d45; border-radius: 10px; padding: 8px 10px; }
+  .gauge-hd { display: flex; justify-content: space-between; font-size: 0.72rem; color: #94a3b8; margin-bottom: 6px; }
+  .gauge-track {
+    position: relative; height: 10px; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(56,189,248,0.45) 0%, rgba(244,63,94,0.42) 32%, rgba(245,158,11,0.45) 48%, rgba(52,211,153,0.48) 65%, rgba(16,185,129,0.65) 100%);
+    margin: 6px 0 8px;
+  }
+  .gauge-mark {
+    position: absolute; top: -3px; bottom: -3px; width: 2px; background: rgba(248,250,252,0.5);
+  }
+  .gauge-dot {
+    position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%;
+    transform: translate(-50%, -50%); background: #facc15;
+    border: 2px solid #080d1a; box-shadow: 0 0 8px rgba(250,204,21,0.8);
+  }
+  .gauge-ticks {
+    display: flex; justify-content: space-between; font-size: 0.68rem; color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ac-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  @media (max-width: 520px) { .ac-metrics { grid-template-columns: repeat(2, 1fr); } }
+  .ac-m {
+    background: #111b2e; border: 1px solid #1e2d45; border-radius: 8px;
+    padding: 6px 8px; font-variant-numeric: tabular-nums;
+  }
+  .ac-mk { font-size: 0.67rem; color: #94a3b8; }
+  .ac-mv { font-size: 0.84rem; font-weight: 900; color: #f8fafc; margin-top: 1px; }
+
+  .ac-sig-box {
+    background: #111b2e; border: 1px solid #1e2d45; border-radius: 10px;
+    padding: 8px 10px; font-size: 0.76rem; line-height: 1.55; color: #cbd5e1;
+  }
+  .ac-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: 0.71rem; color: #94a3b8; border-top: 1px dashed #1e2d45; padding-top: 7px;
+  }
+  .loading-box {
+    text-align: center; padding: 40px 16px; color: #94a3b8; font-size: 0.9rem;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <div class="brand">
+        <span style="font-size:1.35rem;">🛡️</span>
+        <div>
+          <div class="brand-title">核心五雄年線雷達 ＆ 資金配置</div>
+          <div class="brand-sub">0050・台積電・QQQ・SMH・AAPL｜17～26 年實證寬帶年線 × 恐慌抄底 × 雙動能選 2</div>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a class="btn-ghost" href="/">🏠 三軌自選</a>
+        <a class="btn-ghost" href="/screener" style="color:#4ade80;border-color:rgba(34,197,94,0.42);">🟢 強勢股選股</a>
+        <a class="btn-ghost" href="/stock" style="color:#38bdf8;border-color:rgba(56,189,248,0.42);">🎯 個股體質評分</a>
+        <a class="btn-ghost" href="/top10.html">🏆 Top 10</a>
+        <a class="btn-ghost active" href="/core5">🛡️ 核心五雄</a>
+        <a class="btn-ghost" href="/portfolio.html" style="color:#c4b5fd;border-color:rgba(139,92,246,0.45);">💼 投資組合</a>
+        <button class="btn-ghost" id="btnRefresh" onclick="loadCore5(true)">↻ 刷新</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page-ts-bar" id="tsBar">
+      <span>⏰ 載入核心五雄即時報價與 MA200 年線資料中…</span>
+    </div>
+
+    <div id="loadingBox" class="card loading-box">⏳ 正在平行抓取 0050・2330・QQQ・SMH・AAPL 近 2 年日線與即時匯率…</div>
+
+    <div id="mainContent" style="display:none;">
+      <!-- 1. Hero Decision Summary -->
+      <section class="card">
+        <div class="card-hd">
+          <h2 class="card-title">🧭 本月核心五雄即時決策總覽</h2>
+          <span class="badge gold" id="fxBadge">USD/TWD --</span>
+        </div>
+        <div class="hero-banner" id="heroBanner">--</div>
+        <div class="kpi-grid" id="heroKpis"></div>
+      </section>
+
+      <!-- 2. Optimal Capital Allocation Calculator -->
+      <section class="card">
+        <div class="card-hd">
+          <h2 class="card-title">💰 實證報酬最大化｜買入資金比例與股數試算器</h2>
+          <span class="badge ok">核心五雄 × MSBK S3 雙軌免費午餐</span>
+        </div>
+        <div class="preset-grid" id="presetGrid"></div>
+        <div class="cap-bar">
+          <label for="totalCapInput" style="font-size:0.82rem;font-weight:800;color:#e2e8f0;">總操作資金（萬元台幣）：</label>
+          <input type="number" id="totalCapInput" class="cap-input" value="100" min="10" step="10" oninput="onCapChange()" />
+          <button class="chip" onclick="setCap(50)">50 萬</button>
+          <button class="chip" onclick="setCap(100)">100 萬</button>
+          <button class="chip" onclick="setCap(300)">300 萬</button>
+          <button class="chip" onclick="setCap(500)">500 萬</button>
+          <button class="chip" onclick="setCap(1000)">1,000 萬</button>
+          <span style="font-size:0.74rem;color:#94a3b8;margin-left:auto;" id="capFormulaNote">--</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>資金分倉 / 標的</th>
+                <th>目前指令與角色</th>
+                <th>佔總資金</th>
+                <th>建議投入 (台幣)</th>
+                <th>約當原幣 / 預估股數</th>
+              </tr>
+            </thead>
+            <tbody id="allocTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. Core 5 Live Radar Cards -->
+      <section class="card">
+        <div class="card-hd">
+          <h2 class="card-title">📊 五大核心標的即時年線 × RSI(14) 抄底 × 雙動能排名</h2>
+          <span class="badge info">依「3M+6M 複合動能 × MA200 護盾」排序</span>
+        </div>
+        <div class="asset-grid" id="assetGrid"></div>
+      </section>
+
+      <!-- 4. 17-26 Year Evidence Table -->
+      <section class="card">
+        <div class="card-hd">
+          <h2 class="card-title">📈 17～26 年含息還原實證對照表（為什麼這 5 檔不直接套 S1/S3）</h2>
+          <span class="badge">2000–2026 真實日 K 驗證</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>配置 / 標的策略</th>
+                <th>實測期間</th>
+                <th>年化 CAGR</th>
+                <th>最大回撤 MDD</th>
+                <th>Calmar (報酬/風險)</th>
+                <th>實戰定位</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="background:rgba(250,204,21,0.08);">
+                <td><b>🏆 核心 70%（五雄雙動能 60/40+抄底）＋ S3 衛星 30%</b></td>
+                <td>2009–2026 (16.6年)</td>
+                <td class="up"><b>+26.56%</b></td>
+                <td><b>-25.8%</b></td>
+                <td style="color:#facc15;"><b>1.030</b></td>
+                <td style="text-align:left;color:#6ee7b7;">CP 值總冠軍（報酬高於單押任一邊、回撤更低）</td>
+              </tr>
+              <tr>
+                <td><b>🚀 核心 60%（五雄雙動能 60/40+抄底）＋ S3 衛星 40%</b></td>
+                <td>2009–2026 (16.6年)</td>
+                <td class="up"><b>+26.71%</b></td>
+                <td>-27.0%</td>
+                <td style="color:#facc15;"><b>0.989</b></td>
+                <td style="text-align:left;color:#fde68a;">報酬極大化（18 年僅 3 年虧損，累計 51.1 倍）</td>
+              </tr>
+              <tr>
+                <td>🔥 核心 50% ＋ S3 衛星 50%</td>
+                <td>2009–2026 (16.6年)</td>
+                <td class="up"><b>+26.75%</b></td>
+                <td>-29.3%</td>
+                <td>0.912</td>
+                <td style="text-align:left;color:#cbd5e1;">絕對報酬最高點（累計 51.4 倍）</td>
+              </tr>
+              <tr>
+                <td>🛡️ 純五雄獨立寬帶年線（+2%/-3%＋深跌抄底 50%，各 20%）</td>
+                <td>2009–2026 (17.7年)</td>
+                <td>+21.53%</td>
+                <td><b>-24.4%</b></td>
+                <td>0.883</td>
+                <td style="text-align:left;color:#7dd3fc;">最省心低波動（18 年僅 1 年虧損！）</td>
+              </tr>
+              <tr>
+                <td>純五雄等權死抱（各 20% 買進持有）</td>
+                <td>2009–2026 (17.7年)</td>
+                <td>+23.61%</td>
+                <td>-33.0%</td>
+                <td>0.715</td>
+                <td style="text-align:left;color:#94a3b8;">對照基準（2022 單年大跌 -26.1%）</td>
+              </tr>
+              <tr>
+                <td>純 MSBK S3 衛星（台股全市場 4 檔各 25%）</td>
+                <td>2009–2026 (16.6年)</td>
+                <td>+25.30%</td>
+                <td>-41.6%</td>
+                <td>0.607</td>
+                <td style="text-align:left;color:#94a3b8;">全市場選飆股最強，但單獨操作波動較大</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;font-size:0.74rem;color:#94a3b8;line-height:1.6;">
+          <b>📌 操作紀律速記：</b>
+          ① <b>五雄雙動能模式</b>：每個月最後一個交易日收盤檢查一次排名，只持有前 2 名（60%／40%），避免日常雜訊頻繁換手；若全數跌破年線則保留現金，僅在出現 <code>RSI(14) ≤ 32</code> 或距年線 <code>≤ -15%</code> 恐慌深跌時撿鑽石抄底 50%。<br/>
+          ② <b>獨立寬帶年線模式</b>：各檔獨立監控，收盤站上 <code>MA200 × 1.02</code> 滿倉、跌破 <code>MA200 × 0.97</code> 撤退、深跌 <code>RSI ≤ 30</code> 或距年線 <code>≤ -18%</code> 先打 50% 抄底倉。<br/>
+          ③ <b>MSBK S3 衛星倉</b>：照「停車位法則」分 3～4 格，空出車位才去 <a href="/screener" style="color:#4ade80;text-decoration:underline;">🟢 強勢股選股</a> 補位，買進後嚴守 <code>MA47 / -8% / +15%→-3% 棘輪</code>。
+        </div>
+      </section>
+    </div>
+  </main>
+
+<script>
+const LS_CAP_KEY = 'msbk_core5_capital_v1';
+const LS_PRESET_KEY = 'msbk_core5_preset_v1';
+
+let core5Data = null;
+let selectedPresetId = localStorage.getItem(LS_PRESET_KEY) || 'best_calmar';
+let totalCapWan = (() => {
+  const v = Number(localStorage.getItem(LS_CAP_KEY));
+  return (Number.isFinite(v) && v >= 10) ? v : 100;
+})();
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function setCap(wan) {
+  totalCapWan = wan;
+  const inp = document.getElementById('totalCapInput');
+  if (inp) inp.value = wan;
+  try { localStorage.setItem(LS_CAP_KEY, String(wan)); } catch (e) {}
+  renderAllocationTable();
+}
+
+function onCapChange() {
+  const inp = document.getElementById('totalCapInput');
+  const v = Number(inp && inp.value);
+  if (Number.isFinite(v) && v > 0) {
+    totalCapWan = v;
+    try { localStorage.setItem(LS_CAP_KEY, String(v)); } catch (e) {}
+    renderAllocationTable();
+  }
+}
+
+function selectPreset(id) {
+  selectedPresetId = id;
+  try { localStorage.setItem(LS_PRESET_KEY, id); } catch (e) {}
+  renderPresets();
+  renderAllocationTable();
+}
+
+async function loadCore5(force = false) {
+  const btn = document.getElementById('btnRefresh');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 刷新中…'; }
+  try {
+    const r = await fetch('/api/core5' + (force ? '?force=1&t=' + Date.now() : '?t=' + Date.now()), { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || '載入失敗');
+    core5Data = d;
+    document.getElementById('loadingBox').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+    const inp = document.getElementById('totalCapInput');
+    if (inp) inp.value = totalCapWan;
+    renderAll();
+  } catch (e) {
+    document.getElementById('loadingBox').innerHTML = `<span style="color:#fb7185;">⚠️ 無法載入核心五雄即時資料：${esc(e.message || e)}</span>`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '↻ 刷新'; }
+  }
+}
+
+function renderAll() {
+  if (!core5Data) return;
+  const s = core5Data.summary || {};
+  document.getElementById('tsBar').innerHTML = `
+    <span>⏰ <b>即時更新時間</b>：<b>${esc(core5Data.generated_at)}</b>（耗時 ${core5Data.elapsed_sec}s｜台股 0050／2330 整合 TWSE 即時報價）</span>
+    <span style="color:#94a3b8;">建議每月最後交易日收盤檢視雙動能排名，平時僅檢查是否觸發寬帶年線或恐慌抄底線</span>
+  `;
+  document.getElementById('fxBadge').textContent = `USD/TWD ${core5Data.usd_twd}`;
+
+  const ban = document.getElementById('heroBanner');
+  ban.className = `hero-banner ${s.tone || 'info'}`;
+  ban.textContent = s.headline || '--';
+
+  document.getElementById('heroKpis').innerHTML = `
+    <div class="kpi-box">
+      <div class="kpi-k">站上 MA200 年線檔數</div>
+      <div class="kpi-v" style="color:${s.above_ma200_count >= 3 ? '#34d399' : (s.above_ma200_count >= 1 ? '#facc15' : '#fb7185')};">${s.above_ma200_count} / 5 檔</div>
+      <div class="kpi-s">符合「年線上＋6月正報酬」：${s.eligible_count} 檔</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-k">雙動能 Top-2 核心投入水位</div>
+      <div class="kpi-v" style="color:#facc15;">${s.rot_invested_pct}% <span style="font-size:0.78rem;color:#94a3b8;">/ 現金 ${s.rot_cash_pct}%</span></div>
+      <div class="kpi-s">17.7 年實測年化 +23.75%・MDD -27.4%</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-k">五檔獨立寬帶年線投入水位</div>
+      <div class="kpi-v" style="color:#38bdf8;">${s.ind_invested_pct}% <span style="font-size:0.78rem;color:#94a3b8;">/ 現金 ${s.ind_cash_pct}%</span></div>
+      <div class="kpi-s">17.7 年實測 MDD 僅 -24.4%（18年僅1年虧）</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-k">恐慌深跌抄底觸發（RSI≤30 / -18%）</div>
+      <div class="kpi-v" style="color:${s.deep_dip_count > 0 ? '#38bdf8' : '#cbd5e1'};">${s.deep_dip_count} 檔觸發</div>
+      <div class="kpi-s">未觸發前不猜底，嚴守紀律等訊號</div>
+    </div>
+  `;
+
+  renderPresets();
+  renderAllocationTable();
+  renderAssets();
+}
+
+function renderPresets() {
+  const presets = (core5Data && core5Data.allocation_presets) || [];
+  if (!presets.some(p => p.id === selectedPresetId) && presets.length) {
+    selectedPresetId = presets[0].id;
+  }
+  document.getElementById('presetGrid').innerHTML = presets.map(p => `
+    <button type="button" class="preset-card ${p.id === selectedPresetId ? 'active' : ''}" onclick="selectPreset('${p.id}')">
+      <div class="pc-name">${esc(p.name)}</div>
+      <div class="pc-metrics">
+        <span style="color:#fb7185;font-weight:900;">年化 ${esc(p.cagr)}</span>
+        <span style="color:#7dd3fc;">MDD ${esc(p.mdd)}</span>
+        <span style="color:#facc15;font-weight:800;">Calmar ${esc(p.calmar)}</span>
+        <span style="color:#94a3b8;">虧損 ${esc(p.neg_yrs)}</span>
+      </div>
+      <div class="pc-desc">${esc(p.desc)}</div>
+    </button>
+  `).join('');
+}
+
+function renderAllocationTable() {
+  if (!core5Data) return;
+  const presets = core5Data.allocation_presets || [];
+  const p = presets.find(x => x.id === selectedPresetId) || presets[0];
+  if (!p) return;
+
+  const totalTwd = totalCapWan * 10000;
+  const coreTwd = totalTwd * (p.core_pct / 100);
+  const satTwd = totalTwd * (p.sat_pct / 100);
+  const fx = core5Data.usd_twd || 32.5;
+  const assets = core5Data.assets || [];
+
+  document.getElementById('capFormulaNote').innerHTML =
+    `目前配置：<b>核心五雄 ${(coreTwd / 10000).toFixed(1)} 萬 (${p.core_pct}%)</b> ＋ <b>MSBK S3 衛星 ${(satTwd / 10000).toFixed(1)} 萬 (${p.sat_pct}%，分 ${p.sat_slots} 格車位)</b>`;
+
+  const rows = [];
+  let coreUsedTwd = 0;
+
+  assets.forEach(a => {
+    const wInCore = (p.core_mode === 'ind_20') ? (a.ind_weight || 0) : (a.rot_weight || 0);
+    const pctOfTotal = (p.core_pct / 100) * wInCore * 100;
+    const amtTwd = coreTwd * wInCore;
+    coreUsedTwd += amtTwd;
+
+    const roleTxt = (p.core_mode === 'ind_20') ? a.band_label : a.rot_role;
+    let estStr = '--';
+    if (amtTwd > 0 && a.close > 0) {
+      if (a.currency === 'USD') {
+        const usdAmt = amtTwd / fx;
+        const sh = Math.floor(usdAmt / a.close);
+        estStr = `$${Math.round(usdAmt).toLocaleString()}（約 <b>${sh}</b> 股）`;
+      } else {
+        const sh = Math.floor(amtTwd / a.close);
+        const lots = (sh / 1000).toFixed(2);
+        estStr = `約 <b>${sh.toLocaleString()}</b> 股（${lots} 張）`;
+      }
+    } else {
+      estStr = '<span style="color:#64748b;">暫不買進</span>';
+    }
+
+    rows.push(`
+      <tr style="${amtTwd > 0 ? 'background:rgba(250,204,21,0.05);' : 'opacity:0.65;'}">
+        <td><b>${a.region === 'TW' ? '🇹🇼' : '🇺🇸'} ${esc(a.code)} ${esc(a.name)}</b></td>
+        <td>${esc(roleTxt)}</td>
+        <td style="color:${amtTwd > 0 ? '#facc15' : '#64748b'};font-weight:900;">${pctOfTotal.toFixed(1)}%</td>
+        <td style="font-weight:900;">${amtTwd > 0 ? 'NT$' + Math.round(amtTwd).toLocaleString() : 'NT$0'}</td>
+        <td>${estStr}</td>
+      </tr>
+    `);
+  });
+
+  const coreCashTwd = Math.max(0, coreTwd - coreUsedTwd);
+  if (coreCashTwd >= 1000) {
+    const cashPct = (coreCashTwd / totalTwd) * 100;
+    rows.push(`
+      <tr>
+        <td><b>💵 核心倉避險現金 / 短債</b></td>
+        <td><span style="color:#7dd3fc;">核心未進場資金停泊，待站回年線或恐慌抄底</span></td>
+        <td style="color:#7dd3fc;font-weight:900;">${cashPct.toFixed(1)}%</td>
+        <td style="font-weight:900;">NT$${Math.round(coreCashTwd).toLocaleString()}</td>
+        <td>留待年線訊號或深跌抄底</td>
+      </tr>
+    `);
+  }
+
+  const slotTwd = satTwd / Math.max(1, p.sat_slots);
+  rows.push(`
+    <tr style="background:rgba(52,211,153,0.07);">
+      <td><b>🚀 MSBK S3 全市場衛星倉</b></td>
+      <td><a href="/screener" style="color:#4ade80;text-decoration:underline;font-weight:800;">前往 🟢 強勢股選股（分 ${p.sat_slots} 格車位，大盤＜MA60減半開倉）→</a></td>
+      <td style="color:#34d399;font-weight:900;">${p.sat_pct.toFixed(1)}%</td>
+      <td style="font-weight:900;">NT$${Math.round(satTwd).toLocaleString()}</td>
+      <td>每格車位約 <b>NT$${Math.round(slotTwd).toLocaleString()}</b>（各 ${(p.sat_pct / p.sat_slots).toFixed(1)}%）</td>
+    </tr>
+  `);
+
+  document.getElementById('allocTbody').innerHTML = rows.join('');
+}
+
+function buildMiniSparkSvg(pts, curPx, ma200) {
+  if (!Array.isArray(pts) || pts.length < 5) return '';
+  const W = 240, H = 48, pad = 4;
+  const allV = pts.flatMap(x => [x.c, x.m]);
+  let lo = Math.min(...allV), hi = Math.max(...allV);
+  const dp = (hi - lo) * 0.1 || 1;
+  lo -= dp; hi += dp;
+  const xOf = i => pad + (i / (pts.length - 1)) * (W - pad * 2);
+  const yOf = v => pad + ((hi - v) / (hi - lo)) * (H - pad * 2);
+  const mPts = pts.map((x, i) => `${xOf(i).toFixed(1)},${yOf(x.m).toFixed(1)}`).join(' ');
+  const cPts = pts.map((x, i) => `${xOf(i).toFixed(1)},${yOf(x.c).toFixed(1)}`).join(' ');
+  const col = curPx >= ma200 ? '#34d399' : '#fb7185';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="48" style="display:block;">
+    <polyline fill="none" stroke="#facc15" stroke-width="1.3" stroke-dasharray="3,2" opacity="0.8" points="${mPts}" />
+    <polyline fill="none" stroke="${col}" stroke-width="1.8" points="${cPts}" />
+  </svg>`;
+}
+
+function renderAssets() {
+  const assets = (core5Data && core5Data.assets) || [];
+  document.getElementById('assetGrid').innerHTML = assets.map(a => {
+    const cSym = a.currency === 'USD' ? '$' : 'NT$';
+    const flag = a.region === 'TW' ? '🇹🇼' : '🇺🇸';
+    const chgCls = a.change_pct >= 0 ? 'up' : 'dn';
+    const chgTxt = `${a.change_pct >= 0 ? '+' : ''}${a.change_pct.toFixed(2)}%`;
+
+    // Map dist_ma200_pct [-22%, +22%] -> [0%, 100%] on gauge
+    const clamp = v => Math.max(2, Math.min(98, v));
+    const pctPos = v => clamp(((v + 22) / 44) * 100);
+    const dotX = pctPos(a.dist_ma200_pct);
+    const dipX = pctPos(-18);
+    const sellX = pctPos(-3);
+    const maX = pctPos(0);
+    const buyX = pctPos(2);
+
+    const cardCls = a.rot_weight >= 0.6 ? 'rank-1' : (a.rot_weight >= 0.4 ? 'rank-2' : (a.deep_dip ? 'is-dip' : ''));
+    const stockHref = `/stock?code=${encodeURIComponent(a.code)}&market=${encodeURIComponent(a.region)}`;
+    const spark = buildMiniSparkSvg(a.spark_60d, a.close, a.ma200);
+
+    return `
+      <div class="asset-card ${cardCls}">
+        <div class="ac-top">
+          <div>
+            <div class="ac-title">
+              <span class="badge ${a.rot_tone}">${esc(a.rot_role)}</span>
+              <span class="ac-code">${flag} ${esc(a.code)}</span>
+              <span class="ac-name">${esc(a.name)}</span>
+            </div>
+            <div style="font-size:0.72rem;color:#94a3b8;margin-top:3px;">${esc(a.role_tag)}｜基準日 ${esc(a.date)}${a.is_live ? ' (即時)' : ''}</div>
+          </div>
+          <div class="ac-px">
+            <div class="ac-px-main">${cSym}${Number(a.close).toLocaleString()}</div>
+            <div class="ac-px-chg ${chgCls}">${chgTxt}</div>
+          </div>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-hd">
+            <span>寬帶年線位置（MA200 = <b style="color:#facc15;">${cSym}${a.ma200}</b>）</span>
+            <b style="color:${a.dist_ma200_pct >= 0 ? '#34d399' : '#fb7185'};">距年線 ${a.dist_ma200_pct >= 0 ? '+' : ''}${a.dist_ma200_pct}%</b>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-mark" style="left:${dipX}%;background:#38bdf8;" title="抄底線 -18%"></div>
+            <div class="gauge-mark" style="left:${sellX}%;background:#fb7185;" title="賣出線 -3%"></div>
+            <div class="gauge-mark" style="left:${maX}%;background:#facc15;" title="MA200 年線"></div>
+            <div class="gauge-mark" style="left:${buyX}%;background:#34d399;" title="買進線 +2%"></div>
+            <div class="gauge-dot" style="left:${dotX}%;"></div>
+          </div>
+          <div class="gauge-ticks">
+            <span style="color:#7dd3fc;">抄底 ${a.dip_band} (-18%)</span>
+            <span style="color:#fda4af;">賣出 ${a.sell_band} (-3%)</span>
+            <span style="color:#6ee7b7;">買進 ${a.buy_band} (+2%)</span>
+          </div>
+        </div>
+
+        <div class="ac-metrics">
+          <div class="ac-m">
+            <div class="ac-mk">RSI(14) 抄底儀表</div>
+            <div class="ac-mv" style="color:${a.dip_rsi ? '#38bdf8' : (a.rsi14 >= 70 ? '#fb7185' : '#f8fafc')};">${a.rsi14} ${a.dip_rsi ? '💎抄底!' : ''}</div>
+          </div>
+          <div class="ac-m">
+            <div class="ac-mk">近 3 個月 (60日)</div>
+            <div class="ac-mv ${a.ret_60d >= 0 ? 'up' : 'dn'}">${a.ret_60d >= 0 ? '+' : ''}${a.ret_60d}%</div>
+          </div>
+          <div class="ac-m">
+            <div class="ac-mk">近 6 個月 (126日)</div>
+            <div class="ac-mv ${a.ret_126d >= 0 ? 'up' : 'dn'}">${a.ret_126d >= 0 ? '+' : ''}${a.ret_126d}%</div>
+          </div>
+          <div class="ac-m">
+            <div class="ac-mk">複合動能排名</div>
+            <div class="ac-mv" style="color:#facc15;">#${a.mom_rank} (${a.mom_score >= 0 ? '+' : ''}${a.mom_score}%)</div>
+          </div>
+        </div>
+
+        <div style="background:#080d1a;border:1px solid #1e2d45;border-radius:9px;padding:4px 8px;">
+          <div style="font-size:0.66rem;color:#64748b;margin-bottom:2px;">近 60 日收盤（實線）vs MA200 年線（金虛線）</div>
+          ${spark}
+        </div>
+
+        <div class="ac-sig-box">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+            <span class="badge ${a.band_tone}">${esc(a.band_label)}</span>
+            <span class="badge ${a.faber_bull ? 'ok' : 'danger'}">${esc(a.faber_label)}</span>
+          </div>
+          <div>${esc(a.band_sub)}</div>
+        </div>
+
+        <div class="ac-foot">
+          <span>🏆 實證最佳：<b>${esc(a.best_rule)}</b>（${esc(a.bt_note)}）</span>
+          <a class="btn-ghost" style="padding:4px 9px;font-size:0.72rem;color:#38bdf8;border-color:rgba(56,189,248,0.45);" href="${stockHref}">🎯 個股評分</a>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+loadCore5(false);
+</script>
+</body>
+</html>

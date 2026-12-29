@@ -114,6 +114,9 @@ STATIC_ROUTES: Dict[str, Tuple[str, str, str]] = {
     "/portfolio": ("portfolio.html", "text/html; charset=utf-8", "no-cache"),
     "/portfolio/": ("portfolio.html", "text/html; charset=utf-8", "no-cache"),
     "/portfolio.html": ("portfolio.html", "text/html; charset=utf-8", "no-cache"),
+    "/core5": ("core5.html", "text/html; charset=utf-8", "no-cache"),
+    "/core5/": ("core5.html", "text/html; charset=utf-8", "no-cache"),
+    "/core5.html": ("core5.html", "text/html; charset=utf-8", "no-cache"),
     "/daily_screener.json": ("daily_screener.json", "application/json; charset=utf-8", "no-store"),
     "/market_snapshot.json": ("market_snapshot.json", "application/json; charset=utf-8", "no-store"),
     "/top10_snapshot.json": ("top10_snapshot.json", "application/json; charset=utf-8", "no-store"),
@@ -482,6 +485,15 @@ def app(environ, start_response):
             return _json_response(start_response, {"ok": False, "error": f"分析失敗：{e}"}, status="500 Internal Server Error", cors=cors)
 
     # 6. Top 10 Snapshot & Rescan
+    if path in ("/api/core5", "/api/core5/"):
+        force = qs.get("force", ["0"])[0] in ("1", "true", "yes")
+        try:
+            from core5_engine import get_core5_radar
+            res = get_core5_radar(force=force)
+            return _json_response(start_response, res, cors=cors)
+        except Exception as e:
+            return _json_response(start_response, {"ok": False, "error": f"核心五雄載入失敗：{e}"}, status="500 Internal Server Error", cors=cors)
+
     if path == "/api/top10":
         data = _load_top10_snapshot()
         if data:
