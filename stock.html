@@ -1456,7 +1456,10 @@
         </div>
         <div class="lm-body" id="layoutList"></div>
         <div class="lm-foot">
-          <button class="btn-ghost" onclick="resetBlockLayout()">↺ 恢復預設</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-ghost" onclick="resetBlockLayout()">↺ 恢復預設</button>
+            <button class="btn-ghost" onclick="forcePullCloudLayout()" title="從雲端立即套用其他裝置的排版">☁️ 拉取雲端</button>
+          </div>
           <span class="lm-status" id="layoutSyncStatus"></span>
           <button class="btn-primary" onclick="closeLayoutModal()" style="padding:8px 16px;font-size:0.84rem;">✅ 完成</button>
         </div>
@@ -3332,6 +3335,39 @@ function applyBlockLayout() {
   }
 }
 
+let _lastCloudLayoutPullTs = 0;
+
+async function unlockLayoutCloudSync() {
+  const pin = prompt('請輸入主人通行碼（與投資組合相同），驗證後即可將排版同步至雲端與手機：');
+  if (!pin || !pin.trim()) return;
+  const st = document.getElementById('layoutSyncStatus');
+  if (st) st.textContent = '⏳ 驗證通行碼中…';
+  try {
+    const vr = await fetch('/api/owner/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin: pin.trim() }),
+    });
+    const vd = await vr.json();
+    if (!vr.ok || !vd || !vd.ok) {
+      if (st) st.innerHTML = '❌ 通行碼不正確 <button class="lm-btn" style="margin-left:4px;color:#7dd3fc;border-color:#38bdf8;" onclick="unlockLayoutCloudSync()">重試</button>';
+      return;
+    }
+    try { localStorage.setItem('msbk_owner_pin_v1', pin.trim()); } catch (e) {}
+    persistBlockLayout(true);
+  } catch (e) {
+    if (st) st.textContent = '⚠️ 驗證失敗，請稍後重試';
+  }
+}
+
+async function forcePullCloudLayout() {
+  const st = document.getElementById('layoutSyncStatus');
+  if (st) st.textContent = '⏳ 拉取雲端排版中…';
+  const ok = await syncBlockLayoutFromCloud(true);
+  renderLayoutModalList();
+  if (st) st.textContent = ok ? '☁️ 已套用雲端最新排版' : 'ℹ️ 雲端尚無排版紀錄';
+}
+
 function persistBlockLayout(syncCloud = true) {
   blockLayout.updated_at = Date.now();
   try {
@@ -3353,33 +3389,47 @@ function persistBlockLayout(syncCloud = true) {
         body: JSON.stringify({ stock_layout: blockLayout }),
       });
       if (r.status === 403) {
-        if (st) st.textContent = '🔒 訪客唯讀（已存本機）';
+        if (st) st.innerHTML = '🔒 未解鎖（僅存本機）<button class="lm-btn" style="margin-left:4px;color:#7dd3fc;border-color:#38bdf8;" onclick="unlockLayoutCloudSync()">🔓 解鎖同步</button>';
         return;
       }
       const d = await r.json();
-      if (st) st.textContent = (d && d.ok) ? '☁️ 已同步至雲端' : '💾 已儲存在本機';
+      if (st) st.textContent = (d && d.ok && d.cloud_enabled) ? '☁️ 已同步至雲端（手機切回自動套用）' : '💾 已儲存在本機';
     } catch (e) {
       if (st) st.textContent = '💾 已儲存在本機';
     }
   }, 350);
 }
 
-async function syncBlockLayoutFromCloud() {
+async function syncBlockLayoutFromCloud(forceApply = false) {
   try {
+    _lastCloudLayoutPullTs = Date.now();
     const r = await fetch('/api/prefs?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return;
+    if (!r.ok) return false;
     const d = await r.json();
     const cloudSl = d && d.prefs && d.prefs.stock_layout;
     if (cloudSl) {
       const clean = sanitizeLocalLayout(cloudSl);
-      if (clean.updated_at > (blockLayout.updated_at || 0)) {
+      if (forceApply || clean.updated_at > (blockLayout.updated_at || 0)) {
         blockLayout = clean;
         try { localStorage.setItem(LS_LAYOUT_KEY, JSON.stringify(blockLayout)); } catch (e) {}
         applyBlockLayout();
       }
+      return true;
     }
   } catch (e) {}
+  return false;
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (Date.now() - _lastCloudLayoutPullTs) > 8000) {
+    syncBlockLayoutFromCloud(false);
+  }
+});
+window.addEventListener('focus', () => {
+  if ((Date.now() - _lastCloudLayoutPullTs) > 8000) {
+    syncBlockLayoutFromCloud(false);
+  }
+});
 
 function openLayoutModal() {
   renderLayoutModalList();

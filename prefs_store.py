@@ -97,6 +97,7 @@ VALID_STOCK_BLOCKS = (
     "tri",
     "golden",
     "pillars",
+    "score_trend",
     "chart",
     "rs",
     "detail",
