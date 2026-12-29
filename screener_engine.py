@@ -932,20 +932,29 @@ def _extract_prev_snapshot(
     existing_doc: Dict[str, Any],
     region: str,
     cur_data_date: str,
+    strategy: str = "S1",
 ) -> Optional[Dict[str, Any]]:
     """
-    取得「前一個交易日」的 Top-5 快照：
+    取得「前一個交易日」的 Top-5 快照（支援 S1 / S3 / S2 各自獨立追蹤前一日名單）：
     - 若既有檔案的 data_date != 今日 data_date（跨交易日）：將既有檔案的 top5_fundamentals 升格為前一日快照；
-    - 若為同一交易日重掃（例如 08:10 / 13:00 / 22:20 或手動重掃）：沿用既有檔案中保存的 prev_top5_snapshot，
+    - 若為同一交易日重掃（例如 08:00 / 13:00 / 18:00 / 22:00 或手動重掃）：沿用既有檔案中保存的 prev_top5_snapshot，
       確保同一天重跑仍能準確比對「昨天 vs 今天」的變動理由！
     """
     if not existing_doc:
         return None
-    bucket = existing_doc if region == "TW" else (existing_doc.get("intl") or {}).get(region)
-    if not isinstance(bucket, dict):
+    reg_bucket = existing_doc if region == "TW" else (existing_doc.get("intl") or {}).get(region)
+    if not isinstance(reg_bucket, dict):
         return None
 
-    old_date = str(bucket.get("data_date") or "").strip()
+    old_date = str(reg_bucket.get("data_date") or "").strip()
+    strat_key = (strategy or "S1").upper()
+    if strat_key in ("S3", "S2"):
+        bucket = ((reg_bucket.get("strategies") or {}).get(strat_key)) or {}
+        if not isinstance(bucket, dict):
+            return None
+    else:
+        bucket = reg_bucket
+
     if old_date and cur_data_date and old_date == cur_data_date:
         saved = bucket.get("prev_top5_snapshot")
         return saved if isinstance(saved, dict) else None
@@ -957,12 +966,13 @@ def _extract_prev_snapshot(
         c = x.get("code")
         if not c:
             continue
+        sc_val = x.get("s3_score") if strat_key == "S3" else (x.get("s2_score") if strat_key == "S2" else x.get("score"))
         items.append({
             "code": c,
             "name": x.get("name", c),
             "rank": x.get("rank") or idx,
             "pv_rank": x.get("pv_rank") or idx,
-            "score": x.get("score"),
+            "score": sc_val if sc_val is not None else x.get("score"),
             "dist_ma20_atr": x.get("dist_ma20_atr"),
             "above_ma47": x.get("above_ma47"),
             "audit_score": x.get("audit_score"),
@@ -977,9 +987,10 @@ def _extract_prev_snapshot(
     for c in keep_codes:
         info = old_by_code.get(c)
         if isinstance(info, dict):
+            sc_bc = info.get("s3") if strat_key == "S3" else (info.get("s2") if strat_key == "S2" else info.get("s"))
             compact_bc[c] = {
-                "score": info.get("s") if info.get("s") is not None else info.get("score"),
-                "lamp": info.get("l") or info.get("lamp"),
+                "score": sc_bc if sc_bc is not None else info.get("score"),
+                "lamp": info.get("l3") if strat_key == "S3" else (info.get("l2") if strat_key == "S2" else (info.get("l") or info.get("lamp"))),
                 "matrix": info.get("mx") or info.get("matrix"),
                 "dist_ma20_atr": info.get("atr") if info.get("atr") is not None else info.get("dist_ma20_atr"),
                 "above_ma47": info.get("above_ma47"),
@@ -1165,6 +1176,10 @@ def _build_tri_strategy_views(
     region: str,
     stock_rows: List[Dict[str, Any]],
     mkt_open: bool,
+    existing_doc: Optional[Dict[str, Any]] = None,
+    data_date: str = "",
+    by_code: Optional[Dict[str, Any]] = None,
+    margin_alerts: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """
     為同一批全市場個股同步建置 S3（26.5 年雙強冠軍 H1_Blend50）與 S2（TV 原版 V8.1＋Signal Candles）之
@@ -1320,6 +1335,17 @@ def _build_tri_strategy_views(
         region, s2_g_cp, s2_s_cp, s2_t_cp, market_gate_open=True, strategy="S2"
     )
 
+    s3_prev_snap = _extract_prev_snapshot(existing_doc or {}, region, data_date, strategy="S3")
+    s3_top5_changes = _annotate_top5_changes(
+        region, s3_top5, s3_rej, s3_prev_snap,
+        s3_g_cp, s3_s_cp, s3_o_cp, s3_t_cp, margin_alerts, by_code or {}, mkt_open,
+    )
+    s2_prev_snap = _extract_prev_snapshot(existing_doc or {}, region, data_date, strategy="S2")
+    s2_top5_changes = _annotate_top5_changes(
+        region, s2_top5, s2_rej, s2_prev_snap,
+        s2_g_cp, s2_s_cp, s2_o_cp, s2_t_cp, margin_alerts, by_code or {}, True,
+    )
+
     return {
         "S3": {
             "counts": {
@@ -1330,6 +1356,8 @@ def _build_tri_strategy_views(
             },
             "top5_fundamentals": s3_top5,
             "top5_rejected": s3_rej,
+            "top5_changes": s3_top5_changes,
+            "prev_top5_snapshot": s3_prev_snap,
             "green_buy": s3_g_cp,
             "strong_candidates": s3_s_cp,
             "overheat_hold": s3_o_cp,
@@ -1344,6 +1372,8 @@ def _build_tri_strategy_views(
             },
             "top5_fundamentals": s2_top5,
             "top5_rejected": s2_rej,
+            "top5_changes": s2_top5_changes,
+            "prev_top5_snapshot": s2_prev_snap,
             "green_buy": s2_g_cp,
             "strong_candidates": s2_s_cp,
             "overheat_hold": s2_o_cp,
@@ -1599,7 +1629,10 @@ def _scan_intl_market(
         mkt_open,
     )
 
-    tri_views = _build_tri_strategy_views(region, stock_rows, mkt_open)
+    tri_views = _build_tri_strategy_views(
+        region, stock_rows, mkt_open,
+        existing_doc=existing_doc, data_date=data_date, by_code=by_code_part, margin_alerts=None,
+    )
 
     return {
         "region": region,
@@ -1861,7 +1894,10 @@ def run_full_market_scan(max_workers: int = 12, save: bool = True) -> Dict[str, 
         tw_mkt_open,
     )
 
-    tw_tri_views = _build_tri_strategy_views("TW", stock_rows, tw_mkt_open)
+    tw_tri_views = _build_tri_strategy_views(
+        "TW", stock_rows, tw_mkt_open,
+        existing_doc=existing_doc, data_date=data_date, by_code=by_code, margin_alerts=margin_alerts,
+    )
 
     duration = round(time.time() - t0, 1)
     payload = {
@@ -2103,7 +2139,10 @@ def run_single_region_scan(region: str = "TW", max_workers: int = 22) -> Dict[st
         "TW", tw_top5_fund, tw_top5_rej, tw_prev_snap,
         green_buy, strong_candidates, overheat_hold, trial_watch, margin_alerts, by_code_delta, tw_mkt_open,
     )
-    tw_tri_views = _build_tri_strategy_views("TW", stock_rows, tw_mkt_open)
+    tw_tri_views = _build_tri_strategy_views(
+        "TW", stock_rows, tw_mkt_open,
+        existing_doc=existing_doc, data_date=data_date, by_code=by_code_delta, margin_alerts=margin_alerts,
+    )
     elapsed = round(time.time() - t0, 1)
 
     return {

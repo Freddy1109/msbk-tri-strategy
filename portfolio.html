@@ -175,6 +175,15 @@
   .b-warn { background: rgba(245,158,11,0.2); color: #fde047; border-color: rgba(251,191,36,0.5); }
   .b-ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: rgba(52,211,153,0.5); }
   .b-info { background: rgba(56,189,248,0.18); color: #7dd3fc; border-color: rgba(56,189,248,0.45); }
+  .b-orange { background: rgba(249,115,22,0.22); color: #fdba74; border-color: rgba(251,146,60,0.55); }
+  .b-muted { background: rgba(100,116,139,0.22); color: #cbd5e1; border-color: rgba(148,163,184,0.38); }
+  .hold-status-strip {
+    margin-top: 7px; padding: 6px 9px; border-radius: 9px;
+    background: rgba(15, 23, 42, 0.82); border: 1px solid #1e2d45;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    font-size: 0.72rem; color: #cbd5e1;
+  }
+  .hs-label { color: #94a3b8; font-weight: 800; font-size: 0.69rem; }
   .up { color: var(--up); }
   .dn { color: var(--dn); }
 
@@ -654,17 +663,97 @@ async function preloadPublicHelpers() {
     const r = await fetch('/daily_screener.json?t=' + Date.now());
     if (r.ok) {
       const doc = await r.json();
-      const mapMkt = (mkt, sec) => {
+      const byCode = doc.by_code || {};
+
+      // 依真實 daily_screener.json 結構建立每檔個股的「榜單所在池子 + 三軌分數」對照表
+      const ingestRegion = (mkt, sec) => {
         if (!sec) return;
-        for (const k of ['green', 'yellow', 'overheat', 'trial', 'all_rows', 'etf', 'danger']) {
+        const s3 = (sec.strategies && sec.strategies.S3) || null;
+        const bucketOrder = [
+          ['green_buy', 'green_buy'],
+          ['overheat_hold', 'overheat_hold'],
+          ['strong_candidates', 'strong_candidates'],
+          ['trial_watch', 'trial_watch'],
+        ];
+        // 先掃 S1 / 全部池子拿基本欄位（close / ma20 / ma47 / margin_mr / dist_ma20_atr）
+        for (const k of ['green_buy', 'strong_candidates', 'overheat_hold', 'trial_watch', 'etf_radar', 'margin_alerts']) {
           for (const row of (sec[k] || [])) {
-            if (row && row.code) SCREENER_MAP[`${mkt}:${String(row.code).toUpperCase()}`] = row;
+            if (!row || !row.code) continue;
+            const code = String(row.code).toUpperCase();
+            const key = `${mkt}:${code}`;
+            const prev = SCREENER_MAP[key] || {};
+            SCREENER_MAP[key] = {
+              ...prev,
+              code,
+              close: row.close ?? prev.close,
+              ma20: row.ma20 ?? prev.ma20,
+              ma47: row.ma47 ?? prev.ma47,
+              dist_ma20_atr: row.dist_ma20_atr ?? prev.dist_ma20_atr,
+              maint_ratio: row.margin_mr ?? prev.maint_ratio,
+              s1_score: row.score ?? prev.s1_score,
+              s2_score: row.s2_score ?? prev.s2_score,
+              s3_score: row.s3_score ?? prev.s3_score,
+              s3_lamp: row.s3_lamp ?? prev.s3_lamp,
+              s2_k: row.s2_k ?? prev.s2_k,
+              s1_bucket: prev.s1_bucket || (['green_buy', 'overheat_hold', 'strong_candidates', 'trial_watch'].includes(k) ? k : ''),
+            };
+          }
+        }
+        // 再依 S3 雙強融合四個桶子精準標記 s3_bucket（綠燈 / 過熱續抱 / 強勢候選 / 蓄勢觀察）
+        if (s3) {
+          for (const [arrKey, bName] of bucketOrder) {
+            for (const row of (s3[arrKey] || [])) {
+              if (!row || !row.code) continue;
+              const code = String(row.code).toUpperCase();
+              const key = `${mkt}:${code}`;
+              const prev = SCREENER_MAP[key] || {};
+              SCREENER_MAP[key] = {
+                ...prev,
+                code,
+                close: row.close ?? prev.close,
+                ma20: row.ma20 ?? prev.ma20,
+                ma47: row.ma47 ?? prev.ma47,
+                dist_ma20_atr: row.dist_ma20_atr ?? prev.dist_ma20_atr,
+                maint_ratio: row.margin_mr ?? prev.maint_ratio,
+                s1_score: row.score ?? prev.s1_score,
+                s2_score: row.s2_score ?? prev.s2_score,
+                s3_score: row.s3_score ?? prev.s3_score,
+                s3_lamp: row.s3_lamp ?? prev.s3_lamp,
+                s2_k: row.s2_k ?? prev.s2_k,
+                s3_bucket: prev.s3_bucket || bName,
+              };
+            }
           }
         }
       };
-      mapMkt('TW', doc.tw || doc.TW);
-      mapMkt('US', doc.us || doc.US);
-      mapMkt('JP', doc.jp || doc.JP);
+
+      ingestRegion('TW', doc);
+      if (doc.intl) {
+        ingestRegion('US', doc.intl.US);
+        ingestRegion('JP', doc.intl.JP);
+      }
+
+      // 補入 by_code（即使某檔已被整個移出強勢榜，仍可讀到最新 S1/S2/S3 分數與燈號！）
+      for (const [rawCode, bc] of Object.entries(byCode)) {
+        if (!bc) continue;
+        const code = String(rawCode).toUpperCase();
+        const mkt = code.endsWith('.T') ? 'JP' : (/^[0-9]/.test(code) ? 'TW' : 'US');
+        const key = `${mkt}:${code}`;
+        const prev = SCREENER_MAP[key] || {};
+        SCREENER_MAP[key] = {
+          ...prev,
+          code,
+          dist_ma20_atr: prev.dist_ma20_atr ?? bc.atr,
+          maint_ratio: prev.maint_ratio ?? bc.mr,
+          s1_score: prev.s1_score ?? bc.s,
+          s2_score: prev.s2_score ?? bc.s2,
+          s3_score: prev.s3_score ?? bc.s3,
+          s3_lamp: prev.s3_lamp ?? bc.l3,
+          s2_k: prev.s2_k ?? bc.k2,
+          in_by_code: true,
+        };
+      }
+
       if (MODE !== 'locked') renderHoldings();
     }
   } catch (e) {}
@@ -684,7 +773,7 @@ async function preloadPublicHelpers() {
 async function refreshPortfolioLive() {
   const list = PORTFOLIO.holdings || [];
   if (!list.length) return;
-  showToast('⏳ 正在抓取持股最新現價與 MA20 防守線...');
+  showToast('⏳ 正在抓取持股最新現價、MA47 波段線與 5 日強弱趨勢...');
   await Promise.all(list.map(async h => {
     const key = `${h.market}:${h.code}`;
     try {
@@ -692,19 +781,45 @@ async function refreshPortfolioLive() {
       const r = await fetch(`/api/stock?code=${encodeURIComponent(qCode)}&market=${encodeURIComponent(h.market)}`, { cache: 'no-store' });
       const d = await r.json();
       if (d && d.ok && d.stock) {
+        const hist = Array.isArray(d.score_history) ? d.score_history : [];
+        const s3Now = d.tri?.strategy3?.score ?? null;
+        let s3Delta5 = null;
+        if (hist.length >= 2) {
+          const lastH = hist[hist.length - 1];
+          const prev5H = hist[Math.max(0, hist.length - 6)];
+          s3Delta5 = lastH.s3 - prev5H.s3;
+        }
+        // 自動檢查自首買日以來的歷史最高收盤價（供判斷 +15% 保本棘輪與 +100% 翻倍鎖利）
+        let peakCloseSinceBuy = d.stock.close || 0;
+        const bars1y = Array.isArray(d.chart_1y) ? d.chart_1y : [];
+        if (bars1y.length && h.buy_date) {
+          for (const b of bars1y) {
+            if (b.d >= h.buy_date && b.c > peakCloseSinceBuy) peakCloseSinceBuy = b.c;
+          }
+        }
         LIVE_STOCK_CACHE[key] = {
           close: d.stock.close,
           change_pct: d.stock.change_pct,
-          ma20: d.indicators?.ma20,
-          atr_dist: d.indicators?.dist_ma20_atr,
-          maint_ratio: d.margin?.maint_ratio,
-          lamp: d.trade_signal?.lamp_title || '',
+          ma20: d.indicators?.ma20 ?? null,
+          ma47: d.indicators?.ma47 ?? null,
+          atr_dist: d.indicators?.dist_ma20_atr ?? null,
+          maint_ratio: d.margin_chip?.mr ?? null,
+          below_ma20_days: d.golden_filters?.exit_modes?.swing?.below_ma20_days || 0,
+          s1: d.score?.total ?? null,
+          s2: d.tri?.strategy2?.score ?? null,
+          s3: s3Now,
+          s3_lamp_code: d.tri?.strategy3?.lamp_code || '',
+          s3_lamp: d.tri?.strategy3?.lamp || '',
+          v81_k: d.tri?.strategy2?.v81_k || '',
+          s3_delta_5d: s3Delta5,
+          peak_close_since_buy: peakCloseSinceBuy,
+          lamp: d.trade_signal?.label || '',
         };
       }
     } catch (e) {}
   }));
   renderHoldings();
-  showToast('✅ 持股即時現價與防守線已更新');
+  showToast('✅ 持股即時現價、MA47 防守與強弱趨勢已更新');
 }
 
 let _hSearchTimer = null;
@@ -1123,25 +1238,48 @@ function renderHoldings() {
     const scr = SCREENER_MAP[key] || {};
     const ern = EARN_MAP[key] || null;
     const curPx = lv.close || scr.close || null;
-    const ma20 = lv.ma20 || scr.ma20 || null;
+    const ma20 = lv.ma20 ?? scr.ma20 ?? null;
+    const ma47 = lv.ma47 ?? scr.ma47 ?? null;
+    const atrDist = lv.atr_dist ?? scr.dist_ma20_atr ?? null;
     const maint = lv.maint_ratio ?? scr.maint_ratio ?? null;
-    const hardStop = h.stop_price || Number((h.cost * 0.92).toFixed(2));
+    const belowMa20Days = lv.below_ma20_days || 0;
     const retPct = curPx ? ((curPx - h.cost) / h.cost * 100) : null;
     const pnl = curPx ? ((curPx - h.cost) * h.shares) : null;
+    const peakPx = Math.max(curPx || 0, lv.peak_close_since_buy || 0);
+    const peakRetPct = (peakPx > 0 && h.cost > 0) ? ((peakPx - h.cost) / h.cost * 100) : (retPct || 0);
+
+    // 26.5 年四條出場鐵律自動計算：-8% 硬停損 / 曾達 +15% 啟動 -3% 保本棘輪 / MA47 波段線 / 翻倍後連2日破MA20賣半
+    const baseHardStop = h.stop_price || Number((h.cost * 0.92).toFixed(2));
+    const ratchetActive = peakRetPct >= 15.0;
+    const ratchetStop = Number((h.cost * 0.97).toFixed(2));
+    const hardStop = ratchetActive ? Math.max(baseHardStop, ratchetStop) : baseHardStop;
+    const doubledActive = peakRetPct >= 100.0;
+
     const mval = (curPx || h.cost) * h.shares;
     const cval = h.cost * h.shares;
     if (h.market === 'TW') { twVal += mval; twCost += cval; }
     else if (h.market === 'US') { usVal += mval; usCost += cval; }
 
+    // 🚦 第一層：出場紀律雷達（唯一賣出依據）
     const alerts = [];
     let sev = 'alert-ok';
     if (curPx && curPx <= hardStop) {
-      alerts.push(`<span class="badge b-red">🔴 觸及停損紅線 (${hardStop})</span>`);
+      alerts.push(`<span class="badge b-red">🔴 觸及${ratchetActive ? '保本棘輪' : '硬停損'}紅線 (${hardStop})・建議出場</span>`);
       sev = 'alert-red';
     }
-    if (curPx && ma20 && curPx < ma20) {
-      alerts.push(`<span class="badge b-warn">🟠 跌破 MA20 (${Number(ma20).toFixed(1)})</span>`);
+    if (curPx && ma47 && curPx < ma47) {
+      alerts.push(`<span class="badge b-red">🔴 收破 MA47 波段線 (${Number(ma47).toFixed(1)})・觸發出場</span>`);
+      sev = 'alert-red';
+    }
+    if (doubledActive && belowMa20Days >= 2) {
+      alerts.push(`<span class="badge b-warn">🏆 已翻倍＋連2日破MA20・建議先賣一半鎖利</span>`);
       if (sev !== 'alert-red') sev = 'alert-warn';
+    } else if (curPx && ma20 && curPx < ma20) {
+      alerts.push(`<span class="badge b-warn">🟡 跌破 MA20 (${Number(ma20).toFixed(1)})・波段續守 MA47</span>`);
+      if (sev === 'alert-ok') sev = 'alert-warn';
+    }
+    if (ratchetActive && !(curPx && curPx <= hardStop)) {
+      alerts.push(`<span class="badge b-info">🔒 保本棘輪已啟動（防守上移至 ${hardStop}）</span>`);
     }
     if (ern && ern.nearest_event_days != null && ern.nearest_event_days >= 0 && ern.nearest_event_days <= 7) {
       alerts.push(`<span class="badge b-warn">📅 ${ern.nearest_event_days === 0 ? '今日' : ern.nearest_event_days + '天後'}財報/法說</span>`);
@@ -1152,7 +1290,54 @@ function renderHoldings() {
       sev = 'alert-red';
     }
     if (sev !== 'alert-ok') alertCnt++;
-    if (!alerts.length) alerts.push('<span class="badge b-ok">🟢 結構安全續抱</span>');
+    if (!alerts.length) alerts.push('<span class="badge b-ok">🟢 未破 MA47 與停損・安心續抱</span>');
+
+    // 📡 第二層：榜單歸類（分辨「升入過熱續抱」vs「整個被移出強勢榜」）＋ 近 5 日 S3 強弱動能
+    const s1Sc = lv.s1 ?? scr.s1_score ?? null;
+    const s2Sc = lv.s2 ?? scr.s2_score ?? null;
+    const s3Sc = lv.s3 ?? scr.s3_score ?? null;
+    const s3LampCode = lv.s3_lamp_code || scr.s3_lamp || '';
+    const v81K = lv.v81_k || scr.s2_k || '';
+    const d5 = lv.s3_delta_5d;
+
+    let listBadge = '';
+    if (scr.s3_bucket === 'green_buy' || s3LampCode === 'green') {
+      listBadge = `<span class="badge b-ok">🟢 仍在買進綠燈榜</span>`;
+    } else if (scr.s3_bucket === 'overheat_hold' || s3LampCode === 'orange') {
+      const atrTxt = atrDist != null ? ` +${Number(atrDist).toFixed(1)}ATR` : '';
+      listBadge = `<span class="badge b-orange">🟠 已移至過熱續抱燈${atrTxt}（漲多升級非轉弱・安心抱！）</span>`;
+    } else if (scr.s3_bucket === 'strong_candidates' || s3LampCode === 'yellow') {
+      listBadge = `<span class="badge b-warn">⭐ 仍在強勢候選池</span>`;
+    } else if (scr.s3_bucket === 'trial_watch' || s3LampCode === 'blue') {
+      listBadge = `<span class="badge b-info">🔵 退回蓄勢觀察池（動能降溫・暫勿加碼）</span>`;
+    } else if (scr.in_by_code || s3Sc != null) {
+      listBadge = `<span class="badge b-muted">⚪ 已移出強勢榜（嚴禁加碼・專心守 MA47 與停損）</span>`;
+    }
+
+    let trendBadge = '';
+    if (s3Sc != null) {
+      let dirHtml = '';
+      if (d5 != null) {
+        if (d5 >= 5) dirHtml = ` <span style="color:#4ade80;">↗ +${d5} 轉強</span>`;
+        else if (d5 <= -5) dirHtml = ` <span style="color:#fb7185;">↘ ${d5} 轉弱</span>`;
+        else dirHtml = ` <span style="color:#94a3b8;">→ ${d5 >= 0 ? '+' : ''}${d5} 持平</span>`;
+      }
+      trendBadge = `<span class="badge" style="color:#fde047;border-color:rgba(250,204,21,0.38);">🏆 S3 ${s3Sc}分${dirHtml}</span>`;
+      if (s1Sc != null && s2Sc != null) {
+        trendBadge += ` <span style="color:#94a3b8;">S1 ${s1Sc} / S2 ${s2Sc}</span>`;
+      }
+      if (v81K) {
+        const kCol = v81K.includes('黃K') ? '#facc15' : (v81K.includes('黑K') ? '#fb7185' : '#94a3b8');
+        trendBadge += ` <span style="color:${kCol};font-weight:700;">${esc(v81K)}</span>`;
+      }
+    }
+
+    const statusStripHtml = (listBadge || trendBadge) ? `
+      <div class="hold-status-strip">
+        <span class="hs-label">📡 榜單＆動能（輔助判讀・勿因榜單降等亂賣）：</span>
+        ${listBadge}
+        ${trendBadge}
+      </div>` : '';
 
     const cSym = h.market === 'TW' ? 'NT$' : (h.market === 'US' ? '$' : '¥');
     const flag = h.market === 'TW' ? '🇹🇼' : (h.market === 'US' ? '🇺🇸' : '🇯🇵');
@@ -1180,7 +1365,7 @@ function renderHoldings() {
     return `
       <div class="hold-card ${sev}">
         <div class="hold-top">
-          <div>
+          <div style="flex:1;min-width:260px;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <strong style="font-size:1rem;">${flag} ${esc(h.name)}</strong>
               <span style="color:#38bdf8;font-weight:800;font-size:0.84rem;">${esc(h.code)}</span>
@@ -1191,10 +1376,13 @@ function renderHoldings() {
             <div class="hold-meta">
               <span>現持：<b>${fmtShares(h.shares)}</b> 股</span>
               <span>加權均價：<b>${cSym}${fmtPx(h.cost)}</b></span>
-              <span>硬停損線：<b style="color:#fca5a5;">${cSym}${hardStop}</b></span>
+              <span>${ratchetActive ? '保本棘輪線' : '硬停損線'}：<b style="color:#fca5a5;">${cSym}${hardStop}</b></span>
+              ${ma47 ? `<span>MA47 波段線：<b style="color:#c4b5fd;">${cSym}${Number(ma47).toFixed(1)}</b></span>` : ''}
               ${ma20 ? `<span>MA20 月線：<b>${cSym}${Number(ma20).toFixed(1)}</b></span>` : ''}
+              ${atrDist != null ? `<span>距月線：<b>${atrDist >= 0 ? '+' : ''}${Number(atrDist).toFixed(2)} ATR</b></span>` : ''}
               ${h.buy_date ? `<span>首買：${esc(h.buy_date)}</span>` : ''}
             </div>
+            ${statusStripHtml}
             ${partialBanner}
             ${h.note ? `<div style="font-size:0.74rem;color:#94a3b8;margin-top:4px;">📝 ${esc(h.note)}</div>` : ''}
           </div>
