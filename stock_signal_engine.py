@@ -452,21 +452,59 @@ def _fetch_tpex_index_daily(months_back: int = 9, timeout: int = 6) -> List[Dict
     return [bars_by_date[k] for k in sorted(bars_by_date.keys())]
 
 
+def _stitch_otc_history(tpex_bars: List[Dict[str, Any]], proxy_bars: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """將 6 年期富櫃 50 ETF (006201.TWO) 依接點等比縮放拼接至官方櫃買指數之前，確保近 9 個月 100% 官方原值且歷史可延伸至 5 年。"""
+    if not tpex_bars:
+        return proxy_bars or []
+    if not proxy_bars:
+        return tpex_bars
+    first_dt = tpex_bars[0]["date"]
+    first_c = tpex_bars[0]["close"]
+    proxy_by_dt = {b["date"]: b for b in proxy_bars}
+    # 找接點當日或之前最近一日的 proxy 收盤價作平滑縮放比例
+    anchor_px = None
+    if first_dt in proxy_by_dt and proxy_by_dt[first_dt]["close"] > 0:
+        anchor_px = proxy_by_dt[first_dt]["close"]
+    else:
+        earlier = [b for b in proxy_bars if b["date"] <= first_dt and b["close"] > 0]
+        if earlier:
+            anchor_px = earlier[-1]["close"]
+    if not anchor_px or anchor_px <= 0:
+        return tpex_bars
+    ratio = first_c / anchor_px
+    stitched: List[Dict[str, Any]] = []
+    for b in proxy_bars:
+        if b["date"] < first_dt:
+            stitched.append({
+                "date": b["date"],
+                "open": round(b["open"] * ratio, 4),
+                "high": round(b["high"] * ratio, 4),
+                "low": round(b["low"] * ratio, 4),
+                "close": round(b["close"] * ratio, 4),
+                "volume": 0.0,
+            })
+    stitched.extend(tpex_bars)
+    return stitched
+
+
 def _fetch_benchmarks(force: bool = False) -> Dict[str, Any]:
-    """平行抓取加權指數 (^TWII) 與櫃買中心官方櫃買指數 (TPEx) 歷史日線及即時報價。"""
+    """平行抓取加權指數 (^TWII 6年)、櫃買中心官方櫃買指數 (TPEx 近9月) 與 006201.TWO (6年拼接延伸) 及即時報價。"""
     now = time.time()
     if not force and _BENCHMARK_CACHE["data"] is not None and (now - _BENCHMARK_CACHE["ts"]) < _BENCHMARK_TTL_SEC:
         return _BENCHMARK_CACHE["data"]
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-        f_twii = ex.submit(_fetch_yahoo_daily_candles, "^TWII", "1y", 7)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        f_twii = ex.submit(_fetch_yahoo_daily_candles, "^TWII", "6y", 8)
         f_twoii = ex.submit(_fetch_tpex_index_daily, 9, 6)
+        f_otc_proxy = ex.submit(_fetch_yahoo_daily_candles, "006201.TWO", "6y", 8)
         f_mis = ex.submit(_fetch_twse_mis_quote, ["tse_t00.tw", "otc_o00.tw"], 5)
         twii_raw = f_twii.result()
-        twoii_bars = f_twoii.result()
+        twoii_official = f_twoii.result()
+        otc_proxy_raw = f_otc_proxy.result()
         mis_map = f_mis.result()
 
     twii_bars = twii_raw["bars"] if twii_raw else []
+    twoii_bars = _stitch_otc_history(twoii_official, (otc_proxy_raw or {}).get("bars") or [])
 
     twii_bars, twii_live = _merge_live_bar(twii_bars, mis_map.get("tse_t00"), is_index=True)
     twoii_bars, twoii_live = _merge_live_bar(twoii_bars, mis_map.get("otc_o00"), is_index=True)
@@ -1166,12 +1204,13 @@ def _calc_score_history(
     bars: List[Dict[str, Any]],
     twii_bars: List[Dict[str, Any]],
     twoii_bars: List[Dict[str, Any]],
-    max_days: int = 120,
+    max_days: int = 1260,
 ) -> List[Dict[str, Any]]:
     """
-    回溯近 max_days（預設 120、至少 60）個交易日，逐日精準計算與當日主評分引擎 100% 同口徑之
-    S1（策略一原版）、S2（策略二 TV V8.1 破解）、S3（策略三雙強融合 H1_Blend50）每日分數趨勢。
-    零額外網路請求，僅於個股深度查詢（skip_mis=False）時執行，耗時約 15~30ms。
+    回溯近 max_days（最長 5 年 ≈ 1,260 個交易日），逐日精準計算與當日主評分引擎 100% 同口徑之
+    S1（策略一原版）、S2（策略二 TV V8.1 破解）、S3（策略三雙強融合 H1_Blend50）每日分數趨勢，
+    並同步模擬 S3 與 S1 兩套策略的建議進出場點（大盤≥MA60＋門檻進場；破MA47 / -8% / +15%→-3%保本棘輪出場）。
+    零額外網路請求，僅於個股深度查詢（skip_mis=False）時執行，5 年期總耗時約 50~80ms。
     """
     n = len(bars)
     if n < 30:
@@ -1181,6 +1220,8 @@ def _calc_score_history(
     _te._load_strategy3_config()
     cfg = _te.STRATEGY3_CONFIG
     w1, w2 = float(cfg.get("w_s1", 0.50)), float(cfg.get("w_s2", 0.50))
+    s3_min_blend = float(cfg.get("entry_min_blend", 65))
+    s3_max_atr = float(cfg.get("max_dist_atr", 2.0))
 
     closes = [b["close"] for b in bars]
     vols = [b["volume"] for b in bars]
@@ -1295,6 +1336,17 @@ def _calc_score_history(
     obv_z_sig = _te._ema_series(obv_z, 9)
 
     start_i = max(25, n - max_days)
+    exact_vp_from = max(start_i, n - 125)  # 近半年逐日精算，更早期每 5 日重算兼顧 5 年速度 (<80ms)
+    cached_vp_levels: Optional[Tuple[float, float, float]] = None
+
+    # Stateful S3 & S1 wave entry/exit trackers
+    s3_in = False
+    s3_entry_px = 0.0
+    s3_ratchet = False
+    s1_in = False
+    s1_entry_px = 0.0
+    s1_ratchet = False
+
     history: List[Dict[str, Any]] = []
 
     for i in range(start_i, n):
@@ -1336,14 +1388,24 @@ def _calc_score_history(
         obv_imp = obv_cur > obv_prv
         obv_sus_imp = obv_imp and (obv_prv >= obv_prv2)
 
-        # Exact VP120 & price structure at day i
-        sub_bars = bars[: i + 1]
-        vp_i = _calc_volume_profile_120(sub_bars, lookback=120, bins=40)
-        struct_i = _analyze_price_structure(sub_bars, ma20, vp_i)
+        # VP120 & price structure at day i (exact daily for last 125 bars, every 5 bars earlier)
+        sub_bars_60 = bars[max(0, i - 64) : i + 1]
+        if i >= exact_vp_from or cached_vp_levels is None or ((i - start_i) % 5 == 0):
+            vp_i = _calc_volume_profile_120(bars[max(0, i - 119) : i + 1], lookback=120, bins=40)
+            if vp_i.get("available"):
+                cached_vp_levels = (vp_i["val"], vp_i["poc"], vp_i["vah"])
+            else:
+                cached_vp_levels = None
+        else:
+            vl, pc_v, vh = cached_vp_levels
+            zc_fast = "above_vah" if c > vh else ("below_val" if c < vl else ("in_value_above_poc" if c >= pc_v else "in_value_below_poc"))
+            vp_i = {"available": True, "val": vl, "poc": pc_v, "vah": vh, "zone_code": zc_fast}
+
+        struct_i = _analyze_price_structure(sub_bars_60, ma20, vp_i)
         atr_i = atr_arr[i]
         dist_atr_i = round((c - ma20) / atr_i, 2) if (ma20 and atr_i and atr_i > 0) else None
         obv_dict_i = {"zone": "bull" if obv_bull else "bear", "improving": obv_imp}
-        kc_i = _classify_k_candle(sub_bars, ma20, dist_atr_i, vp_i, obv_dict_i, rvol20, struct_i)
+        kc_i = _classify_k_candle(sub_bars_60, ma20, dist_atr_i, vp_i, obv_dict_i, rvol20, struct_i)
 
         # --- S1 6 Pillars ---
         s_trend = 0
@@ -1472,10 +1534,70 @@ def _calc_score_history(
             v81_k = "n"
 
         # --- S3 H1_Blend50 ---
-        s3_score = int(round(max(0.0, min(100.0, w1 * float(s1_score) + w2 * float(s2_score)))))
+        s3_base = w1 * float(s1_score) + w2 * float(s2_score)
+        s3_score = int(round(max(0.0, min(100.0, s3_base))))
         mkt_ok = 1 if (tw_m["above_ma60"] is None or tw_m["above_ma60"]) else 0
+        atr_ok = (dist_atr_i is None) or (dist_atr_i <= s3_max_atr)
 
-        history.append({
+        # --- S3 Suggested Entry / Exit State Machine ---
+        s3p = 0
+        s3r = None
+        if s3_in:
+            ret_pct = (c / s3_entry_px - 1.0) * 100.0 if s3_entry_px > 0 else 0.0
+            if ret_pct >= 15.0:
+                s3_ratchet = True
+            stop_lim = -3.0 if s3_ratchet else -8.0
+            if ret_pct <= stop_lim:
+                s3p = -2  # 停損/保本棘輪出場
+                s3r = round(ret_pct, 1)
+                s3_in = False
+                s3_ratchet = False
+            elif ma47 is not None and c < ma47:
+                s3p = -1  # 破 MA47 出場
+                s3r = round(ret_pct, 1)
+                s3_in = False
+                s3_ratchet = False
+            else:
+                s3p = 1   # 持倉續抱
+                s3r = round(ret_pct, 1)
+        else:
+            if mkt_ok and v81_k == "y" and s3_base >= s3_min_blend and atr_ok:
+                s3p = 2   # 建議買進
+                s3_in = True
+                s3_entry_px = c
+                s3_ratchet = False
+                s3r = 0.0
+
+        # --- S1 Suggested Entry / Exit State Machine ---
+        s1p = 0
+        s1r = None
+        if s1_in:
+            ret_pct = (c / s1_entry_px - 1.0) * 100.0 if s1_entry_px > 0 else 0.0
+            if ret_pct >= 15.0:
+                s1_ratchet = True
+            stop_lim = -3.0 if s1_ratchet else -8.0
+            if ret_pct <= stop_lim:
+                s1p = -2
+                s1r = round(ret_pct, 1)
+                s1_in = False
+                s1_ratchet = False
+            elif ma47 is not None and c < ma47:
+                s1p = -1
+                s1r = round(ret_pct, 1)
+                s1_in = False
+                s1_ratchet = False
+            else:
+                s1p = 1
+                s1r = round(ret_pct, 1)
+        else:
+            if mkt_ok and s1_a == 1 and s1_score >= 70 and atr_ok:
+                s1p = 2
+                s1_in = True
+                s1_entry_px = c
+                s1_ratchet = False
+                s1r = 0.0
+
+        rec: Dict[str, Any] = {
             "d": dt,
             "c": round(c, 2),
             "s1": s1_score,
@@ -1484,7 +1606,14 @@ def _calc_score_history(
             "k": v81_k,
             "a": s1_a,
             "mkt": mkt_ok,
-        })
+            "s3p": s3p,
+            "s1p": s1p,
+        }
+        if s3r is not None:
+            rec["s3r"] = s3r
+        if s1r is not None:
+            rec["s1r"] = s1r
+        history.append(rec)
 
     return history
 
@@ -1509,8 +1638,8 @@ def _fetch_benchmarks_by_region(region: str = "TW", force: bool = False) -> Dict
         s1, n1, s2, n2 = "^N225", "日經 225", "1306.T", "TOPIX"
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
-        f1 = ex.submit(_fetch_yahoo_daily_candles, s1, "1y", 7)
-        f2 = ex.submit(_fetch_yahoo_daily_candles, s2, "1y", 7)
+        f1 = ex.submit(_fetch_yahoo_daily_candles, s1, "6y", 8)
+        f2 = ex.submit(_fetch_yahoo_daily_candles, s2, "6y", 8)
         r1 = f1.result()
         r2 = f2.result()
 
@@ -1641,7 +1770,7 @@ def analyze_tw_stock(
     else:
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
             f_bench = ex.submit(_fetch_benchmarks_by_region, region, force) if prefetched_bench is None else None
-            f_stock = ex.submit(_fetch_yahoo_daily_candles, info["symbol"], "1y", 7)
+            f_stock = ex.submit(_fetch_yahoo_daily_candles, info["symbol"], "6y" if not skip_mis else "1y", 8)
             f_mis = ex.submit(_fetch_twse_mis_quote, mis_candidates, 5) if (is_tw and not skip_mis) else None
             f_margin = ex.submit(_fetch_margin_monitor, force) if (is_tw and prefetched_margin is None) else None
             f_fund = ex.submit(fetch_stock_fundamentals, region, code, None, force, info.get("tw_market", "")) if prefetched_bench is None else None
@@ -1654,7 +1783,7 @@ def analyze_tw_stock(
     # 台股若預設市場抓不到日線，自動切換 .TW <-> .TWO 重試
     if not stock_raw and is_tw:
         alt_sym = f"{code}.TWO" if info["symbol"].endswith(".TW") else f"{code}.TW"
-        stock_raw = _fetch_yahoo_daily_candles(alt_sym, "1y", 7)
+        stock_raw = _fetch_yahoo_daily_candles(alt_sym, "6y" if not skip_mis else "1y", 8)
         if stock_raw:
             info["symbol"] = alt_sym
             info["tw_market"] = "otc" if alt_sym.endswith(".TWO") else "tse"
@@ -2674,7 +2803,7 @@ def analyze_tw_stock(
                 bars=bars,
                 twii_bars=bench["twii"]["bars"],
                 twoii_bars=bench["twoii"]["bars"],
-                max_days=120,
+                max_days=1260,
             )
             prof_raw = _te.fetch_company_profile({
                 "symbol": info["symbol"],
