@@ -161,7 +161,15 @@
   .hold-card {
     background: #0c1426; border: 1.5px solid #24334d; border-radius: 13px;
     padding: 12px 14px; margin-bottom: 10px;
+    transition: border-color 0.15s ease, background 0.15s ease;
   }
+  .hold-card:hover { background: #101a30; border-color: rgba(56, 189, 248, 0.55); }
+  .stock-link {
+    color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    border-radius: 6px; transition: color 0.14s ease;
+  }
+  .stock-link:hover { color: #7dd3fc; text-decoration: underline; }
+  .stock-link-arrow { font-size: 0.72rem; color: #38bdf8; opacity: 0.8; }
   .hold-card.alert-red { border-left: 5px solid #ef4444; border-color: rgba(239, 68, 68, 0.55); }
   .hold-card.alert-warn { border-left: 5px solid #f59e0b; border-color: rgba(245, 158, 11, 0.5); }
   .hold-card.alert-ok { border-left: 5px solid #10b981; }
@@ -1228,6 +1236,17 @@ function renderAllPortfolio() {
   renderJournal();
 }
 
+function buildStockUrl(market, code, symbol) {
+  const mkt = String(market || 'TW').toUpperCase();
+  const qCode = mkt === 'TW' ? String(code || '').trim() : String(symbol || code || '').trim();
+  return `/stock?code=${encodeURIComponent(qCode)}&market=${encodeURIComponent(mkt)}`;
+}
+
+function onHoldCardClick(evt, url) {
+  if (evt.target && evt.target.closest('button, a, summary, details, input, select')) return;
+  window.location.href = url;
+}
+
 function renderHoldings() {
   const list = PORTFOLIO.holdings || [];
   let alertCnt = 0, twVal = 0, twCost = 0, usVal = 0, usCost = 0;
@@ -1343,7 +1362,7 @@ function renderHoldings() {
     const cSym = h.market === 'TW' ? 'NT$' : (h.market === 'US' ? '$' : '¥');
     const flag = h.market === 'TW' ? '🇹🇼' : (h.market === 'US' ? '🇺🇸' : '🇯🇵');
     const retCls = retPct == null ? '' : (retPct >= 0 ? 'up' : 'dn');
-    const stockHref = `/stock?code=${encodeURIComponent(h.market === 'TW' ? h.code : (h.symbol || h.code))}&market=${encodeURIComponent(h.market)}`;
+    const stockHref = buildStockUrl(h.market, h.code, h.symbol);
 
     // 分批減碼後的「已落袋獲利 ＋ 剩餘有效淨成本」
     let partialBanner = '';
@@ -1364,12 +1383,15 @@ function renderHoldings() {
       </details>` : '';
 
     return `
-      <div class="hold-card ${sev}">
+      <div class="hold-card ${sev}" style="cursor:pointer;" onclick="onHoldCardClick(event, '${esc(stockHref)}')" title="點擊查看 ${esc(h.name)} (${esc(h.code)}) 完整三軌體質評分">
         <div class="hold-top">
           <div style="flex:1;min-width:260px;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong style="font-size:1rem;">${flag} ${esc(h.name)}</strong>
-              <span style="color:#38bdf8;font-weight:800;font-size:0.84rem;">${esc(h.code)}</span>
+              <a class="stock-link" href="${stockHref}">
+                <strong style="font-size:1rem;">${flag} ${esc(h.name)}</strong>
+                <span style="color:#38bdf8;font-weight:800;font-size:0.84rem;">${esc(h.code)}</span>
+                <span class="stock-link-arrow">↗</span>
+              </a>
               <span class="badge b-info">${esc(h.track || '三軌')}</span>
               ${h.buy_count > 1 ? `<span class="badge b-purp">買 ${h.buy_count} 批</span>` : ''}
               ${alerts.join(' ')}
@@ -1551,12 +1573,13 @@ function renderJournal() {
   // View A: Campaign Summary Table
   const cRows = camps.map(c => {
     const cSym = c.market === 'TW' ? 'NT$' : (c.market === 'US' ? '$' : '¥');
+    const cHref = buildStockUrl(c.market, c.code, c.symbol);
     const stBadge = c.isOngoing
       ? `<span class="badge b-warn">🔄 進行中（剩 ${fmtShares(c.remainShares)} 股）</span>`
       : `<span class="badge b-ok">✅ 已結案</span>`;
     return `<tr>
       <td>${esc(c.lastDate)}</td>
-      <td><strong>${esc(c.code)}</strong> ${esc(c.name)} ${stBadge}</td>
+      <td><a class="stock-link" href="${cHref}"><strong style="color:#38bdf8;">${esc(c.code)}</strong> <span>${esc(c.name)}</span><span class="stock-link-arrow">↗</span></a> ${stBadge}</td>
       <td><span class="badge b-info">${esc(c.track)}</span></td>
       <td class="mono">買 ${c.buyCount} 批 → 賣 ${c.sellCount} 批<div style="font-size:0.71rem;color:#94a3b8;">累計賣 ${fmtShares(c.soldShares)} 股</div></td>
       <td class="mono">${fmtPx(c.avgBuy)} → ${fmtPx(c.avgSell)}</td>
@@ -1571,13 +1594,14 @@ function renderJournal() {
 
   // View B: Individual Partial / Final Fills Table
   const fRows = fills.map(x => {
+    const fHref = buildStockUrl(x.market, x.code, x.symbol);
     const seqBadge = x.partial
       ? `<span class="badge b-warn">第 ${x.batch_seq || 1} 批減碼（剩 ${fmtShares(x.remain_after)}）</span>`
       : `<span class="badge b-ok">${(x.batch_seq || 1) > 1 ? `第 ${x.batch_seq} 批・結案` : '全數出清'}</span>`;
     const mTag = x.cost_method === 'fifo' ? '<span class="badge b-purp">FIFO</span>' : '';
     return `<tr>
       <td>${esc(x.sell_date || '')}</td>
-      <td><strong>${esc(x.code)}</strong> ${esc(x.name)}</td>
+      <td><a class="stock-link" href="${fHref}"><strong style="color:#38bdf8;">${esc(x.code)}</strong> <span>${esc(x.name)}</span><span class="stock-link-arrow">↗</span></a></td>
       <td>${seqBadge} ${mTag}</td>
       <td class="mono">${fmtShares(x.shares)} 股</td>
       <td class="mono">${fmtPx(x.buy_price)} → ${fmtPx(x.sell_price)}</td>
