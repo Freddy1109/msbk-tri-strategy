@@ -1065,6 +1065,21 @@
     .sop-body { padding: 9px 12px 11px; font-size: 0.77rem; color: #e2e8f0; line-height: 1.62; display: flex; flex-direction: column; gap: 7px; }
     .sop-step { background: rgba(15, 23, 42, 0.55); border: 1px solid #263957; border-radius: 8px; padding: 7px 10px; }
     .sop-step b.st-hd { color: #38bdf8; display: block; margin-bottom: 2px; font-size: 0.79rem; }
+    .hero-fund-strip {
+      margin-top: 11px; padding: 9px 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78); border: 1px solid #2a3e60;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .hero-fund-strip.tone-ok { border-left: 4px solid #22c55e; }
+    .hero-fund-strip.tone-warn { border-left: 4px solid #f59e0b; }
+    .hero-fund-strip.tone-danger { border-left: 4px solid #ef4444; background: rgba(127, 29, 29, 0.22); }
+    .hero-fund-strip.tone-info { border-left: 4px solid #38bdf8; }
+    .hfs-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .hfs-title { font-size: 0.79rem; font-weight: 900; color: #f8fafc; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .hfs-jump { font-size: 0.71rem; font-weight: 800; color: #38bdf8; text-decoration: none; cursor: pointer; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); padding: 2px 8px; border-radius: 999px; }
+    .hfs-metrics { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.75rem; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+    .hfs-metrics span b { color: #f8fafc; }
+    .hfs-note { font-size: 0.73rem; color: #cbd5e1; line-height: 1.48; }
   </style>
 </head>
 <body>
@@ -1222,6 +1237,9 @@
             <div class="redline" id="redlineBox">--</div>
           </div>
         </div>
+
+        <!-- 總評內基本面＋營利模式精要摘要條 -->
+        <div class="hero-fund-strip" id="heroFundStrip" style="display:none;"></div>
 
         <!-- 總評三軌分數並列條 -->
         <div class="tri-sum-strip" id="triSumStrip" style="display:none;"></div>
@@ -2072,12 +2090,30 @@ function renderDashboard(data) {
   db.textContent = data.date_status;
   db.className = `badge ${data.date_aligned ? 'ok' : 'warn'}`;
 
-  document.getElementById('actionTitle').textContent = `📌 建議：${mx.action}`;
+  // 統一與「3 秒買賣燈號（含大盤季線鎖）」口徑一致，避免總評與燈號互相矛盾
+  const ts = data.trade_signal;
+  const gfGateOpen = !(data.golden_filter && data.golden_filter.market_gate_open === false);
+  let unifiedAction = `📌 建議：${mx.action}`;
+  if (ts) {
+    if (ts.lamp === 'buy') {
+      unifiedAction = `🟢 綜合建議：三道濾網全過（${mx.action}），可按紀律進場或續抱`;
+    } else if (ts.lamp === 'sell_alert') {
+      unifiedAction = `🔴 綜合建議：觸發賣出／減碼警戒 → 嚴禁買進，已持股依 3 條線紀律撤退`;
+    } else if (ts.lamp === 'hold_no_chase') {
+      unifiedAction = `🟠 綜合建議：個股強勢但短線過熱（>2 ATR）→ 空手勿追高，已持股續抱守 MA47`;
+    } else if (ts.lamp === 'trial') {
+      unifiedAction = `🔵 綜合建議：結構轉強試單觀察（限小額試單，嚴守 -8%／MA20）`;
+    } else if (mx.code === 'A' && sc.total >= 70 && !gfGateOpen) {
+      unifiedAction = `⭐ 綜合建議：個股本身強勢（A格 ${sc.total}分），但大盤仍在季線下逆風鎖定 → 空手宜觀望（或僅限黃燈 3～5 成輕倉），已持股續抱守 MA47`;
+    } else {
+      unifiedAction = `⚪ 綜合建議：條件未齊，空手觀望等待訊號（以 3 秒買賣燈號為準）`;
+    }
+  }
+  document.getElementById('actionTitle').textContent = unifiedAction;
   document.getElementById('oneLiner').textContent = `一句話讀圖：${data.one_liner}`;
   document.getElementById('redlineBox').textContent = `🛑 反證與紀律紅線：${data.invalidation_rule}`;
 
   // 3-Second Buy / Sell Signal Card
-  const ts = data.trade_signal;
   if (ts) {
     const scard = document.getElementById('tradeSignalCard');
     scard.className = `signal-card tone-${ts.tone || 'muted'}`;
@@ -2384,9 +2420,80 @@ function renderDashboard(data) {
   }
 }
 
+function renderHeroFundamentalSummary(f, st) {
+  const box = document.getElementById('heroFundStrip');
+  if (!box) return;
+  if (!f || !f.available) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  const bm = f.biz_model && f.biz_model.available ? (f.biz_model.summary || {}) : null;
+  const lowCash = bm && bm.safety != null && bm.safety < 0.25;
+  const tone = (f.tone === 'danger' || lowCash) ? 'danger' : (f.tone || 'info');
+  box.className = `hero-fund-strip tone-${tone}`;
+
+  const parts = [];
+  if (f.gross_margin != null) {
+    const dy = f.gm_yoy_diff != null ? ` (<span class="${f.gm_yoy_diff >= 0 ? 'up' : 'down'}">年${f.gm_yoy_diff >= 0 ? '+' : ''}${f.gm_yoy_diff.toFixed(1)}</span>)` : '';
+    parts.push(`<span>毛利率 <b>${f.gross_margin.toFixed(1)}%</b>${dy}</span>`);
+  }
+  if (f.op_margin != null) {
+    parts.push(`<span>營益率 <b>${f.op_margin.toFixed(1)}%</b></span>`);
+  }
+  if (f.month_rev_yoy != null || f.month_rev_mom != null) {
+    const mLbl = f.month_label ? f.month_label.slice(2) : '最新月';
+    const mp = [];
+    if (f.month_rev_mom != null) mp.push(`月<b class="${f.month_rev_mom >= 0 ? 'up' : 'down'}">${f.month_rev_mom >= 0 ? '+' : ''}${f.month_rev_mom.toFixed(1)}%</b>`);
+    if (f.month_rev_yoy != null) mp.push(`年<b class="${f.month_rev_yoy >= 0 ? 'up' : 'down'}">${f.month_rev_yoy >= 0 ? '+' : ''}${f.month_rev_yoy.toFixed(1)}%</b>`);
+    parts.push(`<span>月營收(${mLbl}) ${mp.join('・')}</span>`);
+  } else if (f.rev_yoy != null) {
+    parts.push(`<span>季營收 <b class="${f.rev_yoy >= 0 ? 'up' : 'down'}">年${f.rev_yoy >= 0 ? '+' : ''}${f.rev_yoy.toFixed(1)}%</b></span>`);
+  }
+  if (f.pe != null) parts.push(`<span>PE <b>${f.pe.toFixed(1)}×</b></span>`);
+  if (bm) {
+    if (bm.prod != null) {
+      const a = bm.prod_up === true ? '<span class="up">↑</span>' : (bm.prod_up === false ? '<span class="down">↓</span>' : '');
+      parts.push(`<span>📈生產力 <b>${bm.prod.toFixed(2)}×</b>${a}</span>`);
+    }
+    if (bm.rores != null) {
+      const a = bm.rores_up === true ? '<span class="up">↑</span>' : (bm.rores_up === false ? '<span class="down">↓</span>' : '');
+      parts.push(`<span>⚡RoRes <b>${bm.rores.toFixed(1)}%</b>${a}</span>`);
+    }
+    if (bm.safety != null) {
+      if (lowCash) {
+        parts.push(`<span style="color:#fca5a5;font-weight:900;">⚠️現金存活僅 ${bm.safety.toFixed(2)} 年（偏緊警示）</span>`);
+      } else {
+        parts.push(`<span>🛡️現金存活 <b>${bm.safety.toFixed(1)} 年</b></span>`);
+      }
+    }
+  }
+
+  let verdictLine = f.summary || '';
+  if (lowCash) {
+    verdictLine = `⚠️ 帳上現金存活僅 ${bm.safety.toFixed(2)} 年（低於 0.25 年排雷線），中小型股建議縮小倉位或嚴守停損；` + verdictLine;
+  } else if (bm && (bm.prod_up === true || bm.rores_up === true) && f.tone === 'ok') {
+    verdictLine = `✅ 基本面＋營利效率（生產力／RoRes）同步向上且現金健康，中小型股符合實證加分條件，技術亮燈可安心標準倉抱波段。`;
+  }
+
+  box.style.display = 'flex';
+  box.innerHTML = `
+    <div class="hfs-top">
+      <div class="hfs-title">
+        <span>📘 基本面＆營利模式總評：</span>
+        <span class="badge ${tone === 'ok' ? 'ok' : (tone === 'danger' ? 'danger' : (tone === 'warn' ? 'warn' : 'info'))}">${f.badge || '基本面已載入'}</span>
+      </div>
+      <a class="hfs-jump" onclick="document.getElementById('valuationCard')?.scrollIntoView({behavior:'smooth'});return false;">看完整 8 大健檢 ↓</a>
+    </div>
+    <div class="hfs-metrics">${parts.join('')}</div>
+    <div class="hfs-note">${verdictLine}</div>
+  `;
+}
+
 function renderFundamentalCard(data) {
   const f = data.fundamental || {};
   const st = data.stock || {};
+  renderHeroFundamentalSummary(f, st);
   const badgeEl = document.getElementById('fundBadge');
   const sumEl = document.getElementById('fundSummaryBox');
   const gridEl = document.getElementById('fundKvGrid');
