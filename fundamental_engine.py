@@ -665,6 +665,301 @@ def _fetch_stockanalysis_valuation(region: str, code: str, tw_market: str = "") 
     }
 
 
+def _parse_sa_table(html: str) -> Tuple[List[str], Dict[str, List[Optional[float]]], str]:
+    """解析 StockAnalysis financials / balance-sheet 網頁表格，回傳 (periods, row_map, unit_hint)。"""
+    if not html:
+        return [], {}, ""
+    m_u = re.search(r"in\s+(millions|billions|thousands)\s+([A-Z]{3})", html, re.I)
+    unit_hint = f"{m_u.group(1).lower()} {m_u.group(2).upper()}" if m_u else ""
+
+    periods: List[str] = []
+    rows: Dict[str, List[Optional[float]]] = {}
+    cur_hdr: List[str] = []
+
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
+        tds = [
+            re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", td)).replace("&amp;", "&").replace("&#39;", "'").strip()
+            for td in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S)
+        ]
+        if len(tds) < 2 or not tds[0]:
+            continue
+        k = tds[0]
+        if k == "Fiscal Year":
+            cur_hdr = tds[1:6]  # 最多取 TTM + 近 4 個完整財年
+            if not periods and cur_hdr:
+                periods = list(cur_hdr)
+            continue
+        if k == "Period Ending":
+            continue
+        # 若某小表欄位與主表（TTM + FY）一致或為 Current 對應 TTM，則收入
+        if not periods:
+            continue
+        vals = [_parse_num(x) for x in tds[1 : 1 + len(periods)]]
+        if len(vals) < len(periods):
+            vals.extend([None] * (len(periods) - len(vals)))
+        # 清理 StockAnalysis 偶見的雙標籤（如 "Revenue Revenue Growth" -> "Revenue"）
+        clean_k = re.sub(r"\s+(Revenue|Gross Profit|Operating Income|Net Income|Earnings Per Share|Operating Cash Flow|Capital Expenditures|Free Cash Flow|Cash & Investments|Total Debt|Net Cash|Net Cash Per Share)\s+Growth$", "", k).strip()
+        clean_k = re.sub(r"\s+Growth$", "", clean_k).strip() if k.endswith(" Growth") and k != "Revenue Growth" and k != "EPS Growth" else clean_k
+        if k not in rows:
+            rows[k] = vals
+        if clean_k and clean_k not in rows:
+            rows[clean_k] = vals
+    return periods, rows, unit_hint
+
+
+def _fetch_stockanalysis_biz_model(region: str, code: str, tw_market: str = "") -> Dict[str, Any]:
+    """
+    從 StockAnalysis 平行抓取 financials/ 與 financials/balance-sheet/，
+    建立完整「17 數字／營利模式 8 大健康檢查」（近 4 年＋近四季 TTM），
+    跨台（TWSE/TPEx）、美（含 ADR）、日（TYO）三國通用且無 FinMind 配額限制。
+    """
+    reg = (region or "TW").upper()
+    c_clean = str(code or "").strip().upper()
+    if reg == "US":
+        sa_sym = c_clean.replace("-", ".").lower()
+        bases = [f"stocks/{sa_sym}"]
+        if "." in sa_sym:
+            bases.append(f"stocks/{c_clean.lower()}")
+    elif reg == "JP":
+        bases = [f"quote/tyo/{c_clean.split('.')[0]}"]
+    else:
+        tw_num = c_clean.split(".")[0]
+        if (tw_market or "").lower() == "otc":
+            bases = [f"quote/tpex/{tw_num}", f"quote/tpe/{tw_num}"]
+        else:
+            bases = [f"quote/tpe/{tw_num}", f"quote/tpex/{tw_num}"]
+
+    def _get_html(url: str) -> str:
+        try:
+            req = urllib.request.Request(
+                url, headers={"User-Agent": WEB_UA, "Accept-Language": "en-US,en;q=0.9"}
+            )
+            with urllib.request.urlopen(req, context=SSL_CTX, timeout=9) as r:
+                return r.read().decode("utf-8", errors="ignore")
+        except Exception:
+            return ""
+
+    base_ok = ""
+    html_is = ""
+    for b in bases:
+        body = _get_html(f"https://stockanalysis.com/{b}/financials/")
+        if body and ("Gross Profit" in body or "Operating Income" in body or "Revenue" in body):
+            base_ok = b
+            html_is = body
+            break
+    if not base_ok:
+        return {"available": False}
+
+    html_bs = _get_html(f"https://stockanalysis.com/{base_ok}/financials/balance-sheet/")
+    if not html_bs:
+        return {"available": False}
+
+    per_is, r_is, unit_is = _parse_sa_table(html_is)
+    per_bs, r_bs, unit_bs = _parse_sa_table(html_bs)
+    if not per_is or not per_bs:
+        return {"available": False}
+
+    # 以 IS 欄序為準，對齊 BS 對應期別（例如 TTM / FY 2025 / FY 2024...）
+    bs_idx_map = {p: i for i, p in enumerate(per_bs)}
+    aligned_cols: List[Tuple[str, int, int]] = []
+    for i_is, p in enumerate(per_is):
+        i_bs = bs_idx_map.get(p)
+        if i_bs is None and p in ("TTM", "Current"):
+            i_bs = bs_idx_map.get("TTM") if "TTM" in bs_idx_map else bs_idx_map.get("Current")
+        if i_bs is not None:
+            aligned_cols.append((p, i_is, i_bs))
+    if not aligned_cols:
+        return {"available": False}
+
+    # 由舊到新排列（方便計算 ΔWC / ΔPA / YoY）
+    aligned_cols.reverse()
+
+    def _pick(rmap: Dict[str, List[Optional[float]]], keys: List[str], idx: int) -> Optional[float]:
+        for k in keys:
+            arr = rmap.get(k)
+            if arr and idx < len(arr) and arr[idx] is not None:
+                return arr[idx]
+        return None
+
+    # 單位換算：StockAnalysis 原始多為 millions（百萬）；台股／日股換算成「億」（÷100），美股維持「百萬美元 (M)」
+    unit_raw = (unit_is or unit_bs or "").lower()
+    if reg == "TW":
+        disp_div, disp_unit, cur_sym = 100.0, "億台幣", "NT$"
+        if "thousands" in unit_raw:
+            disp_div = 100000.0
+    elif reg == "JP":
+        disp_div, disp_unit, cur_sym = 100.0, "億日圓", "¥"
+        if "thousands" in unit_raw:
+            disp_div = 100000.0
+    else:
+        disp_div, disp_unit, cur_sym = 1.0, "百萬美元", "$"
+        if "thousands" in unit_raw:
+            disp_div = 1000.0
+        elif "billions" in unit_raw:
+            disp_div = 0.001
+
+    def _u(val: Optional[float]) -> Optional[float]:
+        return round(val / disp_div, 2) if val is not None else None
+
+    raw_periods: List[Dict[str, Any]] = []
+    for p_lbl, i_is, i_bs in aligned_cols:
+        rev = _pick(r_is, ["Revenue", "Revenue (Total)"], i_is)
+        gp = _pick(r_is, ["Gross Profit"], i_is)
+        opinc = _pick(r_is, ["Operating Income"], i_is)
+        np_v = _pick(r_is, ["Net Income"], i_is)
+        eps_v = _pick(r_is, ["Earnings Per Share"], i_is)
+        ocf_real = _pick(r_is, ["Operating Cash Flow"], i_is)
+        capex = _pick(r_is, ["Capital Expenditures"], i_is)
+        pretax_m = _pick(r_is, ["Pretax Margin"], i_is)
+
+        if rev is None or rev <= 0:
+            continue
+        sga = (gp - opinc) if (gp is not None and opinc is not None) else None
+        if sga is not None and sga <= 0:
+            sga = None
+        ebit = opinc
+        ebt = (rev * pretax_m / 100.0) if pretax_m is not None else opinc
+
+        cash = _pick(r_bs, ["Cash & Short-Term Investments", "Cash & Equivalents"], i_bs)
+        if cash is None:
+            c1 = _pick(r_bs, ["Cash & Equivalents"], i_bs) or 0.0
+            c2 = _pick(r_bs, ["Short-Term Investments"], i_bs) or 0.0
+            cash = c1 + c2 if (c1 or c2) else None
+        ar = _pick(r_bs, ["Accounts Receivable", "Receivables"], i_bs) or 0.0
+        inv = _pick(r_bs, ["Inventory"], i_bs) or 0.0
+        ap = _pick(r_bs, ["Accounts Payable"], i_bs) or 0.0
+        ppe = _pick(r_bs, ["Property, Plant & Equipment"], i_bs)
+        eq = _pick(r_bs, ["Shareholders' Equity", "Total Common Equity"], i_bs)
+        ib_debt = _pick(r_bs, ["Total Debt"], i_bs)
+        if ib_debt is None:
+            d1 = _pick(r_bs, ["Short-Term Debt"], i_bs) or 0.0
+            d2 = _pick(r_bs, ["Current Portion of Long-Term Debt"], i_bs) or 0.0
+            d3 = _pick(r_bs, ["Long-Term Debt"], i_bs) or 0.0
+            ib_debt = d1 + d2 + d3
+        shares = _pick(r_bs, ["Total Common Shares Outstanding", "Filing Date Shares Outstanding"], i_bs)
+        if (shares is None or shares <= 0) and np_v is not None and eps_v is not None and abs(eps_v) > 1e-6:
+            shares = abs(np_v / eps_v)
+
+        wc = ar + inv - ap
+        q_cap = (ib_debt + eq - (cash or 0.0)) if eq is not None else None
+        pa = (q_cap - wc) if q_cap is not None else None
+
+        dv = max(0.0, ebt / 0.10) if ebt is not None else None
+        sv = None
+        if cash is not None and pa is not None:
+            sv = (cash - ib_debt - ap) + (ar + inv) * 0.75 + pa * 0.95
+        ev = (dv + sv) if (dv is not None and sv is not None) else None
+        # StockAnalysis 金額與股數皆為百萬單位，兩者相除即為精準每股企業價值（已無台灣面額 10 元乘數 Bug！）
+        evps = round(ev / shares, 2) if (ev is not None and shares and shares > 0) else None
+
+        gm = round(gp / rev * 100.0, 2) if gp is not None else None
+        prod = round(gp / sga, 2) if (gp is not None and sga and sga > 0) else None
+        safety = round(cash / sga, 2) if (cash is not None and sga and sga > 0) else None
+        res = (q_cap + 4.0 * sga) if (q_cap is not None and sga and sga > 0) else None
+        rores = round(ebit / res * 100.0, 2) if (ebit is not None and res and res > 0) else None
+
+        raw_periods.append({
+            "label": "近四季(TTM)" if p_lbl in ("TTM", "Current") else p_lbl.replace("FY ", ""),
+            "is_ttm": p_lbl in ("TTM", "Current"),
+            "_rev": rev, "_gp": gp, "_sga": sga, "_ebit": ebit, "_ebt": ebt, "_np": np_v,
+            "_cash": cash, "_ar": ar, "_inv": inv, "_ap": ap, "_wc": wc, "_pa": pa,
+            "_q": q_cap, "_res": res, "_debt": ib_debt, "_eq": eq, "_ocf_real": ocf_real, "_capex": capex,
+            "evps": evps, "dv": _u(dv), "sv": _u(sv), "ev": _u(ev),
+            "gm": gm, "prod": prod, "safety": safety, "rores": rores,
+            "rev": _u(rev), "gp": _u(gp), "sga": _u(sga), "ebit": _u(ebit), "np": _u(np_v),
+            "wc": _u(wc), "cash": _u(cash), "ib_debt": _u(ib_debt), "pa": _u(pa),
+            "res": _u(res), "ocf_real": _u(ocf_real), "capex": _u(abs(capex)) if capex is not None else None,
+        })
+
+    if not raw_periods:
+        return {"available": False}
+
+    # 計算跨期變動（ΔWC -> 模型自算 OCF、ΔPA -> 新投資、還債能力 OCF/Debt）
+    periods_out: List[Dict[str, Any]] = []
+    for i, cur in enumerate(raw_periods):
+        prev = raw_periods[i - 1] if i > 0 else None
+        ocf_model = None
+        new_inv = None
+        debt_serve = None
+        debt_free = bool(cur["_debt"] is not None and cur["_debt"] <= 0.01)
+
+        if prev is not None and cur["_np"] is not None:
+            d_wc = cur["_wc"] - prev["_wc"]
+            ocf_model = cur["_np"] - d_wc
+            if cur["_pa"] is not None and prev["_pa"] is not None:
+                new_inv = cur["_pa"] - prev["_pa"]
+            if not debt_free and cur["_debt"] and cur["_debt"] > 0:
+                debt_serve = round(ocf_model / cur["_debt"], 2)
+
+        ocf_real_debt = None
+        if not debt_free and cur["_ocf_real"] is not None and cur["_debt"] and cur["_debt"] > 0:
+            ocf_real_debt = round(cur["_ocf_real"] / cur["_debt"], 2)
+
+        row_clean = {k: v for k, v in cur.items() if not k.startswith("_")}
+        row_clean["ocf_model"] = _u(ocf_model)
+        row_clean["new_inv"] = _u(new_inv)
+        row_clean["debt_serve"] = debt_serve
+        row_clean["ocf_real_debt"] = ocf_real_debt
+        row_clean["debt_free"] = debt_free
+        periods_out.append(row_clean)
+
+    # 最多顯示最近 5 期（4 個財年 + 近四季 TTM）
+    periods_show = periods_out[-5:]
+    cur_p = periods_show[-1]
+    prev_p = periods_show[-2] if len(periods_show) >= 2 else None
+
+    def _is_up(k: str, tol: float = 0.0) -> Optional[bool]:
+        if prev_p is None or cur_p.get(k) is None or prev_p.get(k) is None:
+            return None
+        return cur_p[k] > prev_p[k] - tol
+
+    safety_v = cur_p.get("safety")
+    if safety_v is None:
+        safety_tone = "muted"
+    elif safety_v < 0.25:
+        safety_tone = "danger"
+    elif safety_v < 0.5:
+        safety_tone = "warn"
+    else:
+        safety_tone = "ok"
+
+    summary = {
+        "evps": cur_p.get("evps"),
+        "evps_prev": prev_p.get("evps") if prev_p else None,
+        "evps_up": _is_up("evps"),
+        "prod": cur_p.get("prod"),
+        "prod_prev": prev_p.get("prod") if prev_p else None,
+        "prod_up": _is_up("prod"),
+        "rores": cur_p.get("rores"),
+        "rores_prev": prev_p.get("rores") if prev_p else None,
+        "rores_up": _is_up("rores"),
+        "gm": cur_p.get("gm"),
+        "gm_prev": prev_p.get("gm") if prev_p else None,
+        "gm_up": _is_up("gm", tol=0.1),
+        "safety": safety_v,
+        "safety_tone": safety_tone,
+        "wc": cur_p.get("wc"),
+        "ocf_model": cur_p.get("ocf_model"),
+        "ocf_real": cur_p.get("ocf_real"),
+        "debt_serve": cur_p.get("debt_serve"),
+        "ocf_real_debt": cur_p.get("ocf_real_debt"),
+        "debt_free": cur_p.get("debt_free"),
+        "new_inv": cur_p.get("new_inv"),
+        "ebit": cur_p.get("ebit"),
+    }
+
+    return {
+        "available": True,
+        "source": "StockAnalysis 官方財報彙整（17 數字數量模型）",
+        "unit": disp_unit,
+        "currency": cur_sym,
+        "latest_label": cur_p["label"],
+        "prev_label": prev_p["label"] if prev_p else None,
+        "summary": summary,
+        "periods": periods_show,
+    }
+
+
 def _peg_hint(peg: Optional[float]) -> Dict[str, str]:
     if peg is None:
         return {"tone": "muted", "label": "無法人成長預估"}
@@ -697,8 +992,9 @@ def fetch_stock_fundamentals(
             res["pe"] = round(close_price / res["ttm_eps"], 1)
         return res
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
         f_sa = ex.submit(_fetch_stockanalysis_valuation, reg, code, tw_market)
+        f_biz = ex.submit(_fetch_stockanalysis_biz_model, reg, code, tw_market)
         if reg == "TW":
             f_main = ex.submit(_fetch_tw_fund, code.split(".")[0], close_price)
         elif reg == "US":
@@ -707,6 +1003,7 @@ def fetch_stock_fundamentals(
             f_main = None
         main_res = f_main.result() if f_main else {"available": False}
         sa_res = f_sa.result() or {}
+        biz_res = f_biz.result() or {"available": False}
 
     if main_res.get("available"):
         res = dict(main_res)
@@ -792,6 +1089,21 @@ def fetch_stock_fundamentals(
     else:
         sym_fb = code if (reg != "JP" or code.upper().endswith(".T")) else f"{code}.T"
         res = _fetch_yahoo_summary_fallback(sym_fb, close_price)
+
+    if isinstance(res, dict):
+        res["biz_model"] = biz_res
+        # 若主源（如 FinMind 配額滿）未回傳但 biz_model 有資料，仍可補齊基本面基礎欄位
+        if not res.get("available") and biz_res.get("available"):
+            bsum = biz_res.get("summary") or {}
+            res["available"] = True
+            res["source"] = biz_res.get("source", "StockAnalysis")
+            res["quarter_label"] = biz_res.get("latest_label", "TTM")
+            res["gross_margin"] = bsum.get("gm")
+            if bsum.get("gm") is not None and bsum.get("gm_prev") is not None:
+                res["gm_yoy_diff"] = round(bsum["gm"] - bsum["gm_prev"], 2)
+            res["tone"] = "ok" if bsum.get("gm_up") else "info"
+            res["badge"] = "🟢 營利模式財報已載入" if bsum.get("gm_up") else "🔵 基本面財報已載入"
+            res["summary"] = "已載入完整 17 數字營利模式健檢與近 4 年趨勢，可搭配下方合理估價試算。"
 
     _FUND_MEM_CACHE[c_key] = {"ts": now, "data": res}
     return res

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'msbk-tri-lab-v17';
+const CACHE_NAME = 'msbk-tri-lab-v18';
 const ASSETS = [
   '/',
   '/index.html',
@@ -29,6 +29,10 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.pathname.startsWith('/api/') || url.pathname.endsWith('.json')) {
+    return;
+  }
+  if (url.pathname === '/screener' || url.pathname === '/screener/' || url.pathname === '/screener.html' || url.pathname === '/stock' || url.pathname === '/stock/' || url.pathname === '/stock.html') {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(() => caches.match(e.request)));
     return;
   }
   e.respondWith(

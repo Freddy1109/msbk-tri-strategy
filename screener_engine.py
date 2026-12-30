@@ -734,6 +734,22 @@ def _score_final_interview(item: Dict[str, Any], market_gate_open: bool = True):
     if item.get("kc_ignited") is True:
         pts += 12.0
 
+    # 23.5 年台股＋17.5 年美股全市場（大中小型）實證：營利模式 3 大過關動態因子
+    # （生產力 GP/SGA 年增、資源報酬率 RoRes 年增、現金存活 Cash/SGA 排雷；不把靜態 OCF/EVPS 當硬門檻）
+    bm = f.get("biz_model") or {}
+    bsum = bm.get("summary") or {} if bm.get("available") else {}
+    if bsum:
+        if bsum.get("prod_up") is True:
+            pts += 6.0
+        if bsum.get("rores_up") is True:
+            pts += 6.0
+        sf = bsum.get("safety")
+        if sf is not None:
+            if sf < 0.25:
+                pts -= 12.0
+            elif sf >= 0.50:
+                pts += 3.0
+
     if tone == "danger" or pts < 0:
         verdict, vtone = "❌ 淘汰觀察", "danger"
     elif pts >= 70.0:
@@ -752,7 +768,18 @@ _PROF_SCAN_CACHE: Dict[str, Any] = {}
 def _cached_fundamentals(region: str, code: str, close_px: Any, tw_market: str = "") -> Dict[str, Any]:
     k = f"{region}:{code}:{tw_market}"
     if k not in _FUND_SCAN_CACHE:
-        _FUND_SCAN_CACHE[k] = fetch_stock_fundamentals(region, code, close_px, tw_market=tw_market)
+        f_raw = fetch_stock_fundamentals(region, code, close_px, tw_market=tw_market)
+        f = dict(f_raw) if isinstance(f_raw, dict) else {}
+        bm_raw = f.get("biz_model")
+        if isinstance(bm_raw, dict) and bm_raw.get("available"):
+            f["biz_model"] = {
+                "available": True,
+                "unit": bm_raw.get("unit"),
+                "currency": bm_raw.get("currency"),
+                "latest_label": bm_raw.get("latest_label"),
+                "summary": bm_raw.get("summary") or {},
+            }
+        _FUND_SCAN_CACHE[k] = f
     return _FUND_SCAN_CACHE[k]
 
 

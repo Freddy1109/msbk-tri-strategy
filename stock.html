@@ -1007,6 +1007,64 @@
       color: #fff; background: linear-gradient(135deg, rgba(139,92,246,0.34), rgba(16,185,129,0.24));
       border-color: rgba(139,92,246,0.65);
     }
+
+    /* 17-Number Business Model 8-Check Card & SOP Box */
+    .bm-box {
+      background: #101b30; border: 1px solid #2a3d5e; border-radius: 11px;
+      padding: 11px 12px; margin-bottom: 13px;
+    }
+    .bm-hd {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+    }
+    .bm-title { font-size: 0.85rem; font-weight: 900; color: #f8fafc; }
+    .bm-sub { font-size: 0.72rem; color: #94a3b8; }
+    .bm-pills {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px; margin-bottom: 9px;
+    }
+    @media (max-width: 680px) { .bm-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .bm-pill {
+      background: #162238; border: 1px solid #2b3f60; border-radius: 9px;
+      padding: 8px 9px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .bm-pill.ok { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08); }
+    .bm-pill.warn { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.08); }
+    .bm-pill.danger { border-color: rgba(248, 113, 113, 0.55); background: rgba(239, 68, 68, 0.13); }
+    .bm-pk { font-size: 0.69rem; color: #94a3b8; font-weight: 700; }
+    .bm-pv { font-size: 0.96rem; font-weight: 900; color: #f8fafc; }
+    .bm-ps { font-size: 0.68rem; color: #cbd5e1; }
+    .bm-det {
+      border: 1px solid #283a58; border-radius: 9px; background: #0c1426;
+      overflow: hidden;
+    }
+    .bm-det summary {
+      cursor: pointer; list-style: none; padding: 8px 11px;
+      font-size: 0.78rem; font-weight: 800; color: #7dd3fc;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .bm-det summary::-webkit-details-marker { display: none; }
+    .bm-det[open] summary { border-bottom: 1px solid #1e2d45; }
+    .bm-det-body { padding: 8px 10px 10px; overflow-x: auto; }
+    .bm-tbl { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 0.74rem; }
+    .bm-tbl th, .bm-tbl td { padding: 6px 7px; text-align: right; border-bottom: 1px solid #1e2d45; white-space: nowrap; }
+    .bm-tbl th:first-child, .bm-tbl td:first-child { text-align: left; font-weight: 800; color: #cbd5e1; position: sticky; left: 0; background: #0c1426; }
+    .bm-tbl tr.bm-sec td { background: #132038 !important; color: #7dd3fc !important; font-weight: 900; text-align: left; font-size: 0.73rem; padding: 5px 7px; }
+    .bm-note { font-size: 0.71rem; color: #94a3b8; line-height: 1.5; margin-top: 8px; }
+    .sop-panel {
+      margin-top: 9px; border: 1px solid rgba(56, 189, 248, 0.36); border-radius: 10px;
+      background: rgba(14, 116, 144, 0.12); overflow: hidden;
+    }
+    .sop-panel summary {
+      cursor: pointer; list-style: none; padding: 8px 11px;
+      font-size: 0.8rem; font-weight: 900; color: #7dd3fc;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .sop-panel summary::-webkit-details-marker { display: none; }
+    .sop-panel[open] summary { border-bottom: 1px solid rgba(56, 189, 248, 0.25); }
+    .sop-body { padding: 9px 12px 11px; font-size: 0.77rem; color: #e2e8f0; line-height: 1.62; display: flex; flex-direction: column; gap: 7px; }
+    .sop-step { background: rgba(15, 23, 42, 0.55); border: 1px solid #263957; border-radius: 8px; padding: 7px 10px; }
+    .sop-step b.st-hd { color: #38bdf8; display: block; margin-bottom: 2px; font-size: 0.79rem; }
   </style>
 </head>
 <body>
@@ -1074,6 +1132,14 @@
             <li><b>① 保命底線</b>：收盤破買價 <b>-8%</b> 無條件砍單；曾獲利達 <b>+15%</b> 時<b>只升不降</b>上移鎖定在 <b>-3% 緩衝底線</b>（23.5 年 4 市場實證全勝，兼顧大減風險與防起漲點假洗盤）。</li>
             <li><b>② 未翻倍（&lt; +100%）</b>：安心抱到收盤跌破 <b>MA47 波段線</b>才全賣，絕不被短震盪洗下車。</li>
             <li><b>③ 暴賺翻倍（≥ +100%）</b>：啟動分批鎖利——<b>連 2 日收破 MA20 先賣一半收回本金</b>，剩下一半續守 <b>MA47</b> 拚更大主升段！</li>
+          </ul>
+        </div>
+        <div class="pb-box b-ok" style="grid-column:1 / -1;">
+          <h4>🧭 技術分數（S1/S2/S3）× 營利模式（17數字）實戰分工（23.5 年台股＋17.5 年美股實證）</h4>
+          <ul>
+            <li><b>一句話分工</b>：<b>三軌技術分數＋紅綠燈</b>管「何時買賣（不動）」；<b>營利模式健檢</b>管「挑哪檔、押多少倉、震盪時抱不抱得住」。</li>
+            <li><b>🏢 大型權值龍頭</b>：景氣轉折股價常走在財報前面，<b>亮綠燈即照紀律上車</b>，不必等財報翻正才追。</li>
+            <li><b>🚀 中小型／櫃買股</b>：買前看 <b>毛利率、生產力（GP/SGA）、資源報酬率（RoRes）</b>至少 1～2 項年增，且 <b>現金存活（Cash/SGA）≥ 0.5 年</b> 才買滿標準倉；若 <b>&lt; 0.25 年</b>或連年虧損請跳過或半倉短打（<i>自算 OCF&lt;0 或 EVPS 偏低不作買進否決</i>）。</li>
           </ul>
         </div>
       </div>
@@ -1200,6 +1266,32 @@
           <div class="rhythm-grid" id="rhythmGrid"></div>
           <div class="rhythm-foot" id="rhythmFoot">--</div>
         </div>
+
+        <!-- Practical Individual-Stock SOP Reminder -->
+        <details class="sop-panel" id="stockSopPanel">
+          <summary>
+            <span>🧭 個股操作實戰 SOP（三軌技術分數／紅綠燈 × 營利模式 3 步搭配提醒）</span>
+            <span style="font-size:0.71rem;color:#94a3b8;font-weight:700;">點此展開 / 收合</span>
+          </summary>
+          <div class="sop-body">
+            <div class="sop-step">
+              <b class="st-hd">Step 1｜先看時機（三軌技術分數與紅綠燈 — 決定「能不能出手」）</b>
+              看大盤天氣（綠燈順風／黃燈逆風）＋本頁 <b>S3／S1 分數與雙軌燈號</b>，優先選亮 <b>🔥 KC1.5 點火</b> 的領頭羊。財報永遠慢 1～3 個月，所以買賣時機 100% 以技術燈號為準。
+            </div>
+            <div class="sop-step">
+              <b class="st-hd">Step 2｜下單前 30 秒體檢（往下滑看「📘 基本面 ＋ 🏢 營利模式」— 決定「買哪檔＆押多少倉」）</b>
+              • <b>大型權值龍頭</b>（台積、聯發科、美光、NVDA、旺宏等）：股價常領先財報反轉，技術亮燈即照紀律買，不因上一季財報尚未翻正就錯過起漲。<br/>
+              • <b>中小型／櫃買／成長股</b>：23.5 年實證不篩財報長期僅微贏大盤！看 <b>毛利率、生產力（GP/SGA）、RoRes</b> 至少 1～2 項年增且 <b>現金存活（Cash/SGA）≥ 0.5 年</b> → <b>安心標準滿倉</b>；若 <b>Cash/SGA &lt; 0.25 年</b>（快斷糧）或本業連年虧損 → <b>優先跳過或最多半倉短打</b>。<br/>
+              <span style="color:#94a3b8;">（小叮嚀：看到 <b>自算 OCF &lt; 0</b> 或 <b>EVPS 低於股價</b> 不要當拒絕買進的理由，剛擴產接單的高成長飆股常先囤貨拉應收！）</span>
+            </div>
+            <div class="sop-step">
+              <b class="st-hd">Step 3｜買進後管理與賣出（100% 回到技術紀律 — 絕不因財報好就凹單）</b>
+              • <b>賣出照上方 3 條線</b>：破 <b>-8%</b>（曾漲 ≥+15% 後只升不降鎖 <b>-3%</b>）無條件砍；未翻倍守 <b>收破 MA47</b>；翻倍（≥+100%）後 <b>連 2 日破 MA20 先鎖一半</b>、剩一半守 MA47。<br/>
+              • <b>見到 🔴 紅燈第一天</b>：核對觸發原因——破 MA47 或融資維持率 &lt;140% 隔天直接賣；若僅短線回測月線且未破保命線，則照 3 條線紀律處理。<br/>
+              • <b>季報公布時</b>：展開下方「🏢 營利模式 8 大健檢」，確認毛利／生產力／RoRes 是否持續墊高，作為「抱大波段／核心長投」的心理定力！
+            </div>
+          </div>
+        </details>
 
         <details class="quick-help">
           <summary>💡 展開白話讀分口訣 ＋ 26 年回測實戰績效對照（2000–2026）</summary>
@@ -1385,6 +1477,7 @@
         </div>
         <div class="kv-grid" id="fundKvGrid" style="margin-bottom:12px;"></div>
         <div id="fundTrendWrap" style="display:none;margin-bottom:13px;"></div>
+        <div id="bizModelWrap" style="display:none;margin-bottom:13px;"></div>
         <div style="border-top:1px dashed rgba(148, 163, 184, 0.22);padding-top:11px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
             <span style="font-size:0.83rem;font-weight:900;color:#f8fafc;">🧮 合理本益比與目標價估價試算（填你估的產能／明年 EPS）</span>
@@ -2298,6 +2391,7 @@ function renderFundamentalCard(data) {
   const sumEl = document.getElementById('fundSummaryBox');
   const gridEl = document.getElementById('fundKvGrid');
   const trendEl = document.getElementById('fundTrendWrap');
+  const bmEl = document.getElementById('bizModelWrap');
   const curPrefix = st.region === 'US' ? 'US$' : (st.region === 'JP' ? '¥' : 'NT$');
 
   if (!f.available) {
@@ -2307,6 +2401,7 @@ function renderFundamentalCard(data) {
     gridEl.innerHTML = '';
     trendEl.style.display = 'none';
     trendEl.innerHTML = '';
+    if (bmEl) { bmEl.style.display = 'none'; bmEl.innerHTML = ''; }
     document.getElementById('valEps').value = '';
     recalcValuation();
     return;
@@ -2477,6 +2572,8 @@ function renderFundamentalCard(data) {
     trendEl.innerHTML = '';
   }
 
+  renderBizModelCard(f.biz_model, st, curPrefix);
+
   const epsInput = document.getElementById('valEps');
   const defEps = f.forward_eps || f.ttm_eps;
   epsInput.value = (defEps != null && defEps > 0) ? Number(defEps).toFixed(2) : '';
@@ -2484,6 +2581,126 @@ function renderFundamentalCard(data) {
     ? `預估年 EPS（${curPrefix}，已帶入法人 Forward EPS，可自行改成明年產能預估）`
     : `預估年 EPS（${curPrefix}，已帶入近4季 EPS，可自行改成明年產能預估）`;
   recalcValuation();
+}
+
+function renderBizModelCard(bm, st, curPrefix) {
+  const wrap = document.getElementById('bizModelWrap');
+  if (!wrap) return;
+  if (!bm || !bm.available || !bm.summary) {
+    wrap.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+  const s = bm.summary;
+  const periods = Array.isArray(bm.periods) ? bm.periods : [];
+  const unit = bm.unit || '';
+  const price = st && st.close ? Number(st.close) : null;
+
+  const fmtVal = (v, dec = 2, suf = '') => v == null ? '--' : `${Number(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec })}${suf}`;
+  const fmtSigned = (v, dec = 1, suf = '') => v == null ? '--' : `${v >= 0 ? '+' : ''}${Number(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec })}${suf}`;
+  const arrow = (flag) => flag === true ? '<span class="up"> ↑</span>' : (flag === false ? '<span class="down"> ↓</span>' : '');
+
+  const prodTone = s.prod_up === true ? 'ok' : (s.prod != null && s.prod < 1.0 ? 'danger' : '');
+  const roresTone = s.rores_up === true ? 'ok' : (s.rores != null && s.rores < 0 ? 'danger' : '');
+  const sfTone = s.safety_tone === 'danger' ? 'danger' : (s.safety_tone === 'warn' ? 'warn' : (s.safety_tone === 'ok' ? 'ok' : ''));
+  const evRatio = (s.evps != null && price && price > 0) ? ((s.evps / price - 1) * 100) : null;
+  const evSub = s.evps_prev != null
+    ? `前期 ${curPrefix}${fmtVal(s.evps_prev, 1)}${evRatio != null ? `｜現價比 ${evRatio >= 0 ? '+' : ''}${evRatio.toFixed(0)}%` : ''}`
+    : (evRatio != null ? `相對現價 ${evRatio >= 0 ? '+' : ''}${evRatio.toFixed(0)}%` : 'DV(10%折現)+SV清算');
+
+  const pillsHtml = `
+    <div class="bm-pills">
+      <div class="bm-pill ${prodTone}">
+        <div class="bm-pk">📈 生產力 (GP÷SGA)</div>
+        <div class="bm-pv">${s.prod != null ? s.prod.toFixed(2) + '×' : '--'}${arrow(s.prod_up)}</div>
+        <div class="bm-ps">${s.prod_prev != null ? `前期 ${s.prod_prev.toFixed(2)}×` : '每1元管銷換幾元毛利'}${s.prod_up === true ? ' · 實證加分' : ''}</div>
+      </div>
+      <div class="bm-pill ${roresTone}">
+        <div class="bm-pk">⚡ 資源報酬率 (RoRes)</div>
+        <div class="bm-pv">${s.rores != null ? s.rores.toFixed(1) + '%' : '--'}${arrow(s.rores_up)}</div>
+        <div class="bm-ps">${s.rores_prev != null ? `前期 ${s.rores_prev.toFixed(1)}%` : 'EBIT÷(Q+4×SGA)'}${s.rores_up === true ? ' · 中小型最強' : ''}</div>
+      </div>
+      <div class="bm-pill ${sfTone}">
+        <div class="bm-pk">🛡️ 現金存活 (Cash÷SGA)</div>
+        <div class="bm-pv">${s.safety != null ? s.safety.toFixed(2) + ' 年' : '--'}</div>
+        <div class="bm-ps">${s.safety == null ? '帳上現金可支撐年數' : (s.safety < 0.25 ? '⚠️ 撐不到3個月・排雷警戒' : (s.safety < 0.5 ? '偏緊（建議 ≥0.5 年）' : '安全充沛（跨市場正貢獻）'))}</div>
+      </div>
+      <div class="bm-pill">
+        <div class="bm-pk">💎 每股企業價值 (EVPS)</div>
+        <div class="bm-pv">${s.evps != null ? curPrefix + fmtVal(s.evps, 1) : '--'}${arrow(s.evps_up)}</div>
+        <div class="bm-ps">${evSub}</div>
+      </div>
+    </div>
+  `;
+
+  let tblHtml = '';
+  if (periods.length) {
+    const colTh = periods.map(p => `<th style="${p.is_ttm ? 'color:#38bdf8;' : ''}">${p.label}</th>`).join('');
+    const rowCells = (fn) => periods.map(p => `<td>${fn(p)}</td>`).join('');
+    const cNum = (v, dec = 1) => v == null ? '--' : `<span class="${v < 0 ? 'down' : ''}">${fmtVal(v, dec)}</span>`;
+    const cPct = (v, dec = 1) => v == null ? '--' : `<span class="${v < 0 ? 'down' : ''}">${v.toFixed(dec)}%</span>`;
+    const cDebt = (p) => {
+      if (p.debt_free) return '<span class="up">無負債</span>';
+      if (p.debt_serve == null && p.ocf_real_debt == null) return '--';
+      const a = p.debt_serve != null ? `${p.debt_serve.toFixed(2)}×` : '--';
+      const b = p.ocf_real_debt != null ? `${p.ocf_real_debt.toFixed(2)}×` : '--';
+      return `${a} <span style="color:#94a3b8;font-size:0.68rem;">(真${b})</span>`;
+    };
+    const spanN = periods.length + 1;
+
+    tblHtml = `
+      <details class="bm-det">
+        <summary>
+          <span>📋 展開完整：營利模式 8 大健康檢查表（近 ${periods.length} 期｜單位：${unit}）</span>
+          <span style="font-size:0.7rem;color:#94a3b8;font-weight:700;">對照 Excel 指標健康檢查</span>
+        </summary>
+        <div class="bm-det-body">
+          <table class="bm-tbl">
+            <thead>
+              <tr><th>健康檢查項目</th>${colTh}</tr>
+            </thead>
+            <tbody>
+              <tr class="bm-sec"><td colspan="${spanN}">1. 企業價值分析（EV = 動態價值 DV + 靜態清算 SV｜已修正台股股本÷10還原股數）</td></tr>
+              <tr><td>每股企業價值 EVPS (${curPrefix})</td>${rowCells(p => p.evps != null ? `<b>${fmtVal(p.evps, 1)}</b>` : '--')}</tr>
+              <tr><td>企業總價值 EV (${unit})</td>${rowCells(p => cNum(p.ev, 1))}</tr>
+              <tr class="bm-sec"><td colspan="${spanN}">2. 生產力分析（每花 1 元管銷研發費用，換回幾元毛利｜23.5年實證加分）</td></tr>
+              <tr><td>生產力 Productivity (GP÷SGA)</td>${rowCells(p => p.prod != null ? `<b class="${p.prod >= 1.5 ? 'up' : (p.prod < 1 ? 'down' : '')}">${p.prod.toFixed(2)}×</b>` : '--')}</tr>
+              <tr class="bm-sec"><td colspan="${spanN}">3. 營運資金與現金流（並列模型自算 NP−ΔWC 與官方真實營業現金流）</td></tr>
+              <tr><td>營運週轉資金 WC (${unit})</td>${rowCells(p => cNum(p.wc, 1))}</tr>
+              <tr><td>模型自算 OCF (NP−ΔWC)</td>${rowCells(p => cNum(p.ocf_model, 1))}</tr>
+              <tr><td>官方真實營業現金流 OCF</td>${rowCells(p => p.ocf_real != null ? `<b class="${p.ocf_real > 0 ? 'up' : 'down'}">${fmtVal(p.ocf_real, 1)}</b>` : '--')}</tr>
+              <tr class="bm-sec"><td colspan="${spanN}">4. 現金儲備分析（斷糧存活年數｜跨市場 100% 正貢獻排雷指標）</td></tr>
+              <tr><td>現金存活 Safety (Cash÷SGA)</td>${rowCells(p => p.safety != null ? `<b class="${p.safety < 0.25 ? 'down' : (p.safety >= 0.5 ? 'up' : '')}">${p.safety.toFixed(2)} 年</b>` : '--')}</tr>
+              <tr class="bm-sec"><td colspan="${spanN}">5. 還債能力分析（OCF ÷ 有息負債｜括號為官方真實 OCF 還債倍數）</td></tr>
+              <tr><td>還債速度 Debt Serve</td>${rowCells(cDebt)}</tr>
+              <tr class="bm-sec"><td colspan="${spanN}">6. 新投資分析（生產性資產變動 ΔPA ／ 官方資本支出 CapEx）</td></tr>
+              <tr><td>新投資 ΔPA (${unit})</td>${rowCells(p => p.new_inv != null ? fmtSigned(p.new_inv, 1) : '--')}</tr>
+              <tr><td>資本支出 CapEx (${unit})</td>${rowCells(p => cNum(p.capex, 1))}</tr>
+              <tr class="bm-sec"><td colspan="${spanN}">7. 毛利率分析（產品定價權與護城河）</td></tr>
+              <tr><td>毛利率 Gross Margin</td>${rowCells(p => p.gm != null ? `<b>${cPct(p.gm, 1)}</b>` : '--')}</tr>
+              <tr class="bm-sec"><td colspan="${spanN}">8. 獲利能力分析（含 4 年組織人力資本之資源報酬率｜台股中小型 23.5 年最強）</td></tr>
+              <tr><td>資源報酬率 RoRes (EBIT÷Res)</td>${rowCells(p => p.rores != null ? `<b class="${p.rores >= 8 ? 'up' : (p.rores < 0 ? 'down' : '')}">${p.rores.toFixed(1)}%</b>` : '--')}</tr>
+            </tbody>
+          </table>
+          <div class="bm-note">
+            💡 <b>23.5 年台股＋17.5 年美股回測解讀</b>：本模組專供「挑股排雷、倉位與長抱定力」參考，不改動上方三軌技術分數與紅綠燈。中小型股重點看 <b>毛利率、生產力、RoRes 年增</b> 與 <b>現金存活 ≥ 0.5 年</b>；高成長擴產股常因囤貨備料出現 <b>自算 OCF &lt; 0</b> 或 <b>EVPS（固定10%折現）低於市價</b>，實證不應當作買進否決條件。
+          </div>
+        </div>
+      </details>
+    `;
+  }
+
+  wrap.style.display = 'block';
+  wrap.innerHTML = `
+    <div class="bm-box">
+      <div class="bm-hd">
+        <div class="bm-title">🏢 營利模式 8 大健康檢查（17 數字數量模型）</div>
+        <div class="bm-sub">最新期別 ${bm.latest_label || 'TTM'}${bm.prev_label ? ` vs ${bm.prev_label}` : ''}｜單位：${unit}</div>
+      </div>
+      ${pillsHtml}
+      ${tblHtml}
+    </div>
+  `;
 }
 
 function applyValPe(pe) {

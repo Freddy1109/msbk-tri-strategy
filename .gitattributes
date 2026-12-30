@@ -1,0 +1,3 @@
+daily_screener.json merge=ours
+top10_snapshot.json merge=ours
+market_snapshot.json merge=ours
