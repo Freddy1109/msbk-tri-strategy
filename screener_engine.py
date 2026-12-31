@@ -311,8 +311,65 @@ def _load_cached_tw_fallback(
     return fallback
 
 
+def _fetch_twse_mi_index_backup(timeout: int = 22) -> List[Dict[str, Any]]:
+    """
+    證交所主站備援通道（MI_INDEX ALLBUT0999）：
+    當海外雲端機房連 openapi.twse.com.tw 逾時或空回應時，自動改抓證交所主站每日收盤行情，
+    並轉成與 STOCK_DAY_ALL 完全一致的 dict 格式，確保 390+ 檔上市股皆有官方當日收盤補棒。
+    """
+    url = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999&response=json"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36",
+                "Accept": "application/json, text/plain, */*",
+            },
+        )
+        with urllib.request.urlopen(req, context=SSL_CTX, timeout=timeout) as r:
+            raw = json.loads(r.read().decode("utf-8", errors="ignore"))
+        if not isinstance(raw, dict) or raw.get("stat") != "OK":
+            return []
+        d_raw = str(raw.get("date") or "").strip()
+        roc_date = ""
+        if len(d_raw) == 8 and d_raw.isdigit():
+            roc_y = int(d_raw[:4]) - 1911
+            roc_date = f"{roc_y:03d}{d_raw[4:8]}"
+        tbl = None
+        for tb in (raw.get("tables") or []):
+            if "每日收盤行情" in str(tb.get("title") or "") and tb.get("data"):
+                tbl = tb
+                break
+        if not tbl:
+            return []
+        out: List[Dict[str, Any]] = []
+        for row in tbl["data"]:
+            if not isinstance(row, list) or len(row) < 9:
+                continue
+            code = str(row[0] or "").strip()
+            if not code:
+                continue
+            out.append({
+                "Code": code,
+                "Name": str(row[1] or "").strip(),
+                "TradeVolume": str(row[2] or "").replace(",", "").strip(),
+                "TradeValue": str(row[4] or "").replace(",", "").strip(),
+                "OpeningPrice": str(row[5] or "").replace(",", "").strip(),
+                "HighestPrice": str(row[6] or "").replace(",", "").strip(),
+                "LowestPrice": str(row[7] or "").replace(",", "").strip(),
+                "ClosingPrice": str(row[8] or "").replace(",", "").strip(),
+                "Date": roc_date,
+            })
+        if out:
+            print(f"[Screener] TWSE MI_INDEX backup succeeded: {len(out)} rows (date={d_raw})")
+        return out
+    except Exception as e:
+        print(f"[Screener] TWSE MI_INDEX backup failed: {e}")
+        return []
+
+
 def _discover_liquid_universe(extra_tw_codes: Optional[set] = None) -> List[Dict[str, Any]]:
-    """從 TWSE / TPEx 官方 OpenAPI 取得全市場活躍上市櫃普通股清單與當日官方收盤 K 棒（具跨海重試與備援容錯）。"""
+    """從 TWSE / TPEx 官方 OpenAPI 取得全市場活躍上市櫃普通股清單與當日官方收盤 K 棒（具跨海重試與證交所主站備援）。"""
     twse_url = "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
     tpex_url = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
 
@@ -321,6 +378,12 @@ def _discover_liquid_universe(extra_tw_codes: Optional[set] = None) -> List[Dict
         f_otc = ex.submit(_fetch_open_api_json, tpex_url, "TPEx", 28, 2)
         tw_rows = f_tw.result() or []
         otc_rows = f_otc.result() or []
+
+    if len(tw_rows) < 500:
+        print(f"[Screener] TWSE OpenAPI returned {len(tw_rows)} rows; trying TWSE MI_INDEX main-site backup...")
+        bak_tw = _fetch_twse_mi_index_backup(timeout=24)
+        if len(bak_tw) > len(tw_rows):
+            tw_rows = bak_tw
 
     all_twse_codes = {str(r.get("Code") or "").strip() for r in tw_rows if r.get("Code")}
     all_otc_codes = {str(r.get("SecuritiesCompanyCode") or "").strip() for r in otc_rows if r.get("SecuritiesCompanyCode")}
@@ -1893,8 +1956,17 @@ def run_full_market_scan(max_workers: int = 12, save: bool = True) -> Dict[str, 
 
         by_code.update(us_res.pop("_by_code", {}))
         by_code.update(jp_res.pop("_by_code", {}))
-        intl_payload["US"] = us_res
-        intl_payload["JP"] = jp_res
+        # 美／日股日期防倒退鎖：若新掃描基準日比現有檔案更舊，保留現有較新市場資料
+        old_intl = existing_doc.get("intl") if isinstance(existing_doc, dict) else {}
+        for r_k, r_new in (("US", us_res), ("JP", jp_res)):
+            r_old = old_intl.get(r_k) if isinstance(old_intl, dict) else None
+            old_d = str((r_old or {}).get("data_date") or "").strip()
+            new_d = str((r_new or {}).get("data_date") or "").strip()
+            if old_d and new_d and new_d < old_d:
+                print(f"[Screener][GUARD] Refusing {r_k} date regression: new={new_d} < existing={old_d}; keeping existing {r_k} bucket.")
+                intl_payload[r_k] = r_old
+            else:
+                intl_payload[r_k] = r_new
     except Exception as e:
         print(f"[Screener] Intl US/JP scan warning: {e}")
 
@@ -1973,6 +2045,26 @@ def run_full_market_scan(max_workers: int = 12, save: bool = True) -> Dict[str, 
         if len(rows) < 50:
             print(f"[Screener] Guard triggered: only {len(rows)} TW rows scanned; keeping existing {OUTPUT_FILE}")
             return payload
+
+        # 台股日期防倒退硬鎖：若海外雲端排程偶發漏日線導致新 data_date 倒退（如 12/29 < 12/30），
+        # 自動保留現有較新台股快照（同時仍保留較新的美／日 intl 資料），絕不覆蓋倒退！
+        old_tw_date = str((existing_doc or {}).get("data_date") or "").strip() if isinstance(existing_doc, dict) else ""
+        if old_tw_date and data_date and data_date < old_tw_date and (existing_doc.get("scanned_count") or 0) >= 50:
+            print(
+                f"[Screener][GUARD] Refusing TW date regression: new={data_date} < existing={old_tw_date}; "
+                f"preserving existing TW snapshot (keeping updated US/JP intl)."
+            )
+            preserved = dict(existing_doc)
+            preserved["intl"] = intl_payload
+            # 合併美日新 by_code，但保留原有較新的台股數字代號 by_code
+            merged_bc = dict(existing_doc.get("by_code") or {})
+            for k_c, v_c in by_code.items():
+                if not str(k_c).isdigit():
+                    merged_bc[k_c] = v_c
+            preserved["by_code"] = merged_bc
+            preserved["generated_at"] = payload["generated_at"]
+            payload = preserved
+
         tmp_out = OUTPUT_FILE + ".tmp"
         with open(tmp_out, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
