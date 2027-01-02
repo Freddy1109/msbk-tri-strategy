@@ -1197,11 +1197,12 @@ def _annotate_top5_changes(
                 "reason": reason_txt,
             })
 
-    # 診斷「昨日在 Top-5、今日掉出」的每一檔精確原因
+    # 診斷「昨日在 Top-5、今日掉出」的每一檔精確去向（明確區分 🟠 過熱區 / 🔵 藍區 / ⭐ 仍留黃燈 / 🔴 警戒區）
     cur_top5_codes = {x["code"] for x in top5_list}
     green_pos = {r["code"]: i + 1 for i, r in enumerate(green_list)}
     strong_pos = {r["code"]: i + 1 for i, r in enumerate(strong_list)}
     overheat_map = {r["code"]: r for r in overheat_list}
+    trial_map = {r["code"]: r for r in (trial_list or [])}
     margin_map = {r["code"]: r for r in (margin_alerts or [])}
 
     dropped_summary: List[Dict[str, Any]] = []
@@ -1222,34 +1223,67 @@ def _annotate_top5_changes(
                         cur_abv47 = rr.get("above_ma47")
                         break
 
+        dest_zone = "out"
+        dest_badge = "⚪ 移出觀望"
+        left_yellow = True
+
         if c in rej_map:
+            dest_zone = "rejected"
+            dest_badge = "❌ 基本面淘汰"
             r_reason = f"❌ 終面體檢虧損淘汰（{round(rej_map[c].get('audit_score') or 0)}分）"
         elif c in margin_map:
+            dest_zone = "red"
+            dest_badge = "🔴 移至警戒區"
             mr = margin_map[c].get("margin_mr")
-            r_reason = f"💣 融資維持率降至 {mr:.1f}%（<140% 觸發排雷）" if mr is not None else "💣 觸發融資維持率排雷"
+            r_reason = f"💣 融資維持率降至 {mr:.1f}%（<140% 觸發排雷），移出黃燈區" if mr is not None else "💣 觸發融資維持率排雷，移出黃燈區"
         elif c in overheat_map or (cur_atr is not None and cur_atr > 2.0 and (cur_sc or 0) >= 70):
+            dest_zone = "overheat"
+            dest_badge = "🟠 移至過熱區"
             ov_atr = overheat_map[c].get("dist_ma20_atr") if c in overheat_map else cur_atr
-            r_reason = f"🔥 漲多轉過熱（距月線 {ov_atr:+.2f} ATR > 2.0），移入過熱續抱燈" if ov_atr is not None else "🔥 漲多轉過熱，移入過熱續抱燈"
+            r_reason = (
+                f"🔥 漲多轉過熱（距月線 {ov_atr:+.2f} ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+                if ov_atr is not None
+                else "🔥 漲多轉過熱，已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+            )
+        elif c in trial_map:
+            dest_zone = "blue"
+            dest_badge = "🔵 移至藍區"
+            tr_row = trial_map[c]
+            t_sc = tr_row.get("score") if tr_row.get("score") is not None else cur_sc
+            t_mx = tr_row.get("matrix_code") or cur_mx
+            mx_part = f"・{t_mx}格" if t_mx else ""
+            sc_part = f"{t_sc}分" if t_sc is not None else ""
+            detail = f"（{sc_part}{mx_part}）" if (sc_part or mx_part) else ""
+            r_reason = f"🔵 動能降溫{detail}，已移出黃燈區 → 🔵 藍區（蓄勢／試單觀察）"
         elif c in green_pos or c in strong_pos:
             pos = green_pos.get(c) or strong_pos.get(c)
-            tag = "綠燈" if c in green_pos else "黃燈"
+            is_g = c in green_pos
+            tag = "綠燈" if is_g else "黃燈"
+            dest_zone = "green" if is_g else "yellow"
+            dest_badge = f"{'🟢' if is_g else '⭐'} 仍留{tag} #{pos}"
+            left_yellow = False
             atr_part = f"（距月線 {cur_atr:+.2f} ATR）" if cur_atr is not None else ""
             if not market_gate_open and cur_abv47 is False:
                 r_reason = f"⏳ 跌回 MA47 下方（仍留{tag} #{pos}），依黃燈紀律後移"
             else:
                 r_reason = f"🔄 仍留{tag} #{pos}{atr_part}，遭更貼月線／更強新股擠出前 5"
-        elif cur_lamp == "sell":
-            r_reason = f"🔴 破線轉弱亮賣出警戒（評分降至 {cur_sc}分）" if cur_sc is not None else "🔴 破線轉弱亮賣出警戒"
+        elif cur_lamp in ("sell", "sell_alert"):
+            dest_zone = "red"
+            dest_badge = "🔴 移至警戒區"
+            r_reason = f"🔴 破線轉弱亮賣出警戒（評分降至 {cur_sc}分），已移出黃燈區" if cur_sc is not None else "🔴 破線轉弱亮賣出警戒，已移出黃燈區"
         elif cur_sc is not None:
             mx_s = f"轉為 {cur_mx} 格（量價確認暫失）" if cur_mx and cur_mx != "A" else ""
-            r_reason = f"📉 評分 {cur_sc}分{('、' + mx_s) if mx_s else ''}，退出 A 格強勢候選"
+            r_reason = f"📉 評分 {cur_sc}分{('、' + mx_s) if mx_s else ''}，已移出黃燈區（退出候選）"
         else:
-            r_reason = "📉 量能縮減或轉弱，退出今日強勢候選清單"
+            r_reason = "📉 量能縮減或轉弱，已移出黃燈區（退出候選）"
 
         dropped_summary.append({
             "code": c,
             "name": pit.get("name") or c,
             "prev_rank": pit.get("rank"),
+            "dest_zone": dest_zone,
+            "dest_badge": dest_badge,
+            "left_yellow": left_yellow,
             "reason": r_reason,
         })
 
@@ -2445,6 +2479,11 @@ def build_top10_from_screener(doc: Dict[str, Any]) -> Dict[str, Any]:
                 "S3": (s3_sub.get("counts") or {}),
                 "S1": (b.get("counts") or {}),
                 "S2": (s2_sub.get("counts") or {}),
+            },
+            "top5_changes": {
+                "S3": s3_sub.get("top5_changes") or None,
+                "S1": b.get("top5_changes") or None,
+                "S2": s2_sub.get("top5_changes") or None,
             },
             "top10_s3": t3,
             "top10_s1": t1,

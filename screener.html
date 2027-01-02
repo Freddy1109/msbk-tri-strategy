@@ -675,6 +675,19 @@
       border-radius: 7px; padding: 4px 7px; color: #f1f5f9;
     }
     .t5-bm .bm-warn { color: #fca5a5; font-weight: 900; }
+    .dz-pill {
+      display: inline-block; font-size: 0.67rem; font-weight: 900;
+      padding: 1px 7px; border-radius: 999px; margin: 0 5px;
+      border: 1px solid transparent; vertical-align: 0.5px; text-decoration: none;
+    }
+    .dz-pill.dz-overheat { background: rgba(249,115,22,0.22); color: #fdba74; border-color: rgba(251,146,60,0.55); cursor: pointer; }
+    .dz-pill.dz-blue { background: rgba(56,189,248,0.2); color: #7dd3fc; border-color: rgba(56,189,248,0.52); cursor: pointer; }
+    .dz-pill.dz-red, .dz-pill.dz-rejected { background: rgba(239,68,68,0.22); color: #fca5a5; border-color: rgba(248,113,113,0.52); }
+    .dz-pill.dz-yellow { background: rgba(245,158,11,0.18); color: #fde047; border-color: rgba(251,191,36,0.45); }
+    .dz-pill.dz-green { background: rgba(34,197,94,0.18); color: #86efac; border-color: rgba(74,222,128,0.45); }
+    .dz-pill.dz-out { background: rgba(148,163,184,0.16); color: #cbd5e1; border-color: rgba(148,163,184,0.35); }
+    .dz-code { color: #38bdf8; text-decoration: none; font-weight: 900; }
+    .dz-code:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -1309,8 +1322,36 @@ function renderTop5Fundamentals() {
         rowsHtml.push(`<div class="top5-diff-row"><span class="diff-tag-in">🆕 ${pDate}新進榜（${added.length}檔）：</span><span>${added.map(x => `<b>#${x.rank} ${x.code} ${x.name}</b>`).join('、')}</span></div>`);
       }
       if (dropped.length) {
-        const dropItems = dropped.map(x => `<div>• <b>${x.code} ${x.name}</b>${x.prev_rank ? `（前日#${x.prev_rank}）` : ''}：${x.reason}</div>`).join('');
-        rowsHtml.push(`<div class="top5-diff-row" style="flex-direction:column;gap:2px;"><span class="diff-tag-out">➖ ${pDate}掉出前 5 原因（${dropped.length}檔）：</span><div style="padding-left:4px;color:#f8fafc;">${dropItems}</div></div>`);
+        const inferZone = (x) => {
+          if (x.dest_zone) return { z: x.dest_zone, lbl: x.dest_badge || '', left: x.left_yellow !== false };
+          const r = String(x.reason || '');
+          if (r.includes('過熱')) return { z: 'overheat', lbl: '🟠 移至過熱區', left: true };
+          if (r.includes('藍區') || r.includes('蓄勢')) return { z: 'blue', lbl: '🔵 移至藍區', left: true };
+          if (r.includes('仍留綠燈')) return { z: 'green', lbl: '🟢 仍留綠燈區', left: false };
+          if (r.includes('仍留黃燈')) return { z: 'yellow', lbl: '⭐ 仍留黃燈區', left: false };
+          if (r.includes('警戒') || r.includes('融資')) return { z: 'red', lbl: '🔴 移至警戒區', left: true };
+          if (r.includes('淘汰')) return { z: 'rejected', lbl: '❌ 基本面淘汰', left: true };
+          return { z: 'out', lbl: '⚪ 退出候選', left: true };
+        };
+        let ovCntD = 0, blCntD = 0;
+        const dropItems = dropped.map(x => {
+          const info = inferZone(x);
+          if (info.z === 'overheat') ovCntD++;
+          if (info.z === 'blue') blCntD++;
+          const stUrl = `/stock?code=${encodeURIComponent(x.code)}&market=${activeRegion}`;
+          const jumpAttr = info.z === 'overheat'
+            ? ` onclick="event.stopPropagation();switchTab('overheat_hold');return false;" title="點擊直接切換查看 🟠 過熱續抱燈清單"`
+            : (info.z === 'blue'
+                ? ` onclick="event.stopPropagation();switchTab('trial_watch');return false;" title="點擊直接切換查看 🔵 蓄勢／試單藍區清單"`
+                : '');
+          const pillHtml = info.lbl ? `<span class="dz-pill dz-${info.z}"${jumpAttr}>${info.lbl}</span>` : '';
+          return `<div style="margin-top:2px;">• <a class="dz-code" href="${stUrl}">${x.code} ${x.name}</a>${x.prev_rank ? `（前日#${x.prev_rank}）` : ''}${pillHtml}${x.reason}</div>`;
+        }).join('');
+        const zoneSummary = [];
+        if (ovCntD) zoneSummary.push(`<span style="color:#fdba74;">🟠 移過熱區 ${ovCntD} 檔</span>`);
+        if (blCntD) zoneSummary.push(`<span style="color:#7dd3fc;">🔵 移藍區 ${blCntD} 檔</span>`);
+        const sumTail = zoneSummary.length ? `（${zoneSummary.join(' · ')}）` : '';
+        rowsHtml.push(`<div class="top5-diff-row" style="flex-direction:column;gap:3px;"><span class="diff-tag-out">📣 ${pDate} Top 5 移出黃燈／榜外去向提醒（${dropped.length}檔）${sumTail}：</span><div style="padding-left:4px;color:#f8fafc;">${dropItems}</div></div>`);
       }
     }
     return rowsHtml.length ? `<div class="top5-diff-box">${rowsHtml.join('')}</div>` : '';

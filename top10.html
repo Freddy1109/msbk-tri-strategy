@@ -217,6 +217,26 @@
   }
   .pin-btn.primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); border-color: transparent; color: #fff; }
   .pin-msg { font-size: 12px; min-height: 18px; margin-bottom: 8px; color: #fca5a5; }
+  .drop-alert-box {
+    margin: 0 18px 12px; padding: 10px 13px; border-radius: 11px;
+    background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(249, 115, 22, 0.36);
+    font-size: 12.5px; line-height: 1.6; color: #e2e8f0;
+  }
+  .drop-alert-hd { font-weight: 800; color: #fde68a; margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .drop-alert-row { margin-top: 3px; color: #cbd5e1; }
+  .drop-alert-row a { color: #38bdf8; font-weight: 800; text-decoration: none; }
+  .drop-alert-row a:hover { text-decoration: underline; }
+  .dz-pill {
+    display: inline-block; font-size: 11px; font-weight: 800;
+    padding: 1px 8px; border-radius: 999px; margin: 0 5px;
+    border: 1px solid transparent; vertical-align: 0.5px;
+  }
+  .dz-pill.dz-overheat { background: rgba(249,115,22,0.22); color: #fdba74; border-color: rgba(251,146,60,0.55); }
+  .dz-pill.dz-blue { background: rgba(56,189,248,0.2); color: #7dd3fc; border-color: rgba(56,189,248,0.52); }
+  .dz-pill.dz-red, .dz-pill.dz-rejected { background: rgba(239,68,68,0.22); color: #fca5a5; border-color: rgba(248,113,113,0.52); }
+  .dz-pill.dz-yellow { background: rgba(245,158,11,0.18); color: #fde047; border-color: rgba(251,191,36,0.45); }
+  .dz-pill.dz-green { background: rgba(34,197,94,0.18); color: #86efac; border-color: rgba(74,222,128,0.45); }
+  .dz-pill.dz-out { background: rgba(148,163,184,0.16); color: #cbd5e1; border-color: rgba(148,163,184,0.35); }
 </style>
 </head>
 <body>
@@ -446,7 +466,42 @@ function fmtSigned(v, suf='') {
   return (v > 0 ? '+' : '') + v + suf;
 }
 
-function renderListTable(title, badge, rule, cls, items) {
+function buildDropAlertHtml(chg) {
+  if (!chg || !chg.has_prev) return '';
+  const dropped = Array.isArray(chg.dropped) ? chg.dropped : [];
+  if (!dropped.length) return '';
+  const pDate = chg.prev_date ? `較前日 ${chg.prev_date}` : '較前一日';
+  const inferZone = (x) => {
+    if (x.dest_zone) return { z: x.dest_zone, lbl: x.dest_badge || '' };
+    const r = String(x.reason || '');
+    if (r.includes('過熱')) return { z: 'overheat', lbl: '🟠 移至過熱區' };
+    if (r.includes('藍區') || r.includes('蓄勢')) return { z: 'blue', lbl: '🔵 移至藍區' };
+    if (r.includes('仍留綠燈')) return { z: 'green', lbl: '🟢 仍留綠燈區' };
+    if (r.includes('仍留黃燈')) return { z: 'yellow', lbl: '⭐ 仍留黃燈區' };
+    if (r.includes('警戒') || r.includes('融資')) return { z: 'red', lbl: '🔴 移至警戒區' };
+    if (r.includes('淘汰')) return { z: 'rejected', lbl: '❌ 基本面淘汰' };
+    return { z: 'out', lbl: '⚪ 退出候選' };
+  };
+  let ovCnt = 0, blCnt = 0;
+  const rows = dropped.map(x => {
+    const info = inferZone(x);
+    if (info.z === 'overheat') ovCnt++;
+    if (info.z === 'blue') blCnt++;
+    const url = `/stock?code=${encodeURIComponent(x.code)}&market=${CUR_MKT}`;
+    const pill = info.lbl ? `<span class="dz-pill dz-${info.z}">${info.lbl}</span>` : '';
+    return `<div class="drop-alert-row">• <a href="${url}">${x.code} ${x.name}</a>${x.prev_rank ? `（前日#${x.prev_rank}）` : ''}${pill}${x.reason}</div>`;
+  }).join('');
+  const parts = [];
+  if (ovCnt) parts.push(`<span style="color:#fdba74;">🟠 移至過熱區 ${ovCnt} 檔</span>`);
+  if (blCnt) parts.push(`<span style="color:#7dd3fc;">🔵 移至藍區 ${blCnt} 檔</span>`);
+  const summaryTail = parts.length ? `（${parts.join(' · ')}）` : '';
+  return `<div class="drop-alert-box">
+    <div class="drop-alert-hd">📣 昨日 Top 5 移出黃燈／榜外去向提醒（${pDate}，共 ${dropped.length} 檔）${summaryTail}</div>
+    ${rows}
+  </div>`;
+}
+
+function renderListTable(title, badge, rule, cls, items, top5Chg) {
   const rows = (items || []).map((x, idx) => {
     const chgCls = x.ret_1d >= 0 ? 'up' : 'dn';
     const rsAvg = (x.rs20_b1 !== null && x.rs20_b2 !== null) ? ((x.rs20_b1 + x.rs20_b2) / 2).toFixed(1) : (x.rs20_b1 ?? '--');
@@ -485,6 +540,7 @@ function renderListTable(title, badge, rule, cls, items) {
       </div>
       <div style="font-size:12px;color:var(--muted);">點擊任一檔 → 開啟個股體質評分</div>
     </div>
+    ${buildDropAlertHtml(top5Chg)}
     <div class="table-wrap">
       <table>
         <thead>
@@ -567,24 +623,25 @@ function renderMarket(mkt) {
   const mSortS1 = mkt === 'TW' ? '終面基本面 → KC1.5 → 距MA20月線最近' : (mkt === 'US' ? '終面基本面 → KC1.5 → 強勢剛起漲' : '終面基本面 → KC1.5 → 20日RS');
   const mSortS2 = mkt === 'TW' ? '🟢 黃K綠燈(≤2.5ATR) 優先 → OBV持續多頭 → S2總分 → 量比20' : '🟢 黃K綠燈(≤2.5ATR) 優先 → OBV持續多頭 → S2總分 → 20日RS';
 
+  const chgMap = d.top5_changes || {};
   document.getElementById('listsContainer').innerHTML = [
     renderListTable(
       `策略三｜雙強融合 H1_Blend50 Top 10（🟢 綠燈 ${cntS3.green_buy ?? 0} · ⭐ 候選 ${cntS3.strong_candidates ?? 0}）`,
       'FILTER 3 · 26年冠軍',
       `與「強勢股選股」100% 同步：優先取 🟢 綠燈 → ⭐ 候選 → 🔵 蓄勢｜報酬最大化排序：${mSortS3}`,
-      'fs-s3', d.top10_s3
+      'fs-s3', d.top10_s3, chgMap.S3
     ),
     renderListTable(
       `策略一｜原版策略 MSBK V3.13 Top 10（🟢 綠燈 ${cntS1.green_buy ?? 0} · ⭐ 候選 ${cntS1.strong_candidates ?? 0}）`,
       'FILTER 1 · 原本策略',
       `與「強勢股選股」100% 同步：優先取 🟢 綠燈 → ⭐ 候選 → 🔵 蓄勢｜報酬最大化排序：${mSortS1}`,
-      'fs-s1', d.top10_s1
+      'fs-s1', d.top10_s1, chgMap.S1
     ),
     renderListTable(
       `策略二｜TV 原版 V8.1＋Signal Candles Top 10（🟢 黃K綠燈 ${cntS2.green_buy ?? 0} · ⭐ 黃K偏多 ${cntS2.strong_candidates ?? 0}）`,
       'FILTER 2 · TV破解版',
       `與「強勢股選股」100% 同步（過濾 >2.5 ATR 過熱股）：${mSortS2}`,
-      'fs-s2', d.top10_s2
+      'fs-s2', d.top10_s2, chgMap.S2
     ),
   ].join('');
 }
