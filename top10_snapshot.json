@@ -51,6 +51,245 @@
         "trial_watch": 140
       }
     },
+    "top5_changes": {
+      "S3": {
+        "prev_date": "2026-12-29",
+        "has_prev": true,
+        "added": [
+          {
+            "code": "2345",
+            "name": "智邦",
+            "rank": 1,
+            "reason": "評分跳升 68→74分轉強，距月線僅 +1.54 ATR 擠進前段（原#1）"
+          },
+          {
+            "code": "6752",
+            "name": "叡揚",
+            "rank": 2,
+            "reason": "評分跳升 60→80分轉強，距月線僅 +1.69 ATR 擠進前段（原#4）"
+          },
+          {
+            "code": "6922",
+            "name": "宸曜",
+            "rank": 3,
+            "reason": "評分跳升 66→75分轉強，距月線僅 +1.65 ATR 擠進前段（原#3）"
+          },
+          {
+            "code": "4906",
+            "name": "正文",
+            "rank": 4,
+            "reason": "今日價量強勢且貼近月線（84分、+1.94 ATR，原#5），終面首選 76分"
+          },
+          {
+            "code": "4571",
+            "name": "鈞興-KY",
+            "rank": 5,
+            "reason": "今日價量強勢且貼近月線（71分、+1.62 ATR，原#2）"
+          }
+        ],
+        "dropped": [
+          {
+            "code": "2464",
+            "name": "盟立",
+            "prev_rank": 1,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #35",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #35（距月線 +1.58 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "3023",
+            "name": "信邦",
+            "prev_rank": 2,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #16",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #16（距月線 +0.70 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "1229",
+            "name": "聯華",
+            "prev_rank": 3,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #7",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #7（距月線 +1.97 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "3147",
+            "name": "大綜",
+            "prev_rank": 4,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.10 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "2385",
+            "name": "群光",
+            "prev_rank": 5,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #40",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #40（距月線 +1.74 ATR），遭更貼月線／更強新股擠出前 5"
+          }
+        ],
+        "kept_count": 0
+      },
+      "S1": {
+        "prev_date": "2026-12-29",
+        "has_prev": true,
+        "added": [
+          {
+            "code": "2345",
+            "name": "智邦",
+            "rank": 1,
+            "reason": "評分跳升 71→83分轉強，距月線僅 +1.54 ATR 擠進前段（原#2）"
+          },
+          {
+            "code": "6922",
+            "name": "宸曜",
+            "rank": 2,
+            "reason": "評分跳升 71→88分轉強，距月線僅 +1.65 ATR 擠進前段（原#4）"
+          },
+          {
+            "code": "4571",
+            "name": "鈞興-KY",
+            "rank": 4,
+            "reason": "由 B 格轉強升級 A 格（72→85分），距月線僅 +1.62 ATR 擠進前段（原#3）"
+          },
+          {
+            "code": "6112",
+            "name": "邁達特",
+            "rank": 5,
+            "reason": "今日價量強勢且貼近月線（84分、+1.46 ATR，原#1）"
+          }
+        ],
+        "dropped": [
+          {
+            "code": "2464",
+            "name": "盟立",
+            "prev_rank": 1,
+            "dest_zone": "blue",
+            "dest_badge": "🔵 移至藍區",
+            "left_yellow": true,
+            "reason": "🔵 動能降溫（87分・B格），已移出黃燈區 → 🔵 藍區（蓄勢／試單觀察）"
+          },
+          {
+            "code": "3023",
+            "name": "信邦",
+            "prev_rank": 2,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #35",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #35（距月線 +0.70 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "3147",
+            "name": "大綜",
+            "prev_rank": 4,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.10 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "2385",
+            "name": "群光",
+            "prev_rank": 5,
+            "dest_zone": "blue",
+            "dest_badge": "🔵 移至藍區",
+            "left_yellow": true,
+            "reason": "🔵 動能降溫（61分・A格），已移出黃燈區 → 🔵 藍區（蓄勢／試單觀察）"
+          }
+        ],
+        "kept_count": 1
+      },
+      "S2": {
+        "prev_date": "2026-12-29",
+        "has_prev": true,
+        "added": [
+          {
+            "code": "2603",
+            "name": "長榮",
+            "rank": 1,
+            "reason": "今日價量強勢且貼近月線（85分、+1.51 ATR，原#3），基本面全升（終面 111分）"
+          },
+          {
+            "code": "3691",
+            "name": "碩禾",
+            "rank": 2,
+            "reason": "由 B 格轉強升級 A 格（80→80分），距月線僅 +2.08 ATR 擠進前段（原#4）"
+          },
+          {
+            "code": "2405",
+            "name": "輔信",
+            "rank": 3,
+            "reason": "今日價量強勢且貼近月線（80分、+2.32 ATR，原#5），基本面全升（終面 98分）"
+          },
+          {
+            "code": "3147",
+            "name": "大綜",
+            "rank": 4,
+            "reason": "評分跳升 80→85分轉強，距月線僅 +2.10 ATR 擠進前段（原#2）"
+          },
+          {
+            "code": "6898",
+            "name": "程曦資訊",
+            "rank": 5,
+            "reason": "今日價量強勢且貼近月線（85分、+2.35 ATR，原#1）"
+          }
+        ],
+        "dropped": [
+          {
+            "code": "3023",
+            "name": "信邦",
+            "prev_rank": 1,
+            "dest_zone": "green",
+            "dest_badge": "🟢 仍留綠燈 #29",
+            "left_yellow": false,
+            "reason": "🔄 仍留綠燈 #29（距月線 +0.70 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "2374",
+            "name": "佳能",
+            "prev_rank": 2,
+            "dest_zone": "out",
+            "dest_badge": "⚪ 移出觀望",
+            "left_yellow": true,
+            "reason": "📉 評分 63分、轉為 B 格（量價確認暫失），已移出黃燈區（退出候選）"
+          },
+          {
+            "code": "6870",
+            "name": "騰雲*",
+            "prev_rank": 3,
+            "dest_zone": "red",
+            "dest_badge": "🔴 移至警戒區",
+            "left_yellow": true,
+            "reason": "🔴 破線轉弱亮賣出警戒（評分降至 44分），已移出黃燈區"
+          },
+          {
+            "code": "6811",
+            "name": "宏碁資訊",
+            "prev_rank": 4,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.99 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "8099",
+            "name": "大世科",
+            "prev_rank": 5,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.53 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          }
+        ],
+        "kept_count": 0
+      }
+    },
     "top10_s3": [
       {
         "code": "2345",
@@ -1083,6 +1322,215 @@
         "trial_watch": 71
       }
     },
+    "top5_changes": {
+      "S3": {
+        "prev_date": "2026-12-30",
+        "has_prev": true,
+        "added": [
+          {
+            "code": "CAH",
+            "name": "Cardinal Health",
+            "rank": 1,
+            "reason": "由 B 格轉強升級 A 格（80→74分），回測更貼月線（+2.49→+1.98 ATR）"
+          },
+          {
+            "code": "P",
+            "name": "Everpure",
+            "rank": 2,
+            "reason": "回測更貼月線（+2.30→+1.73 ATR），終面首選 77分"
+          },
+          {
+            "code": "NTAP",
+            "name": "NetApp",
+            "rank": 4,
+            "reason": "由 B 格轉強升級 A 格（78→68分），回測更貼月線（+2.63→+1.99 ATR）"
+          },
+          {
+            "code": "PANW",
+            "name": "Palo Alto Networks",
+            "rank": 5,
+            "reason": "回測更貼月線（+2.49→+1.82 ATR）"
+          }
+        ],
+        "dropped": [
+          {
+            "code": "LSCC",
+            "name": "Lattice Semi",
+            "prev_rank": 1,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #16",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #16（距月線 +1.05 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "CRWD",
+            "name": "CrowdStrike",
+            "prev_rank": 2,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #8",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #8（距月線 +1.37 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "FOX",
+            "name": "Fox Corporation (Class B)",
+            "prev_rank": 4,
+            "dest_zone": "blue",
+            "dest_badge": "🔵 移至藍區",
+            "left_yellow": true,
+            "reason": "🔵 動能降溫（64分・B格），已移出黃燈區 → 🔵 藍區（蓄勢／試單觀察）"
+          },
+          {
+            "code": "SHOP",
+            "name": "Shopify",
+            "prev_rank": 5,
+            "dest_zone": "blue",
+            "dest_badge": "🔵 移至藍區",
+            "left_yellow": true,
+            "reason": "🔵 動能降溫（71分・B格），已移出黃燈區 → 🔵 藍區（蓄勢／試單觀察）"
+          }
+        ],
+        "kept_count": 1
+      },
+      "S1": {
+        "prev_date": "2026-12-30",
+        "has_prev": true,
+        "added": [
+          {
+            "code": "OKTA",
+            "name": "Okta, Inc.",
+            "rank": 1,
+            "reason": "由 B 格轉強升級 A 格（92→77分），回測更貼月線（+2.56→+2.04 ATR）"
+          },
+          {
+            "code": "VLO",
+            "name": "Valero Energy",
+            "rank": 2,
+            "reason": "今日強勢剛起漲擠進原 #5（81分、RS +8.0%），終面首選 96分"
+          },
+          {
+            "code": "GEN",
+            "name": "Gen Digital",
+            "rank": 3,
+            "reason": "回測更貼月線（+2.77→+2.30 ATR），終面首選 77分"
+          },
+          {
+            "code": "CVX",
+            "name": "Chevron Corporation",
+            "rank": 4,
+            "reason": "今日強勢剛起漲擠進原 #3（86分、RS +1.9%）"
+          }
+        ],
+        "dropped": [
+          {
+            "code": "P",
+            "name": "Everpure",
+            "prev_rank": 1,
+            "dest_zone": "blue",
+            "dest_badge": "🔵 移至藍區",
+            "left_yellow": true,
+            "reason": "🔵 動能降溫（76分・B格），已移出黃燈區 → 🔵 藍區（蓄勢／試單觀察）"
+          },
+          {
+            "code": "LSCC",
+            "name": "Lattice Semi",
+            "prev_rank": 2,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #14",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #14（距月線 +1.05 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "FOX",
+            "name": "Fox Corporation (Class B)",
+            "prev_rank": 3,
+            "dest_zone": "out",
+            "dest_badge": "⚪ 移出觀望",
+            "left_yellow": true,
+            "reason": "📉 評分 64分、轉為 B 格（量價確認暫失），已移出黃燈區（退出候選）"
+          },
+          {
+            "code": "AKAM",
+            "name": "Akamai Technologies",
+            "prev_rank": 4,
+            "dest_zone": "blue",
+            "dest_badge": "🔵 移至藍區",
+            "left_yellow": true,
+            "reason": "🔵 動能降溫（79分・B格），已移出黃燈區 → 🔵 藍區（蓄勢／試單觀察）"
+          }
+        ],
+        "kept_count": 1
+      },
+      "S2": {
+        "prev_date": "2026-12-30",
+        "has_prev": true,
+        "added": [
+          {
+            "code": "OKTA",
+            "name": "Okta, Inc.",
+            "rank": 1,
+            "reason": "由 B 格轉強升級 A 格（88→70分），回測更貼月線（+2.56→+2.04 ATR）"
+          },
+          {
+            "code": "PLTR",
+            "name": "Palantir Technologies",
+            "rank": 2,
+            "reason": "由 B 格轉強升級 A 格（78→70分），回測更貼月線（+2.76→+2.25 ATR）"
+          },
+          {
+            "code": "CAH",
+            "name": "Cardinal Health",
+            "rank": 3,
+            "reason": "由 B 格轉強升級 A 格（78→70分），回測更貼月線（+2.49→+1.98 ATR）"
+          },
+          {
+            "code": "GEN",
+            "name": "Gen Digital",
+            "rank": 5,
+            "reason": "回測更貼月線（+2.77→+2.30 ATR）"
+          }
+        ],
+        "dropped": [
+          {
+            "code": "ZS",
+            "name": "Zscaler",
+            "prev_rank": 2,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #36",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #36（距月線 +1.43 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "FOX",
+            "name": "Fox Corporation (Class B)",
+            "prev_rank": 3,
+            "dest_zone": "blue",
+            "dest_badge": "🔵 移至藍區",
+            "left_yellow": true,
+            "reason": "🔵 動能降溫（64分・B格），已移出黃燈區 → 🔵 藍區（蓄勢／試單觀察）"
+          },
+          {
+            "code": "CDW",
+            "name": "CDW Corporation",
+            "prev_rank": 4,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #41",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #41（距月線 +0.91 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "IBM",
+            "name": "International Business Machines",
+            "prev_rank": 5,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #38",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #38（距月線 +0.24 ATR），遭更貼月線／更強新股擠出前 5"
+          }
+        ],
+        "kept_count": 1
+      }
+    },
     "top10_s3": [
       {
         "code": "PANW",
@@ -2111,6 +2559,230 @@
         "strong_candidates": 98,
         "overheat_hold": 21,
         "trial_watch": 81
+      }
+    },
+    "top5_changes": {
+      "S3": {
+        "prev_date": "2026-12-29",
+        "has_prev": true,
+        "added": [
+          {
+            "code": "4307.T",
+            "name": "Nomura Research Institute Ltd.",
+            "rank": 1,
+            "reason": "由 B 格轉強升級 A 格（81→86分），終面首選 79分"
+          },
+          {
+            "code": "7013.T",
+            "name": "IHI",
+            "rank": 2,
+            "reason": "由 B 格轉強升級 A 格（82→81分），回測更貼月線（+2.06→+1.82 ATR）"
+          },
+          {
+            "code": "9503.T",
+            "name": "The Kansai Electric Power Co., Inc.",
+            "rank": 3,
+            "reason": "今日動能 RS 擠進原 #2（82分）"
+          },
+          {
+            "code": "9532.T",
+            "name": "Osaka Gas Co., Ltd.",
+            "rank": 4,
+            "reason": "今日動能 RS 擠進原 #3（82分）"
+          }
+        ],
+        "dropped": [
+          {
+            "code": "4385.T",
+            "name": "Mercari Inc.",
+            "prev_rank": 1,
+            "dest_zone": "out",
+            "dest_badge": "⚪ 移出觀望",
+            "left_yellow": true,
+            "reason": "📉 評分 73分，已移出黃燈區（退出候選）"
+          },
+          {
+            "code": "3697.T",
+            "name": "SHIFT Inc.",
+            "prev_rank": 2,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.43 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "6532.T",
+            "name": "Baycurrent Inc.",
+            "prev_rank": 3,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #10",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #10（距月線 +1.65 ATR），遭更貼月線／更強新股擠出前 5"
+          },
+          {
+            "code": "1802.T",
+            "name": "Obayashi Corp.",
+            "prev_rank": 4,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #29",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #29（距月線 +1.54 ATR），遭更貼月線／更強新股擠出前 5"
+          }
+        ],
+        "kept_count": 1
+      },
+      "S1": {
+        "prev_date": "2026-12-29",
+        "has_prev": true,
+        "added": [
+          {
+            "code": "6472.T",
+            "name": "NTN Corp.",
+            "rank": 1,
+            "reason": "由 B 格轉強升級 A 格（84→82分），回測更貼月線（+3.08→+2.54 ATR）"
+          },
+          {
+            "code": "7012.T",
+            "name": "川崎重工",
+            "rank": 2,
+            "reason": "今日動能 RS 擠進原 #4（75分）"
+          },
+          {
+            "code": "7013.T",
+            "name": "IHI",
+            "rank": 3,
+            "reason": "由 B 格轉強升級 A 格（84→82分），回測更貼月線（+2.06→+1.82 ATR）"
+          },
+          {
+            "code": "9503.T",
+            "name": "The Kansai Electric Power Co., Inc.",
+            "rank": 4,
+            "reason": "今日動能 RS 擠進原 #2（85分）"
+          },
+          {
+            "code": "9532.T",
+            "name": "Osaka Gas Co., Ltd.",
+            "rank": 5,
+            "reason": "今日動能 RS 擠進原 #3（79分）"
+          }
+        ],
+        "dropped": [
+          {
+            "code": "4061.T",
+            "name": "Denka Co., Ltd.",
+            "prev_rank": 1,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.29 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "1721.T",
+            "name": "Comsys Holdings Corp.",
+            "prev_rank": 2,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.41 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "1963.T",
+            "name": "JGC Corporation",
+            "prev_rank": 3,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.46 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "1803.T",
+            "name": "Shimizu Corp.",
+            "prev_rank": 4,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.32 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "1802.T",
+            "name": "Obayashi Corp.",
+            "prev_rank": 5,
+            "dest_zone": "yellow",
+            "dest_badge": "⭐ 仍留黃燈 #32",
+            "left_yellow": false,
+            "reason": "🔄 仍留黃燈 #32（距月線 +1.54 ATR），遭更貼月線／更強新股擠出前 5"
+          }
+        ],
+        "kept_count": 0
+      },
+      "S2": {
+        "prev_date": "2026-12-29",
+        "has_prev": true,
+        "added": [
+          {
+            "code": "4307.T",
+            "name": "Nomura Research Institute Ltd.",
+            "rank": 1,
+            "reason": "今日動能 RS 擠進原 #2（85分），終面首選 70分"
+          },
+          {
+            "code": "3697.T",
+            "name": "SHIFT Inc.",
+            "rank": 2,
+            "reason": "今日動能 RS 擠進原 #1（85分）"
+          },
+          {
+            "code": "8802.T",
+            "name": "Mitsubishi Estate Co., Ltd.",
+            "rank": 4,
+            "reason": "由 B 格轉強升級 A 格（85→85分）"
+          },
+          {
+            "code": "2871.T",
+            "name": "Nichirei Corp.",
+            "rank": 5,
+            "reason": "回測更貼月線（+2.68→+2.49 ATR）"
+          }
+        ],
+        "dropped": [
+          {
+            "code": "1721.T",
+            "name": "Comsys Holdings Corp.",
+            "prev_rank": 1,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.41 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "7974.T",
+            "name": "Nintendo Co., Ltd.",
+            "prev_rank": 3,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.62 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "1801.T",
+            "name": "Taisei Corp.",
+            "prev_rank": 4,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.01 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          },
+          {
+            "code": "9434.T",
+            "name": "SoftBank Corp.",
+            "prev_rank": 5,
+            "dest_zone": "overheat",
+            "dest_badge": "🟠 移至過熱區",
+            "left_yellow": true,
+            "reason": "🔥 漲多轉過熱（距月線 +2.99 ATR > 2.0），已移出黃燈區 → 🟠 過熱續抱區（續抱勿追高）"
+          }
+        ],
+        "kept_count": 1
       }
     },
     "top10_s3": [
